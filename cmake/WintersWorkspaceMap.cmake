@@ -120,7 +120,7 @@ set(WINTERS_MAP_ENGINE_TREE_FILES
     ${WINTERS_MAP_ENGINE_FILES}
 )
 list(REMOVE_ITEM WINTERS_MAP_ENGINE_TREE_FILES
-    "${WINTERS_ENGINE_DIR}/Private/Timer_Manager.cpp"
+    "${WINTERS_ENGINE_DIR}/Private/Core/Timer_Manager.cpp"
     "${WINTERS_ENGINE_DIR}/Public/Core/JobCounter.h"
 )
 

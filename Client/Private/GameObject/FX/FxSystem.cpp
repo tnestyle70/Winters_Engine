@@ -8,14 +8,15 @@
 #include "GameObject/FX/FxBillboardComponent.h"
 #include "GameObject/FX/FxBeamSystem.h"
 #include "Shared/GameSim/Components/GameplayComponents.h"
-#include "Renderer/PlaneRenderer.h"
-#include "Renderer/RHIFxSpriteRenderer.h"
-#include "Renderer/FxShaderConstants.h"
+#include "Shared/GameSim/Components/HealthComponent.h"
+#include "Renderer/Plane/PlaneRenderer.h"
+#include "Renderer/RHIResources/RHIFxSpriteRenderer.h"
+#include "Renderer/ShaderConstant/FxShaderConstants.h"
 #include "Resource/Texture.h"
-#include "RHI/RHITextureLoader.h"
-#include "RHI/RHITypes.h"
+#include "RHI/Texture/RHITextureLoader.h"
+#include "RHI/Interface/RHITypes.h"
 #include "GameInstance.h"
-#include "DynamicCamera.h"
+#include "GameObject/Camera/DynamicCamera.h"
 #include "ProfilerAPI.h"
 #include <DirectXMath.h>
 #include <algorithm>
@@ -30,6 +31,18 @@ namespace
         return type == eFxRenderType::Billboard ||
             type == eFxRenderType::GroundDecal ||
             type == eFxRenderType::ShockwaveRing;
+    }
+
+    bool_t IsDeadFxAttachment(CWorld& world, EntityID entity)
+    {
+        if (entity == NULL_ENTITY ||
+            !world.HasComponent<HealthComponent>(entity))
+        {
+            return false;
+        }
+        const HealthComponent& health =
+            world.GetComponent<HealthComponent>(entity);
+        return health.bIsDead || health.fCurrent <= 0.f;
     }
 
     constexpr f32_t kFxRenderNearDistance = 8.f;
@@ -299,6 +312,13 @@ void CFxSystem::Update(CWorld& world, f32_t fTimeDelta)
                 }
 
                 fx.fElapsed += fEffectiveDelta;
+
+                if (fx.bDestroyWhenAttachInvalid &&
+                    IsDeadFxAttachment(world, fx.attachTo))
+                {
+                    vecDelete.push_back(e);
+                    return;
+                }
 
                 Vec3 vResolvedAnchor{};
                 if (FxAnchor::TryResolveWorldPosition(

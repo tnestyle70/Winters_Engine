@@ -1,1398 +1,1545 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="00. MainApp">
-      <UniqueIdentifier>{f2c59963-f2a0-4054-b47b-6bb462d96110}</UniqueIdentifier>
+    <Filter Include="_Imported">
+      <UniqueIdentifier>{904C3EB3-E1F2-582E-8DA1-8A3201A2BDD3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene">
-      <UniqueIdentifier>{0e7a5753-d0d6-4717-99a5-2f439181683c}</UniqueIdentifier>
+    <Filter Include="_Imported\Engine">
+      <UniqueIdentifier>{91E82757-456F-5305-BB39-5804ABCBDCC2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject">
-      <UniqueIdentifier>{cf0f370b-3c43-4185-b0f9-9b2670351d00}</UniqueIdentifier>
+    <Filter Include="_Imported\Engine\Public">
+      <UniqueIdentifier>{C1BA4FD0-16F7-5D1D-99B0-09AF3CAE0F1C}</UniqueIdentifier>
     </Filter>
-    <Filter Include="99. Defines">
-      <UniqueIdentifier>{F2990001-0000-0000-0000-000000000001}</UniqueIdentifier>
+    <Filter Include="_Imported\Engine\Public\FX">
+      <UniqueIdentifier>{CD8E401F-7C51-54D0-9C67-A554FE0BCE55}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\00. DynamicCamera">
-      <UniqueIdentifier>{8ec712df-a745-4dc8-9d31-235524196f23}</UniqueIdentifier>
+    <Filter Include="_Imported\Engine\Public\FX\Asset">
+      <UniqueIdentifier>{D2BF82FD-0E54-5C43-96B7-1FBE1BE059BE}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions">
-      <UniqueIdentifier>{127adef2-651a-4083-9ddc-cc42c05ae560}</UniqueIdentifier>
+    <Filter Include="_Imported\Shared">
+      <UniqueIdentifier>{05ACA7DC-7D1E-5132-994B-C5C5FDEBC783}</UniqueIdentifier>
     </Filter>
-    <Filter Include="04. Manager">
-      <UniqueIdentifier>{F2000010-0000-0000-0000-000000000010}</UniqueIdentifier>
+    <Filter Include="_Imported\Shared\Network">
+      <UniqueIdentifier>{8BE07457-6CA7-50E0-AC14-B8FFF0FC444B}</UniqueIdentifier>
     </Filter>
-    <Filter Include="04. Manager\00. Structure">
-      <UniqueIdentifier>{89a52b05-db35-480c-b16e-4d278648aab3}</UniqueIdentifier>
+    <Filter Include="Private">
+      <UniqueIdentifier>{D260126B-5171-51E4-AF55-2E31C591616A}</UniqueIdentifier>
     </Filter>
-    <Filter Include="04. Manager\01. Jungle">
-      <UniqueIdentifier>{7a3d8012-4f51-4f96-a9c1-1b32c8a9a201}</UniqueIdentifier>
+    <Filter Include="Private\ClientShell">
+      <UniqueIdentifier>{053E2F22-C591-5ED5-A51B-43A04E66C281}</UniqueIdentifier>
     </Filter>
-    <Filter Include="04. Manager\02. Minion">
-      <UniqueIdentifier>{6c006f14-88a6-498d-af60-578f91b26185}</UniqueIdentifier>
+    <Filter Include="Private\Data">
+      <UniqueIdentifier>{6A0CFD71-1890-5220-A8A1-EBA49F872223}</UniqueIdentifier>
     </Filter>
-    <Filter Include="04. Manager\03. Bush">
-      <UniqueIdentifier>{da6c5f13-7a59-49de-8d47-d122a7729277}</UniqueIdentifier>
+    <Filter Include="Private\Data\Generated">
+      <UniqueIdentifier>{B148FA9B-45DF-58AA-A05A-2548658C13C3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="05. UI">
-      <UniqueIdentifier>{f08250ce-9341-4fc7-9667-c5db3a02d537}</UniqueIdentifier>
+    <Filter Include="Private\Dev">
+      <UniqueIdentifier>{3A8DCD5F-2650-5274-95F8-A38DA07F9D68}</UniqueIdentifier>
     </Filter>
-    <Filter Include="05. UI\00. CombatDebug">
-      <UniqueIdentifier>{3d6d158e-1eec-470a-84b6-08077a53b4ff}</UniqueIdentifier>
+    <Filter Include="Private\ECS">
+      <UniqueIdentifier>{50E9D62B-81F0-53A3-A81F-45E2D2B18E25}</UniqueIdentifier>
     </Filter>
-    <Filter Include="05. UI\01. MapTuner">
-      <UniqueIdentifier>{d5166167-6ced-4687-8fe6-52c1955ceee0}</UniqueIdentifier>
+    <Filter Include="Private\ECS\Systems">
+      <UniqueIdentifier>{1CB7F3F6-6931-54F5-818F-68E56E9BA746}</UniqueIdentifier>
     </Filter>
-    <Filter Include="05. UI\02. RenderDebug">
-      <UniqueIdentifier>{c85220d5-3eec-4033-b3fa-2aa412efc856}</UniqueIdentifier>
+    <Filter Include="Private\GameMode">
+      <UniqueIdentifier>{063696D3-518E-5FC8-B13E-5B764E159F9A}</UniqueIdentifier>
     </Filter>
-    <Filter Include="05. UI\03. DebugDraw">
-      <UniqueIdentifier>{3bded7ff-1063-49d6-84ab-4702693aaec7}</UniqueIdentifier>
+    <Filter Include="Private\GameMode\Catalog">
+      <UniqueIdentifier>{CA61D795-5D0E-5048-9F04-5C7968939BA4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay">
-      <UniqueIdentifier>{b369ec61-d024-4513-8543-b34fc38ae957}</UniqueIdentifier>
+    <Filter Include="Private\GameMode\LOL">
+      <UniqueIdentifier>{DE9A4271-3BE7-5F4C-A86B-4090EB53F942}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\00. System">
-      <UniqueIdentifier>{2e9e8282-3bc6-4fd3-8609-e97afbd47dfe}</UniqueIdentifier>
+    <Filter Include="Private\GameModule">
+      <UniqueIdentifier>{C5909749-7441-512C-9A71-AB14C971029C}</UniqueIdentifier>
     </Filter>
-    <Filter Include="05. UI\05. SkillTiming">
-      <UniqueIdentifier>{3fc11850-83ae-4e5f-b27f-cb6890871960}</UniqueIdentifier>
+    <Filter Include="Private\GameModule\LOL">
+      <UniqueIdentifier>{9966F927-0456-54A9-86FD-7426AD9FB1E5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="05. UI\06. ChampionTuner">
-      <UniqueIdentifier>{687f1481-0bbc-4386-bf67-dcf2a568d1a8}</UniqueIdentifier>
+    <Filter Include="Private\GameModule\ModuleRegistry">
+      <UniqueIdentifier>{0BD4DAB5-21F0-5CED-B41C-67B717B21C0F}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\02. FX">
-      <UniqueIdentifier>{66ff0519-f817-4e7a-975b-5b4012328b8f}</UniqueIdentifier>
+    <Filter Include="Private\GameObject">
+      <UniqueIdentifier>{A70DAA8F-CBAE-5898-9AA0-F75301F51857}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\02. FX\00. Mesh">
-      <UniqueIdentifier>{ec16adcd-640e-40d7-b1ff-876c7a07b601}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Camera">
+      <UniqueIdentifier>{98A4450A-7B82-5981-92B2-CAA72E993D47}</UniqueIdentifier>
     </Filter>
-    <Filter Include="05. UI\07. EffectTuner">
-      <UniqueIdentifier>{ac798c62-1944-4ba6-89dd-940cda669e70}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion">
+      <UniqueIdentifier>{A4B3CFBF-E114-5A46-A339-D7675032CF39}</UniqueIdentifier>
     </Filter>
-    <Filter Include="05. UI\08. Minimap">
-      <UniqueIdentifier>{c470f155-5ac7-44d5-a33c-1847d71c3449}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Annie">
+      <UniqueIdentifier>{A6A2A4B0-02B6-59E3-A3E9-270082A33F29}</UniqueIdentifier>
     </Filter>
-    <Filter Include="05. UI\09. AIDebug">
-      <UniqueIdentifier>{1e024846-6a70-479a-961f-383e42088d55}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Ashe">
+      <UniqueIdentifier>{94B64480-2CD8-5EB0-96DB-806A535AB447}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\02. FX\01. WindWall">
-      <UniqueIdentifier>{ec3ab1a1-b769-497d-878f-5677479afb74}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Ezreal">
+      <UniqueIdentifier>{AB3551F7-965E-5E11-9B1B-F095C209CC4D}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\01. Skill">
-      <UniqueIdentifier>{676c7fba-5b9b-4ca2-9d31-a3de25bcd0d8}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Fiora">
+      <UniqueIdentifier>{BA362BA1-E1D6-54BF-A2CB-03D7F578F434}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\02. Champion">
-      <UniqueIdentifier>{b65740d1-463d-45fb-94c8-98002a115f1a}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Garen">
+      <UniqueIdentifier>{191845A1-5A2E-578C-9892-B12E96CDC2D9}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\03. Projectile">
-      <UniqueIdentifier>{6adf3607-3ecc-4f47-bf97-516fc3ea8398}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Irelia">
+      <UniqueIdentifier>{5FD85DC7-29C8-52D9-BF2B-E646A5B20495}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network">
-      <UniqueIdentifier>{d1a9bca9-0bde-42aa-95a9-28723824566c}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Jax">
+      <UniqueIdentifier>{01B734FF-4443-5FE5-8375-7E71FF018FCE}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Backend">
-      <UniqueIdentifier>{7a775aae-26f0-408d-ae4e-e85f88707bc8}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Kalista">
+      <UniqueIdentifier>{2BFD10F0-82E9-5321-86C0-DCC69B3E226D}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Client">
-      <UniqueIdentifier>{b27fdfbe-eb6a-4e80-8115-501a29e5d2ae}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Kindred">
+      <UniqueIdentifier>{927D997E-E060-5D7C-A0F2-40ADC4426A94}</UniqueIdentifier>
     </Filter>
-    <Filter Include="09. GameModule">
-      <UniqueIdentifier>{cfc17553-5c1d-4c9b-8f72-a4b20182e599}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\LeeSin">
+      <UniqueIdentifier>{F1798AF2-64ED-5604-9086-EE2979F370B6}</UniqueIdentifier>
     </Filter>
-    <Filter Include="09. GameModule\00. LOL">
-      <UniqueIdentifier>{4dc58d2a-4841-4c1b-89ca-dc1c75ce26c8}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\MasterYi">
+      <UniqueIdentifier>{228CB00C-9108-55F5-BEE0-604B22974D20}</UniqueIdentifier>
     </Filter>
-    <Filter Include="10. Shell">
-      <UniqueIdentifier>{928097db-199f-490c-be4f-447101dd53ab}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Riven">
+      <UniqueIdentifier>{0DA082A4-E2B7-5297-B731-F40BC8B2ACF6}</UniqueIdentifier>
     </Filter>
-    <Filter Include="11. GameMode">
-      <UniqueIdentifier>{2e7f1d54-0a1b-4f0d-98a6-8bb41820d8e0}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Sylas">
+      <UniqueIdentifier>{C6B74544-FE90-582F-A247-30758D2DA25F}</UniqueIdentifier>
     </Filter>
-    <Filter Include="11. GameMode\00. LOL">
-      <UniqueIdentifier>{a90e07bc-e643-4e48-862d-7fb008b035dc}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Viego">
+      <UniqueIdentifier>{580413B3-306A-54F2-B4C3-8F58F793FB4F}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Client\00. InputBuffer">
-      <UniqueIdentifier>{ed874ca9-1b53-4690-8a3d-a48d0d735b69}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Yasuo">
+      <UniqueIdentifier>{C2A5EC42-3375-52BE-8170-C4ECECA8C03D}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Client\01. CommandSerializer">
-      <UniqueIdentifier>{95ceff3b-860c-4f8c-a2c4-74743b3de58a}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Yone">
+      <UniqueIdentifier>{AC26B9B9-607A-5D88-A33A-66170E61B706}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Client\02. EventApplier">
-      <UniqueIdentifier>{d0fa9924-d2a4-4aea-bd77-ccdb023f3b5c}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champion\Zed">
+      <UniqueIdentifier>{A53AE618-EE7D-532A-B3A5-5DBE5E071DB7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Client\03. SnapshotApplier">
-      <UniqueIdentifier>{328aa32c-ff01-43c0-8080-ec73ea9a4559}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champions">
+      <UniqueIdentifier>{464FA6C5-C7FC-5E41-9282-8569F6159E4F}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Client\04. NetworkEventTrace">
-      <UniqueIdentifier>{2af3fa87-1008-408d-b8de-65942c2e6b04}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champions\SpawnService">
+      <UniqueIdentifier>{D0A35690-587B-55C1-BFAB-FF1A9F36439D}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Client\05. GameSessionClient">
-      <UniqueIdentifier>{37ff48ca-80cf-4fa1-8258-010ddbfdd8a9}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Champions\Table">
+      <UniqueIdentifier>{373567B9-CAD0-5234-BC4E-7437FF4E70A1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Client\99. TCPClientNetwork">
-      <UniqueIdentifier>{a7b0f6c2-460f-4e1c-a819-50d9587e31dd}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\FX">
+      <UniqueIdentifier>{24B240F3-6FD0-5297-AA2D-26319863144F}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Client\98. UDPClientNetwork">
-      <UniqueIdentifier>{9ad14976-8e65-4332-b448-fca01c171734}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Projectile">
+      <UniqueIdentifier>{987B4B63-1C2D-5C94-B118-B3DE6DA21FD8}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\00. System\00. Damage">
-      <UniqueIdentifier>{55b659f5-4200-47c8-a7d3-85408d876fde}</UniqueIdentifier>
+    <Filter Include="Private\GameObject\Skill">
+      <UniqueIdentifier>{06407D6D-207E-5F83-9763-B30BB4FEF553}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\00. System\01. Input">
-      <UniqueIdentifier>{ebdc249a-b0a5-4b61-b2d0-39f0b0dfa58a}</UniqueIdentifier>
+    <Filter Include="Private\GamePlay">
+      <UniqueIdentifier>{204E76A2-A637-5850-85B4-6EB6108E0D8F}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\03. CommandQueue">
-      <UniqueIdentifier>{5d6d009f-f133-47bf-b8c1-aa4f08441ac9}</UniqueIdentifier>
+    <Filter Include="Private\GamePlay\Champion">
+      <UniqueIdentifier>{BA019F94-0166-51B7-B883-F4DE4CCA7192}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\04. VisualHookRegistry">
-      <UniqueIdentifier>{096c016a-dcd1-4a64-a786-ec064f651c74}</UniqueIdentifier>
+    <Filter Include="Private\GamePlay\Champion\Catalog">
+      <UniqueIdentifier>{03C6AE63-0FAE-5258-B487-34AB0142EFBE}</UniqueIdentifier>
     </Filter>
-    <Filter Include="05. UI\10. ImageScenePresenter">
-      <UniqueIdentifier>{210d0434-9019-45d6-92ce-fd4ca1a02015}</UniqueIdentifier>
+    <Filter Include="Private\GamePlay\Champion\ModuleBootstrap">
+      <UniqueIdentifier>{06C179B9-F110-5AEE-995E-15398BD0D095}</UniqueIdentifier>
     </Filter>
-    <Filter Include="05. UI\11. WfxEffectTool">
-      <UniqueIdentifier>{1ed2e587-3b23-4be7-82d5-4e19bb6f3111}</UniqueIdentifier>
+    <Filter Include="Private\GamePlay\Champion\Registry">
+      <UniqueIdentifier>{9BB338EF-E355-5255-ACD7-965C9E79941E}</UniqueIdentifier>
     </Filter>
-    <Filter Include="05. UI\12. ModelAnim">
-      <UniqueIdentifier>{7c3f2a91-58de-4b6a-9f21-c04a7e5d8b32}</UniqueIdentifier>
+    <Filter Include="Private\GamePlay\CommandQueue">
+      <UniqueIdentifier>{2ADBE3DC-4B4A-546E-8155-9CE43E8135D8}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\02. FX\02. Beam">
-      <UniqueIdentifier>{abf411cc-f85e-4591-9a28-abec7c0983c4}</UniqueIdentifier>
+    <Filter Include="Private\GamePlay\Skill">
+      <UniqueIdentifier>{96F0FF3A-A484-570D-810B-14EB1DD0AE0A}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\02. FX\03. Billboard">
-      <UniqueIdentifier>{f515d461-3c99-4721-936f-1aad30822aac}</UniqueIdentifier>
+    <Filter Include="Private\GamePlay\Skill\HookRegistry">
+      <UniqueIdentifier>{B69C4763-B7D5-5F59-A598-011A11AFDBE5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\02. FX\04. CuePlayer">
-      <UniqueIdentifier>{203af9c4-292e-44cf-9369-5a1f3e6ee7e3}</UniqueIdentifier>
+    <Filter Include="Private\GamePlay\Skill\Registry">
+      <UniqueIdentifier>{81A541DA-608A-5D57-8613-4161B16583CF}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\02. FX\05. LifeCycle">
-      <UniqueIdentifier>{94e9f523-f72d-4a0b-aa04-68619da2800f}</UniqueIdentifier>
+    <Filter Include="Private\GamePlay\Smoke">
+      <UniqueIdentifier>{DF8F1178-26AB-5E96-8FD8-B89DCF780011}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\02. FX\06. Ribbon">
-      <UniqueIdentifier>{4ec4ca2e-b562-4e36-a419-ad1cc389c96b}</UniqueIdentifier>
+    <Filter Include="Private\GamePlay\Systems">
+      <UniqueIdentifier>{A9C2E345-A2F9-5DA6-9BCC-E7E954F5ABAA}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\02. FX\07. FxSystem">
-      <UniqueIdentifier>{0f5505fd-8b84-43ce-8072-a8c604015362}</UniqueIdentifier>
+    <Filter Include="Private\GamePlay\Systems\Input">
+      <UniqueIdentifier>{4BED2496-5184-58F3-9EAF-5BCC7B7DB043}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\02. FX\08. Legacy">
-      <UniqueIdentifier>{8f9cef19-1d40-4896-8900-b48e36ff5c08}</UniqueIdentifier>
+    <Filter Include="Private\Manager">
+      <UniqueIdentifier>{F641487C-1B9F-5B86-A21D-4CF21B7BDCB8}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\02. FX\08. Legacy\00. AssetDumper">
-      <UniqueIdentifier>{c6899cba-62ab-4c1c-b131-b3aa20201a3b}</UniqueIdentifier>
+    <Filter Include="Private\Manager\Bush">
+      <UniqueIdentifier>{9C7CB56E-7F61-5F93-9D7F-53ED0FE00517}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\02. FX\08. Legacy\01. Manifest">
-      <UniqueIdentifier>{01d74012-3d62-437d-b190-4a40abfc8701}</UniqueIdentifier>
+    <Filter Include="Private\Manager\Jungle">
+      <UniqueIdentifier>{11EE43EA-4E69-5C3F-A2A7-7C5BEEA10172}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\02. FX\08. Legacy\02. Adapter">
-      <UniqueIdentifier>{90afffd6-8d5b-4582-b4d9-a82b52204b55}</UniqueIdentifier>
+    <Filter Include="Private\Manager\Minion">
+      <UniqueIdentifier>{823BDDDF-2013-51EE-96B7-6652F77F81A1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\01. Skill\00. Dispatch">
-      <UniqueIdentifier>{5c7143d0-3214-4337-a0db-09600f8c81b5}</UniqueIdentifier>
+    <Filter Include="Private\Manager\Structure">
+      <UniqueIdentifier>{0C865FCA-98CE-5099-895D-7661B69E9159}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\01. Skill\01. HookContext">
-      <UniqueIdentifier>{0ace6de2-618a-4923-aa18-a15cec57e620}</UniqueIdentifier>
+    <Filter Include="Private\Map">
+      <UniqueIdentifier>{3409F162-386F-5436-9762-5D2E914ACA3A}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\01. Skill\02. HookRegistry">
-      <UniqueIdentifier>{6080d77a-0f30-43be-ac44-1c649636996b}</UniqueIdentifier>
+    <Filter Include="Private\Network">
+      <UniqueIdentifier>{1BF51098-D871-561E-9FA3-DAB9D64FBF97}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\01. Skill\03. Registry">
-      <UniqueIdentifier>{e3b9da2e-8d82-498c-9d64-adb56e70dc9a}</UniqueIdentifier>
+    <Filter Include="Private\Network\Backend">
+      <UniqueIdentifier>{40E8B6CF-1CEE-57BE-BE61-C38464134C95}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\01. Skill\04. VisualHookRegistry">
-      <UniqueIdentifier>{aa93923e-a541-4f2b-941c-78fc4eba5f45}</UniqueIdentifier>
+    <Filter Include="Private\Network\Client">
+      <UniqueIdentifier>{0DF75629-276D-570D-B2BB-82AA59404963}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\02. Champion\00. Catalog">
-      <UniqueIdentifier>{2873a538-8456-4d24-8646-f150bd520702}</UniqueIdentifier>
+    <Filter Include="Private\Replay">
+      <UniqueIdentifier>{9E046119-899A-5581-B82C-1EA63E428A7C}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\02. Champion\01. ModuleBootstrap">
-      <UniqueIdentifier>{18ea551c-ef44-413f-bacd-5bcc3c0baa8d}</UniqueIdentifier>
+    <Filter Include="Private\Scene">
+      <UniqueIdentifier>{E8B02E79-52BD-550F-B923-5AF8604742DC}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\02. Champion\02. Registry">
-      <UniqueIdentifier>{eb8d66b3-caf6-4fe7-8360-80794686582c}</UniqueIdentifier>
+    <Filter Include="Private\Scene\BanPick">
+      <UniqueIdentifier>{50CFE210-36C2-5F34-9A2D-3D839744360E}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\05. Smoke">
-      <UniqueIdentifier>{0151b800-608d-4898-b228-d5cc0a2f26e4}</UniqueIdentifier>
+    <Filter Include="Private\Scene\BanPick\LobbyRosterHelper">
+      <UniqueIdentifier>{D508F3B7-F09E-5711-A0A0-AB160E151AC1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Backend\00. Auth">
-      <UniqueIdentifier>{4d38d1fc-9841-499d-a43a-49dfbd90fc7a}</UniqueIdentifier>
+    <Filter Include="Private\Scene\CustomMode">
+      <UniqueIdentifier>{1AD6929D-9729-5A41-828C-DF1EE385FCAC}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Backend\01. Shop">
-      <UniqueIdentifier>{f9276843-ad8d-4464-9697-d75cc37e238d}</UniqueIdentifier>
+    <Filter Include="Private\Scene\Editor">
+      <UniqueIdentifier>{B792CCC0-2949-5F68-B7B5-31F2130D8637}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Backend\02. Match">
-      <UniqueIdentifier>{b7352977-f6e5-45f6-9e66-02e363272ed3}</UniqueIdentifier>
+    <Filter Include="Private\Scene\InGame">
+      <UniqueIdentifier>{E094CB8C-0D63-53A7-B3EF-C2C0AF3748FD}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Backend\03. Payment">
-      <UniqueIdentifier>{ef79fac5-6355-4ebc-8ba2-049889fe987d}</UniqueIdentifier>
+    <Filter Include="Private\Scene\InGame\RosterSpawner">
+      <UniqueIdentifier>{4DB09678-2007-5FCD-B277-89E3E122ECEC}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Backend\04. Profile">
-      <UniqueIdentifier>{624e9c2d-1608-432a-b825-2dad40100994}</UniqueIdentifier>
+    <Filter Include="Private\Scene\Loading">
+      <UniqueIdentifier>{DFBD096B-9BA3-59BE-8579-BB554F2B28D2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Backend\05. Http">
-      <UniqueIdentifier>{e804f6f1-6934-47cf-9b2b-9bb96f87b3e1}</UniqueIdentifier>
+    <Filter Include="Private\Scene\Login">
+      <UniqueIdentifier>{5F3FE4DD-F6D8-5DE5-88B3-AF5A2C7CE366}</UniqueIdentifier>
     </Filter>
-    <Filter Include="06. Network\Backend\06. Replay">
-      <UniqueIdentifier>{18617c75-552a-4457-bfff-4d7caf2b1ea0}</UniqueIdentifier>
+    <Filter Include="Private\Scene\MainMenu">
+      <UniqueIdentifier>{2AA9A3BF-AD37-50DA-AD98-EEC93811CE52}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion">
-      <UniqueIdentifier>{f5cbb6a3-2c9e-461e-af3e-bf21ec13b496}</UniqueIdentifier>
+    <Filter Include="Private\Scene\MatchLoading">
+      <UniqueIdentifier>{E36E2488-5E2B-5CDD-9BC1-68C7AE5A8EC7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\17. Sylas">
-      <UniqueIdentifier>{c61a72c9-10d6-46b2-b8a5-b248996a97c3}</UniqueIdentifier>
+    <Filter Include="Private\UI">
+      <UniqueIdentifier>{B089DD89-406D-5077-A515-960A91217801}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\00. Irelia">
-      <UniqueIdentifier>{e4dd4977-2f92-41c6-9879-98e44e34bfa9}</UniqueIdentifier>
+    <Filter Include="Private\UI\AIDebug">
+      <UniqueIdentifier>{6ECBBF0B-0CA5-5049-91A1-B688EDAAC40E}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\02. Yasuo">
-      <UniqueIdentifier>{a3cc7d96-2f6b-45a1-9876-8f25e20a79ea}</UniqueIdentifier>
+    <Filter Include="Private\UI\ChampionTuner">
+      <UniqueIdentifier>{1B72BFEB-5168-533C-97FE-4E2DFC813748}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\03. Kalista">
-      <UniqueIdentifier>{a8dfbca3-1a2e-49fd-a2fb-996c35a2df0f}</UniqueIdentifier>
+    <Filter Include="Private\UI\CombatDebug">
+      <UniqueIdentifier>{AABF41FF-0290-57E4-91B1-10283A1C9039}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\04. Garen">
-      <UniqueIdentifier>{0d76d7b7-4d27-4f5d-90ec-294e2eb109c6}</UniqueIdentifier>
+    <Filter Include="Private\UI\DebugDraw">
+      <UniqueIdentifier>{C2AFB834-76FB-5024-BE0C-3E0B85AD7354}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\05. Zed">
-      <UniqueIdentifier>{57c603e7-6ab2-45d0-b9da-ac3d73d5ac2c}</UniqueIdentifier>
+    <Filter Include="Private\UI\ImageScenePresenter">
+      <UniqueIdentifier>{CEFFB13F-25D7-545A-A06E-1028AAA07922}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\06. Riven">
-      <UniqueIdentifier>{4c67b33d-e06e-4a31-ae7d-6051d9519d56}</UniqueIdentifier>
+    <Filter Include="Private\UI\MapTuner">
+      <UniqueIdentifier>{FCBAAEC8-C045-5665-A479-D3C7265E2B4A}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\07. Ezreal">
-      <UniqueIdentifier>{f97ddfa6-49c8-4cbe-b94b-0faf79832967}</UniqueIdentifier>
+    <Filter Include="Private\UI\Minimap">
+      <UniqueIdentifier>{24787BE6-EC87-51B2-8063-36ED3934AA37}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\08. Fiora">
-      <UniqueIdentifier>{9735f0f6-d1b3-427c-9a7a-b4132f5f111c}</UniqueIdentifier>
+    <Filter Include="Private\UI\ModelAnim">
+      <UniqueIdentifier>{44E4A742-8EEC-5036-9E14-564B3F81D468}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\09. Jax">
-      <UniqueIdentifier>{fd140d95-9fc6-48e1-b5c5-f8d6d7b87c77}</UniqueIdentifier>
+    <Filter Include="Private\UI\SkillTiming">
+      <UniqueIdentifier>{12992567-74DE-5351-A3D4-F38F4893AEF3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\10. Annie">
-      <UniqueIdentifier>{d5e1d0ee-8734-4e10-8f42-3b3c4929f13a}</UniqueIdentifier>
+    <Filter Include="Private\UI\WfxEffectTool">
+      <UniqueIdentifier>{64C90141-8BAC-5ED3-80C0-C97EBDCBDBC9}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\11. Ashe">
-      <UniqueIdentifier>{6aa95c1e-0811-4b4f-9d64-74d987be7efb}</UniqueIdentifier>
+    <Filter Include="Private\UI\WfxEffectTool\AssetCatalog">
+      <UniqueIdentifier>{F3E2D9BD-6981-5D0B-B431-8ED121438DD3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\12. Yone">
-      <UniqueIdentifier>{4830f49c-7a17-4801-9289-c99e7390d996}</UniqueIdentifier>
+    <Filter Include="Public">
+      <UniqueIdentifier>{B9B40492-B66B-5103-A8E4-7111EF6A0754}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\13. Viego">
-      <UniqueIdentifier>{8b7b2a9c-6308-4f58-b83b-373753f2f9d1}</UniqueIdentifier>
+    <Filter Include="Public\ClientShell">
+      <UniqueIdentifier>{176E8959-4C2A-5330-B53D-D14D34588170}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\14. Kindred">
-      <UniqueIdentifier>{72926f94-61ca-47fa-9b79-b33c48880c1b}</UniqueIdentifier>
+    <Filter Include="Public\Dev">
+      <UniqueIdentifier>{D4B83A79-CAEF-575C-9AAE-D8182C04D2B3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\15. LeeSin">
-      <UniqueIdentifier>{691f54be-1060-427b-9677-94d921b7e5ee}</UniqueIdentifier>
+    <Filter Include="Public\ECS">
+      <UniqueIdentifier>{B4971B38-CB1A-5362-AB99-411AAFE25BEE}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\00. Champion\16. MasterYi">
-      <UniqueIdentifier>{554145d5-a7f3-4dcc-af88-6b0c9ba335c9}</UniqueIdentifier>
+    <Filter Include="Public\ECS\Systems">
+      <UniqueIdentifier>{55078DE8-FBD4-55D9-ADFE-D48641A52DAC}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\01. Def">
-      <UniqueIdentifier>{dca30fe1-b6da-45de-bc4b-5a190cb55671}</UniqueIdentifier>
+    <Filter Include="Public\GameMode">
+      <UniqueIdentifier>{4DC4E837-2721-55FF-8D99-D91A022EFA57}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\02. Table">
-      <UniqueIdentifier>{b6d5bfad-11fc-42cf-9f4d-e018945658be}</UniqueIdentifier>
+    <Filter Include="Public\GameMode\Catalog">
+      <UniqueIdentifier>{B71AE45D-F1B8-56EE-8F07-6C0FFD0C4CCA}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\01. Champions\03. SpawnService">
-      <UniqueIdentifier>{2f419df8-6a12-4828-905d-3aa066eb92d1}</UniqueIdentifier>
+    <Filter Include="Public\GameMode\Def">
+      <UniqueIdentifier>{EC5AD62B-79F5-55CC-9375-82BBBA47F841}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\04. Skill">
-      <UniqueIdentifier>{fbdb8618-421c-4e8c-92dd-4b219bd26b3c}</UniqueIdentifier>
+    <Filter Include="Public\GameMode\LOL">
+      <UniqueIdentifier>{97E645CD-16C3-5F29-8CFA-9F77A45B0148}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\02. Champion\03. Champion">
-      <UniqueIdentifier>{bfefa20a-8e4c-45b5-8670-d03f6c86b814}</UniqueIdentifier>
+    <Filter Include="Public\GameModule">
+      <UniqueIdentifier>{E375D9F3-2DBA-528E-B20C-E1ABE5A2F185}</UniqueIdentifier>
     </Filter>
-    <Filter Include="03. GamePlay\02. Champion\03. Champion\00. Yone">
-      <UniqueIdentifier>{262129d4-12e9-4273-8280-b77b18c1965e}</UniqueIdentifier>
+    <Filter Include="Public\GameModule\LaunchConfig">
+      <UniqueIdentifier>{EB0A6CB5-D4FE-52DC-B9E4-511758FB6620}</UniqueIdentifier>
     </Filter>
-    <Filter Include="09. GameModule\01. LaunchConfig">
-      <UniqueIdentifier>{f90322f0-f89b-43e6-8ea8-9b5731b83609}</UniqueIdentifier>
+    <Filter Include="Public\GameModule\LOL">
+      <UniqueIdentifier>{AE042CA6-F37E-5250-AB10-B78AE7C0FD17}</UniqueIdentifier>
     </Filter>
-    <Filter Include="09. GameModule\02. ModuleRegistry">
-      <UniqueIdentifier>{f87eb918-356b-45ab-a8af-afbbacbaf8c8}</UniqueIdentifier>
+    <Filter Include="Public\GameModule\ModuleRegistry">
+      <UniqueIdentifier>{A887EF18-2A12-5ACC-85D3-3C51DE1465FA}</UniqueIdentifier>
     </Filter>
-    <Filter Include="09. GameModule\03. GameProduct">
-      <UniqueIdentifier>{05478966-dc42-451d-8a8c-05d1ecd531fb}</UniqueIdentifier>
+    <Filter Include="Public\GameObject">
+      <UniqueIdentifier>{FDA77853-3B5A-522B-A41B-E62DAA822F47}</UniqueIdentifier>
     </Filter>
-    <Filter Include="11. GameMode\01. Catalog">
-      <UniqueIdentifier>{fa379aa6-625b-41ad-a212-47b8f9ca8318}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Camera">
+      <UniqueIdentifier>{DD191823-E87F-5706-B80D-712C6DE42EC2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="11. GameMode\02. Def">
-      <UniqueIdentifier>{2787d5a5-689a-44a1-abdd-12ea23628d37}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion">
+      <UniqueIdentifier>{9A0D2D71-F9E8-5949-B2F6-421DEA1081F0}</UniqueIdentifier>
     </Filter>
-    <Filter Include="02. GameObject\02. FX\09. WFX">
-      <UniqueIdentifier>{8b8f6cb6-3864-47f7-9708-dda3880536a0}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Annie">
+      <UniqueIdentifier>{7C422AA3-A82D-51CF-8B67-F3B6B64F98D4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="05. UI\11. WfxEffectTool\00. AssetCatalog">
-      <UniqueIdentifier>{c35914b0-cb3c-47b8-83d0-3c875057316e}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Ashe">
+      <UniqueIdentifier>{F6401C13-A28E-5E96-84F2-D4E1848DF402}</UniqueIdentifier>
     </Filter>
-    <Filter Include="08. Dev">
-      <UniqueIdentifier>{23cf47df-11a9-4599-8657-f91e96cf7e25}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Ezreal">
+      <UniqueIdentifier>{2D59B6A4-C68B-5430-8325-4B22935EFE7F}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene\00. Login">
-      <UniqueIdentifier>{42166bf9-7a03-4db5-845c-681b48ffa284}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Fiora">
+      <UniqueIdentifier>{332DCD36-CB02-5EC5-9A1D-B8D72AFE4B5F}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene\01. MainMenu">
-      <UniqueIdentifier>{23a1a9e7-735c-48d0-ae40-3e840ff65f45}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Garen">
+      <UniqueIdentifier>{A1293095-B8E5-5387-9366-BB477F5F41F4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene\02. CustomMode">
-      <UniqueIdentifier>{a9e5911d-5243-4984-86fe-3c84e76083a7}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Irelia">
+      <UniqueIdentifier>{91432F03-4F7B-5462-9E63-A7305A030CEF}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene\03. BanPick">
-      <UniqueIdentifier>{7ad7f8c9-c485-4cba-aeaf-3acb44ba5dde}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Jax">
+      <UniqueIdentifier>{E1362CF5-F83B-5B9D-82B4-83A66AD6ACAD}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene\03. BanPick\00. LobbyRosterHelper">
-      <UniqueIdentifier>{56028bb5-46b4-4772-93be-85711761baf8}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Kalista">
+      <UniqueIdentifier>{296A3942-75A5-59BC-B4C8-2992274B82BF}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene\04. Loading">
-      <UniqueIdentifier>{c7b8a5e2-3f14-4d6a-9b85-1f2e3d4c5a6b}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Kindred">
+      <UniqueIdentifier>{45E1C0A8-0730-5BEB-9A82-D5C27EE1441B}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene\04. Loading\Loader">
-      <UniqueIdentifier>{39674c01-7de6-4391-9bdf-f29feda021bf}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\LeeSin">
+      <UniqueIdentifier>{5AC4F5B0-53F5-5CD7-8BE2-C053163BD11F}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene\04. MatchLoading">
-      <UniqueIdentifier>{d74d8be7-55d1-44a9-ba9b-d323ad4f9900}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\MasterYi">
+      <UniqueIdentifier>{E698E31E-4B42-5C70-9605-CE2461B1E4E6}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene\05. InGame">
-      <UniqueIdentifier>{ee99f3d3-71d3-4688-9fac-b345ae52a427}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Riven">
+      <UniqueIdentifier>{09C4CE40-A575-5ECA-999C-E34E95F64AE4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene\05. InGame\00. GameplayQuery">
-      <UniqueIdentifier>{4bbacb36-9c4a-4b4e-99f5-841f318035be}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Sylas">
+      <UniqueIdentifier>{88760A1F-48FF-559E-8AA5-F2F30740304D}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene\05. InGame\12. RosterSpawner">
-      <UniqueIdentifier>{4eba5dd2-1ff5-4b2a-9c2f-6d50b162436c}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Viego">
+      <UniqueIdentifier>{7F173D79-7782-5EEE-94AE-7D791FE532BB}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene\05. InGame\14. RenderVisibilityFilter">
-      <UniqueIdentifier>{15b29367-92c2-4eb6-b19d-3ac9ab143925}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Yasuo">
+      <UniqueIdentifier>{2DCEAE09-B769-54A8-AE87-8D3032F96486}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene\06. Editor">
-      <UniqueIdentifier>{ca004b2c-af9c-45cd-bdba-e9b6214ea05f}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Yone">
+      <UniqueIdentifier>{C6098533-4C14-535E-8960-3DAB95822D97}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Scene\06. Editor\Map">
-      <UniqueIdentifier>{8b31b6c3-e354-4f86-a5eb-5c1144aa27c4}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champion\Zed">
+      <UniqueIdentifier>{7FDD1E03-82FF-51A8-A128-B4B54DD2796D}</UniqueIdentifier>
     </Filter>
-    <Filter Include="12. Replay">
-      <UniqueIdentifier>{4cd0d01a-1f95-4cd2-a79d-ddb000ebed65}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champions">
+      <UniqueIdentifier>{021949EE-D50F-5787-8FBE-10CF5222852F}</UniqueIdentifier>
     </Filter>
-    <Filter Include="07. Data">
-      <UniqueIdentifier>{505bb00e-cf30-429d-9bb4-5bf70fb3560a}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champions\Def">
+      <UniqueIdentifier>{3816D28A-341A-5A6D-8BD9-D4F0A09AC410}</UniqueIdentifier>
     </Filter>
-    <Filter Include="07. Data\00. Generated">
-      <UniqueIdentifier>{bd2c3aa1-a842-4eee-b2c2-c9a680f7e224}</UniqueIdentifier>
+    <Filter Include="Public\GameObject\Champions\SpawnService">
+      <UniqueIdentifier>{E63627FC-4765-59F3-8763-6B02AAE47021}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GameObject\FX">
+      <UniqueIdentifier>{45D8DD9B-7821-5B4A-926F-1D00DDB50FAA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GameObject\Projectile">
+      <UniqueIdentifier>{63CD0402-99CD-547E-B778-A1C322A04B5A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GameObject\Skill">
+      <UniqueIdentifier>{F26E3553-434E-5E15-828F-D7E13A56313E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GamePlay">
+      <UniqueIdentifier>{D0212CAE-C9BB-5323-A05C-7764D88279A0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GamePlay\Champion">
+      <UniqueIdentifier>{9452F83B-300F-5919-A5F2-70FB09E0548A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GamePlay\Champion\Catalog">
+      <UniqueIdentifier>{EEA0E945-10C8-512F-A07C-C7A96BC0CCC4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GamePlay\Champion\ModuleBootstrap">
+      <UniqueIdentifier>{F33B34A1-15B7-59C1-9A91-C366C0D219EA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GamePlay\Champion\Registry">
+      <UniqueIdentifier>{65F8B825-5855-5D46-90F1-72AC57BF9AE9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GamePlay\CommandQueue">
+      <UniqueIdentifier>{3798213A-90F6-589C-8B4B-F410A62B7B84}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GamePlay\Skill">
+      <UniqueIdentifier>{B7127144-2BE1-5B7C-B5F4-ED6FE2DC4C96}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GamePlay\Skill\HookContext">
+      <UniqueIdentifier>{948D8448-F3A9-5E35-A814-8705DBE458A0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GamePlay\Skill\HookRegistry">
+      <UniqueIdentifier>{1CA4CBA9-391A-5D63-8726-27F5BA6EBD20}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GamePlay\Skill\Registry">
+      <UniqueIdentifier>{55823C0F-BD11-57DE-A144-CAAC9AD8BCE5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GamePlay\Systems">
+      <UniqueIdentifier>{0328BFB9-7A76-5F4B-A24C-BB44CAFC98DF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\GamePlay\Systems\Input">
+      <UniqueIdentifier>{A0D901F2-FE12-56BA-AF25-606E0F752DD1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Manager">
+      <UniqueIdentifier>{D6370B5F-E0BE-5C12-B429-4072CDF94B8A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Manager\Bush">
+      <UniqueIdentifier>{8F13300D-C9B2-5266-8349-7A4554B34ADE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Manager\Jungle">
+      <UniqueIdentifier>{E71D8EE1-029D-565F-B68E-074F39D077C5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Manager\Minion">
+      <UniqueIdentifier>{DC56280B-77F4-5912-8735-7E4A77C72B37}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Manager\Structure">
+      <UniqueIdentifier>{93CAEBF4-C708-56FF-9BCC-F5069704C483}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Map">
+      <UniqueIdentifier>{F493296A-E9FB-5340-828A-0BC30A3D61AA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Network">
+      <UniqueIdentifier>{A4C32E6C-4F9F-588F-80AA-C7834C654C54}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Network\Backend">
+      <UniqueIdentifier>{38CEC9ED-225B-5B34-A165-36B71FF881FB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Network\Client">
+      <UniqueIdentifier>{57C5BB0F-2B5D-5E23-BA8F-B20CE68A779B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Replay">
+      <UniqueIdentifier>{E68F0BF5-4B53-5A82-AF1F-898E705DC1C1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Scene">
+      <UniqueIdentifier>{D70B9F79-CD27-5168-9C96-D71ABA9BC880}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Scene\BanPick">
+      <UniqueIdentifier>{CED8FFE6-A13F-598D-8224-7F18DE5E03E0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Scene\BanPick\LobbyRosterHelper">
+      <UniqueIdentifier>{7F32ABEE-5103-5350-8757-58BCA0F61C29}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Scene\CustomMode">
+      <UniqueIdentifier>{F2680DEC-AD7E-5EF1-A667-91071BD44F83}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Scene\Editor">
+      <UniqueIdentifier>{F6D0A6D8-1A88-5772-B6EA-59E9D085E02A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Scene\InGame">
+      <UniqueIdentifier>{EFFED31D-EADA-55AE-8C73-AA9339FCFC4A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Scene\InGame\RosterSpawner">
+      <UniqueIdentifier>{BEC2E666-1867-5D9B-BBE9-794D8B1610C8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Scene\Loading">
+      <UniqueIdentifier>{C82946FF-1921-5A46-AD7A-46E85DC362BF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Scene\Login">
+      <UniqueIdentifier>{36A05BE8-D3D1-547F-B0A4-43C531D98392}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Scene\MainMenu">
+      <UniqueIdentifier>{354291FA-E39B-54ED-BE02-7A08DEA57081}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\Scene\MatchLoading">
+      <UniqueIdentifier>{E403AE73-64AE-5F2D-8B7E-D3C75411874E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\UI">
+      <UniqueIdentifier>{DD54F123-E222-5C57-AFD8-7D9F31ECBEE2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\UI\AIDebug">
+      <UniqueIdentifier>{8FFD888F-D6CE-5E43-A84F-5071225166D1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\UI\ChampionTuner">
+      <UniqueIdentifier>{A24BE904-D87A-5666-842A-426A9729A17E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\UI\CombatDebug">
+      <UniqueIdentifier>{4C825836-A6FC-52B9-98A2-2D638392AB30}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\UI\DebugDraw">
+      <UniqueIdentifier>{7A43EFE1-7AF4-58A6-BE04-3C5B12220774}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\UI\ImageScenePresenter">
+      <UniqueIdentifier>{773752B3-2AA3-55F3-B627-3944640DC88F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\UI\MapTuner">
+      <UniqueIdentifier>{9FB6E474-18DA-5346-853E-35274522F8AB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\UI\Minimap">
+      <UniqueIdentifier>{DC305BD7-6D45-59E3-8134-BCD6DA0F6A69}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\UI\ModelAnim">
+      <UniqueIdentifier>{485DEEC5-230B-5203-9BB6-0B0C5974F99D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\UI\SkillTiming">
+      <UniqueIdentifier>{BB18A9CE-B184-5C25-A2B0-D0E515D217C2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\UI\WfxEffectTool">
+      <UniqueIdentifier>{E10002CA-76AF-506B-8499-1B3E55B6C361}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Public\UI\WfxEffectTool\AssetCatalog">
+      <UniqueIdentifier>{E3207C87-2BCF-59CC-9D44-EB9C7D80CF2C}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\Public\Defines.h">
-      <Filter>99. Defines</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\DynamicCamera.h">
-      <Filter>02. GameObject\00. DynamicCamera</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\Scene_InGame.h">
-      <Filter>01. Scene\05. InGame</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\Scene_InGameInternal.h">
-      <Filter>01. Scene\05. InGame</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\Scene_Loading.h">
-      <Filter>01. Scene\04. Loading</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\Scene_BanPick.h">
-      <Filter>01. Scene\03. BanPick</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\Scene_MainMenu.h">
-      <Filter>01. Scene\01. MainMenu</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\Scene_Shop.h">
-      <Filter>01. Scene\01. MainMenu</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\Scene_MyInfo.h">
-      <Filter>01. Scene\01. MainMenu</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\Scene_Editor.h">
-      <Filter>01. Scene\06. Editor</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Map\MapDataFormats.h">
-      <Filter>01. Scene\06. Editor\Map</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Map\MapDataIO.h">
-      <Filter>01. Scene\06. Editor\Map</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Manager\Structure_Manager.h">
-      <Filter>04. Manager\00. Structure</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Manager\Jungle_Manager.h">
-      <Filter>04. Manager\01. Jungle</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Manager\Bush_Manager.h">
-      <Filter>04. Manager\03. Bush</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Manager\AmbientProp_Manager.h">
-      <Filter>04. Manager</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Manager\Minion_Manager.h">
-      <Filter>04. Manager\02. Minion</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\Scene_MatchLoading.h">
-      <Filter>01. Scene\04. MatchLoading</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\Loader.h">
-      <Filter>01. Scene\04. Loading\Loader</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\AIDebugPanel.h">
-      <Filter>05. UI\09. AIDebug</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\AiTraceExport.h">
-      <Filter>05. UI\09. AIDebug</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\ModelAnimPanel.h">
-      <Filter>05. UI\12. ModelAnim</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\CombatDebugPanel.h">
-      <Filter>05. UI\00. CombatDebug</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\MapTunerPanel.h">
-      <Filter>05. UI\01. MapTuner</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\MinimapPanel.h">
-      <Filter>05. UI\08. Minimap</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\RenderDebug.h">
-      <Filter>05. UI\02. RenderDebug</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\DebugDrawSystem.h">
-      <Filter>05. UI\03. DebugDraw</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\InputSystem.h">
-      <Filter>03. GamePlay\00. System\01. Input</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\SkillTimingPanel.h">
-      <Filter>05. UI\05. SkillTiming</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\AttackSpeedLab.h">
-      <Filter>05. UI\06. ChampionTuner</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\StructureTunerPanel.h">
-      <Filter>05. UI\06. ChampionTuner</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\ChampionTuner.h">
-      <Filter>05. UI\06. ChampionTuner</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Irelia\IreliaBladeSystem.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\00. Irelia</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\FX\FxMeshComponent.h">
-      <Filter>02. GameObject\02. FX\00. Mesh</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\FX\FxMeshSystem.h">
-      <Filter>02. GameObject\02. FX\00. Mesh</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Irelia\IreliaFxPresets.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\00. Irelia</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Irelia\Irelia_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\00. Irelia</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\WfxEffectToolPanel.h">
-      <Filter>05. UI\11. WfxEffectTool</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Irelia\Irelia_Tuning.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\00. Irelia</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Garen\Garen_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\04. Garen</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Zed\Zed_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\05. Zed</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Riven\Riven_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\06. Riven</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\EffectTuner.h">
-      <Filter>05. UI\07. EffectTuner</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Yasuo\YasuoFxPresets.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\02. Yasuo</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Yasuo\PendingHitSystem.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\02. Yasuo</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Yasuo\Yasuo_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\02. Yasuo</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Yasuo\Yasuo_Tuning.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\02. Yasuo</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\FX\WindWallSystem.h">
-      <Filter>02. GameObject\02. FX\01. WindWall</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Yasuo\YasuoProjectileSystem.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\02. Yasuo</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Kalista\KalistaFxPresets.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\03. Kalista</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Kalista\KalistaProjectileSystem.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\03. Kalista</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Kalista\KalistaRendSystem.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\03. Kalista</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Kalista\Kalista_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\03. Kalista</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Kalista\Kalista_Tuning.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\03. Kalista</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Garen\GarenFxPresets.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\04. Garen</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Zed\ZedFxPresets.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\05. Zed</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Riven\RivenFxPresets.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\06. Riven</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Projectile\ProjectileKind.h">
-      <Filter>02. GameObject\03. Projectile</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\Systems\Damage.h">
-      <Filter>03. GamePlay\00. System\00. Damage</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\Systems\LocalStatusEffectSystem.h">
-      <Filter>03. GamePlay</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\Systems\LocalUnitAISystem.h">
-      <Filter>03. GamePlay</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Ezreal\Ezreal_Components.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\07. Ezreal</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Ezreal\Ezreal_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\07. Ezreal</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Ezreal\Ezreal_FxPresets.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\07. Ezreal</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Ezreal\Ezreal_Registration.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\07. Ezreal</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\SkillDef.h">
-      <Filter>02. GameObject\04. Skill</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Fiora\Fiora_Components.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\08. Fiora</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Fiora\Fiora_FxPresets.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\08. Fiora</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Fiora\Fiora_Registration.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\08. Fiora</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Fiora\Fiora_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\08. Fiora</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Jax\Jax_Components.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\09. Jax</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Jax\Jax_FxPresets.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\09. Jax</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Jax\Jax_Registration.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\09. Jax</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Jax\Jax_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\09. Jax</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Annie\Annie_Components.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\10. Annie</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Annie\Annie_Registration.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\10. Annie</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Ashe\AsheVisualCueCatalog.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\11. Ashe</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Annie\Annie_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\10. Annie</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Ashe\Ashe_Components.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\11. Ashe</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Ashe\Ashe_FxPresets.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\11. Ashe</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Ashe\Ashe_Registration.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\11. Ashe</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Ashe\Ashe_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\11. Ashe</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Kindred\Kindred_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\14. Kindred</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\LeeSin\LeeSin_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\15. LeeSin</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\MasterYi\MasterYi_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\16. MasterYi</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Viego\Viego_FxPresets.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\13. Viego</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Viego\Viego_Registration.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\13. Viego</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Viego\Viego_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\13. Viego</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Yone\Yone_Components.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\12. Yone</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Yone\Yone_FxPresets.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\12. Yone</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Yone\Yone_MeshGroups.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\12. Yone</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Yone\Yone_Registration.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\12. Yone</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Yone\Yone_Skills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\12. Yone</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameModule\IGameModule.h">
-      <Filter>09. GameModule</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameModule\LOL\LOLGameModule.h">
-      <Filter>09. GameModule\00. LOL</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\ClientShell\ClientShellSession.h">
-      <Filter>10. Shell</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\ClientShell\ClientShellTypes.h">
-      <Filter>10. Shell</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\ClientShell\ClientShellDataStore.h">
-      <Filter>10. Shell</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\ClientShell\ClientShellBackendService.h">
-      <Filter>10. Shell</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Dev\SmokeLog.h">
-      <Filter>08. Dev</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameMode\IGameMode.h">
-      <Filter>11. GameMode</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameMode\LOL\LOLGameModeRuntime.h">
-      <Filter>11. GameMode\00. LOL</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Client\CommandSerializer.h">
-      <Filter>06. Network\Client\01. CommandSerializer</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Client\EventApplier.h">
-      <Filter>06. Network\Client\02. EventApplier</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Client\PresentationMutation.h">
-      <Filter>06. Network\Client\02. EventApplier</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Client\SnapshotApplier.h">
-      <Filter>06. Network\Client\03. SnapshotApplier</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Client\NetworkEventTrace.h">
-      <Filter>06. Network\Client\04. NetworkEventTrace</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Client\GameSessionClient.h">
-      <Filter>06. Network\Client\05. GameSessionClient</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Client\ClientInputBuffer.h">
-      <Filter>06. Network\Client\00. InputBuffer</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Client\ClientNetwork.h">
-      <Filter>06. Network\Client\99. TCPClientNetwork</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Private\Network\Client\UdpClient.h">
-      <Filter>06. Network\Client\98. UDPClientNetwork</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\FX\FxBillboardComponent.h">
-      <Filter>02. GameObject\02. FX\03. Billboard</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\FX\FxBeamComponent.h">
-      <Filter>02. GameObject\02. FX\02. Beam</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\FX\FxBeamSystem.h">
-      <Filter>02. GameObject\02. FX\02. Beam</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\FX\FxRibbonComponent.h">
-      <Filter>02. GameObject\02. FX\06. Ribbon</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\FX\FxCuePlayer.h">
-      <Filter>02. GameObject\02. FX\04. CuePlayer</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\GameplayQuery.h">
-      <Filter>01. Scene\05. InGame\00. GameplayQuery</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\InGameRosterSpawner.h">
-      <Filter>01. Scene\05. InGame\12. RosterSpawner</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\RenderVisibilityFilter.h">
-      <Filter>01. Scene\05. InGame\14. RenderVisibilityFilter</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Champion\Sylas\SylasSkills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\17. Sylas</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\ECS\Systems\YoneSoulSpawnSystem.h">
-      <Filter>03. GamePlay\02. Champion\03. Champion\00. Yone</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\CommandQueueComponent.h">
-      <Filter>03. GamePlay\03. CommandQueue</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\VisualHookRegistry.h">
-      <Filter>03. GamePlay\04. VisualHookRegistry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\ImageScenePresenter.h">
-      <Filter>05. UI\10. ImageScenePresenter</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\LobbyRosterHelpers.h">
-      <Filter>01. Scene\03. BanPick\00. LobbyRosterHelper</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\Scene_CustomMode.h">
-      <Filter>01. Scene\02. CustomMode</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Scene\Scene_Login.h">
-      <Filter>01. Scene\00. Login</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\FX\FxSystem.h">
-      <Filter>02. GameObject\02. FX\07. FxSystem</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\FX\FxLegacyAssetDumper.h">
-      <Filter>02. GameObject\02. FX\08. Legacy\00. AssetDumper</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\FX\FxLegacyManifest.h">
-      <Filter>02. GameObject\02. FX\08. Legacy\01. Manifest</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\FX\LegacyFxAdapter.h">
-      <Filter>02. GameObject\02. FX\08. Legacy\02. Adapter</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\Systems\SkillDispatchSystem.h">
-      <Filter>03. GamePlay\01. Skill\00. Dispatch</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\SkillHookContext.h">
-      <Filter>03. GamePlay\01. Skill\01. HookContext</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\Projectile\ProjectileVisualCatalog.h">
-      <Filter>02. GameObject\03. Projectile</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\FX\WfxDocument.h">
-      <Filter>02. GameObject\02. FX\09. WFX</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\UI\WfxAssetCatalog.h">
-      <Filter>05. UI\11. WfxEffectTool\00. AssetCatalog</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\SkillHookRegistry.h">
-      <Filter>03. GamePlay\01. Skill\02. HookRegistry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\SkillRegistry.h">
-      <Filter>03. GamePlay\01. Skill\03. Registry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\ChampionCatalog.h">
-      <Filter>03. GamePlay\02. Champion\00. Catalog</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\ChampionSoundCatalog.h">
-      <Filter>03. GamePlay\02. Champion\00. Catalog</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\LoLMatchContextRuntime.h">
-      <Filter>03. GamePlay</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\LoLUIContentRegistry.h">
-      <Filter>03. GamePlay</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\ChampionModuleBootstrap.h">
-      <Filter>03. GamePlay\02. Champion\01. ModuleBootstrap</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GamePlay\ChampionRegistry.h">
-      <Filter>03. GamePlay\02. Champion\02. Registry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Backend\AuthClient.h">
-      <Filter>06. Network\Backend\00. Auth</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Backend\CShopClient.h">
-      <Filter>06. Network\Backend\01. Shop</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Backend\MatchClient.h">
-      <Filter>06. Network\Backend\02. Match</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Backend\PaymentClient.h">
-      <Filter>06. Network\Backend\03. Payment</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Backend\ProfileClient.h">
-      <Filter>06. Network\Backend\04. Profile</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Backend\CHttpClient.h">
-      <Filter>06. Network\Backend\05. Http</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Network\Backend\ReplayClient.h">
-      <Filter>06. Network\Backend\06. Replay</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\ChampionDef.h">
-      <Filter>02. GameObject\01. Champions\01. Def</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameObject\ChampionSpawnService.h">
-      <Filter>02. GameObject\01. Champions\03. SpawnService</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameModule\GameLaunchConfig.h">
-      <Filter>09. GameModule\01. LaunchConfig</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameModule\GameModuleRegistry.h">
-      <Filter>09. GameModule\02. ModuleRegistry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameModule\GameProduct.h">
-      <Filter>09. GameModule\03. GameProduct</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameMode\GameModeCatalog.h">
-      <Filter>11. GameMode\01. Catalog</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameMode\GameModeDef.h">
-      <Filter>11. GameMode\02. Def</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\GameApp.h">
-      <Filter>00. MainApp</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Replay\ReplayLibrary.h">
-      <Filter>12. Replay</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Replay\LocalMatchRecord.h">
-      <Filter>12. Replay</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Public\Replay\ReplayPlayer.h">
-      <Filter>12. Replay</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\EngineSDK\inc\FX\FxLifeCycle.h">
-      <Filter>02. GameObject\02. FX\05. LifeCycle</Filter>
+    <ClInclude Include="..\..\Engine\Public\FX\Asset\FxLifeCycle.h">
+      <Filter>_Imported\Engine\Public\FX\Asset</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Shared\Network\UdpReliabilityChannel.h">
+      <Filter>_Imported\Shared\Network</Filter>
     </ClInclude>
     <ClInclude Include="..\Private\Data\LoLVisualDefinitionPack.h">
-      <Filter>07. Data</Filter>
+      <Filter>Private\Data</Filter>
     </ClInclude>
     <ClInclude Include="..\Private\Data\RuntimeVisualDefinitionOverlay.h">
-      <Filter>07. Data</Filter>
+      <Filter>Private\Data</Filter>
     </ClInclude>
-    <ClInclude Include="..\Public\GameObject\ChampionVisualData.h">
-      <Filter>02. GameObject\01. Champions\01. Def</Filter>
+    <ClInclude Include="..\Private\Network\Client\UdpClient.h">
+      <Filter>Private\Network\Client</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\ClientShell\ClientShellBackendService.h">
+      <Filter>Public\ClientShell</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\ClientShell\ClientShellDataStore.h">
+      <Filter>Public\ClientShell</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\ClientShell\ClientShellSession.h">
+      <Filter>Public\ClientShell</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\ClientShell\ClientShellTypes.h">
+      <Filter>Public\ClientShell</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Defines.h">
+      <Filter>Public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Dev\SmokeLog.h">
+      <Filter>Public\Dev</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\ECS\Systems\YoneSoulSpawnSystem.h">
+      <Filter>Public\ECS\Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameApp.h">
+      <Filter>Public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameMode\Catalog\GameModeCatalog.h">
+      <Filter>Public\GameMode\Catalog</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameMode\Def\GameModeDef.h">
+      <Filter>Public\GameMode\Def</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameMode\IGameMode.h">
+      <Filter>Public\GameMode</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameMode\LOL\LOLGameModeRuntime.h">
+      <Filter>Public\GameMode\LOL</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameModule\GameProduct.h">
+      <Filter>Public\GameModule</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameModule\IGameModule.h">
+      <Filter>Public\GameModule</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameModule\LaunchConfig\GameLaunchConfig.h">
+      <Filter>Public\GameModule\LaunchConfig</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameModule\LOL\LOLGameModule.h">
+      <Filter>Public\GameModule\LOL</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameModule\ModuleRegistry\GameModuleRegistry.h">
+      <Filter>Public\GameModule\ModuleRegistry</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Camera\DynamicCamera.h">
+      <Filter>Public\GameObject\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Annie\Annie_Components.h">
+      <Filter>Public\GameObject\Champion\Annie</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Annie\Annie_Registration.h">
+      <Filter>Public\GameObject\Champion\Annie</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Annie\Annie_Skills.h">
+      <Filter>Public\GameObject\Champion\Annie</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Ashe\Ashe_Components.h">
+      <Filter>Public\GameObject\Champion\Ashe</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Ashe\Ashe_FxPresets.h">
+      <Filter>Public\GameObject\Champion\Ashe</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Ashe\Ashe_Registration.h">
+      <Filter>Public\GameObject\Champion\Ashe</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Ashe\Ashe_Skills.h">
+      <Filter>Public\GameObject\Champion\Ashe</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Ashe\AsheVisualCueCatalog.h">
+      <Filter>Public\GameObject\Champion\Ashe</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Ezreal\Ezreal_Components.h">
+      <Filter>Public\GameObject\Champion\Ezreal</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Ezreal\Ezreal_FxPresets.h">
+      <Filter>Public\GameObject\Champion\Ezreal</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Ezreal\Ezreal_Registration.h">
+      <Filter>Public\GameObject\Champion\Ezreal</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Ezreal\Ezreal_Skills.h">
+      <Filter>Public\GameObject\Champion\Ezreal</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Fiora\Fiora_Components.h">
+      <Filter>Public\GameObject\Champion\Fiora</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Fiora\Fiora_FxPresets.h">
+      <Filter>Public\GameObject\Champion\Fiora</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Fiora\Fiora_Registration.h">
+      <Filter>Public\GameObject\Champion\Fiora</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Fiora\Fiora_Skills.h">
+      <Filter>Public\GameObject\Champion\Fiora</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Garen\Garen_Skills.h">
+      <Filter>Public\GameObject\Champion\Garen</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Garen\GarenFxPresets.h">
+      <Filter>Public\GameObject\Champion\Garen</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Irelia\Irelia_Skills.h">
+      <Filter>Public\GameObject\Champion\Irelia</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Irelia\Irelia_Tuning.h">
+      <Filter>Public\GameObject\Champion\Irelia</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Irelia\IreliaBladeSystem.h">
+      <Filter>Public\GameObject\Champion\Irelia</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Irelia\IreliaFxPresets.h">
+      <Filter>Public\GameObject\Champion\Irelia</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Jax\Jax_Components.h">
+      <Filter>Public\GameObject\Champion\Jax</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Jax\Jax_FxPresets.h">
+      <Filter>Public\GameObject\Champion\Jax</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Jax\Jax_Registration.h">
+      <Filter>Public\GameObject\Champion\Jax</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Jax\Jax_Skills.h">
+      <Filter>Public\GameObject\Champion\Jax</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Kalista\Kalista_Skills.h">
+      <Filter>Public\GameObject\Champion\Kalista</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Kalista\Kalista_Tuning.h">
+      <Filter>Public\GameObject\Champion\Kalista</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Kalista\KalistaFxPresets.h">
+      <Filter>Public\GameObject\Champion\Kalista</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Kalista\KalistaProjectileSystem.h">
+      <Filter>Public\GameObject\Champion\Kalista</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Kalista\KalistaRendSystem.h">
+      <Filter>Public\GameObject\Champion\Kalista</Filter>
     </ClInclude>
     <ClInclude Include="..\Public\GameObject\Champion\Kalista\KalistaSentinelVisualComponent.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\03. Kalista</Filter>
+      <Filter>Public\GameObject\Champion\Kalista</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Kindred\Kindred_Skills.h">
+      <Filter>Public\GameObject\Champion\Kindred</Filter>
     </ClInclude>
     <ClInclude Include="..\Public\GameObject\Champion\Kindred\MasterYiSkills.h">
-      <Filter>02. GameObject\01. Champions\00. Champion\14. Kindred</Filter>
+      <Filter>Public\GameObject\Champion\Kindred</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\LeeSin\LeeSin_Skills.h">
+      <Filter>Public\GameObject\Champion\LeeSin</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\MasterYi\MasterYi_Skills.h">
+      <Filter>Public\GameObject\Champion\MasterYi</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Riven\Riven_Skills.h">
+      <Filter>Public\GameObject\Champion\Riven</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Riven\RivenFxPresets.h">
+      <Filter>Public\GameObject\Champion\Riven</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Sylas\SylasSkills.h">
+      <Filter>Public\GameObject\Champion\Sylas</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Viego\Viego_FxPresets.h">
+      <Filter>Public\GameObject\Champion\Viego</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Viego\Viego_Registration.h">
+      <Filter>Public\GameObject\Champion\Viego</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Viego\Viego_Skills.h">
+      <Filter>Public\GameObject\Champion\Viego</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Yasuo\PendingHitSystem.h">
+      <Filter>Public\GameObject\Champion\Yasuo</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Yasuo\Yasuo_Skills.h">
+      <Filter>Public\GameObject\Champion\Yasuo</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Yasuo\Yasuo_Tuning.h">
+      <Filter>Public\GameObject\Champion\Yasuo</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Yasuo\YasuoFxPresets.h">
+      <Filter>Public\GameObject\Champion\Yasuo</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Yasuo\YasuoProjectileSystem.h">
+      <Filter>Public\GameObject\Champion\Yasuo</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Yone\Yone_Components.h">
+      <Filter>Public\GameObject\Champion\Yone</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Yone\Yone_FxPresets.h">
+      <Filter>Public\GameObject\Champion\Yone</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Yone\Yone_MeshGroups.h">
+      <Filter>Public\GameObject\Champion\Yone</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Yone\Yone_Registration.h">
+      <Filter>Public\GameObject\Champion\Yone</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Yone\Yone_Skills.h">
+      <Filter>Public\GameObject\Champion\Yone</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Zed\Zed_Skills.h">
+      <Filter>Public\GameObject\Champion\Zed</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champion\Zed\ZedFxPresets.h">
+      <Filter>Public\GameObject\Champion\Zed</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champions\Def\ChampionDef.h">
+      <Filter>Public\GameObject\Champions\Def</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champions\Def\ChampionVisualData.h">
+      <Filter>Public\GameObject\Champions\Def</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Champions\SpawnService\ChampionSpawnService.h">
+      <Filter>Public\GameObject\Champions\SpawnService</Filter>
     </ClInclude>
     <ClInclude Include="..\Public\GameObject\FX\FxAnchorResolver.h">
-      <Filter>02. GameObject\02. FX\07. FxSystem</Filter>
+      <Filter>Public\GameObject\FX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\FX\FxBeamComponent.h">
+      <Filter>Public\GameObject\FX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\FX\FxBeamSystem.h">
+      <Filter>Public\GameObject\FX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\FX\FxBillboardComponent.h">
+      <Filter>Public\GameObject\FX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\FX\FxCuePlayer.h">
+      <Filter>Public\GameObject\FX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\FX\FxLegacyAssetDumper.h">
+      <Filter>Public\GameObject\FX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\FX\FxLegacyManifest.h">
+      <Filter>Public\GameObject\FX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\FX\FxMeshComponent.h">
+      <Filter>Public\GameObject\FX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\FX\FxMeshSystem.h">
+      <Filter>Public\GameObject\FX</Filter>
     </ClInclude>
     <ClInclude Include="..\Public\GameObject\FX\FxPresetStyle.h">
-      <Filter>02. GameObject\02. FX</Filter>
+      <Filter>Public\GameObject\FX</Filter>
     </ClInclude>
-    <ClInclude Include="..\Public\GameObject\SkillDefVisualDataAdapter.h">
-      <Filter>02. GameObject\04. Skill</Filter>
+    <ClInclude Include="..\Public\GameObject\FX\FxRibbonComponent.h">
+      <Filter>Public\GameObject\FX</Filter>
     </ClInclude>
-    <ClInclude Include="..\Public\GameObject\SkillVisualData.h">
-      <Filter>02. GameObject\04. Skill</Filter>
+    <ClInclude Include="..\Public\GameObject\FX\FxSystem.h">
+      <Filter>Public\GameObject\FX</Filter>
     </ClInclude>
-    <ClInclude Include="..\Public\GameObject\VisualEventData.h">
-      <Filter>02. GameObject\04. Skill</Filter>
+    <ClInclude Include="..\Public\GameObject\FX\LegacyFxAdapter.h">
+      <Filter>Public\GameObject\FX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\FX\WfxDocument.h">
+      <Filter>Public\GameObject\FX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\FX\WindWallSystem.h">
+      <Filter>Public\GameObject\FX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Projectile\ProjectileKind.h">
+      <Filter>Public\GameObject\Projectile</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Projectile\ProjectileVisualCatalog.h">
+      <Filter>Public\GameObject\Projectile</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Skill\SkillDef.h">
+      <Filter>Public\GameObject\Skill</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Skill\SkillDefVisualDataAdapter.h">
+      <Filter>Public\GameObject\Skill</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Skill\SkillVisualData.h">
+      <Filter>Public\GameObject\Skill</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GameObject\Skill\VisualEventData.h">
+      <Filter>Public\GameObject\Skill</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\Champion\Catalog\ChampionCatalog.h">
+      <Filter>Public\GamePlay\Champion\Catalog</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\Champion\Catalog\ChampionSoundCatalog.h">
+      <Filter>Public\GamePlay\Champion\Catalog</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\Champion\ModuleBootstrap\ChampionModuleBootstrap.h">
+      <Filter>Public\GamePlay\Champion\ModuleBootstrap</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\Champion\Registry\ChampionRegistry.h">
+      <Filter>Public\GamePlay\Champion\Registry</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\CommandQueue\CommandQueueComponent.h">
+      <Filter>Public\GamePlay\CommandQueue</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\LoLMatchContextRuntime.h">
+      <Filter>Public\GamePlay</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\LoLUIContentRegistry.h">
+      <Filter>Public\GamePlay</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\Skill\HookContext\SkillHookContext.h">
+      <Filter>Public\GamePlay\Skill\HookContext</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\Skill\HookRegistry\SkillHookRegistry.h">
+      <Filter>Public\GamePlay\Skill\HookRegistry</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\Skill\Registry\SkillRegistry.h">
+      <Filter>Public\GamePlay\Skill\Registry</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\Systems\Damage.h">
+      <Filter>Public\GamePlay\Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\Systems\Input\InputSystem.h">
+      <Filter>Public\GamePlay\Systems\Input</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\Systems\LocalStatusEffectSystem.h">
+      <Filter>Public\GamePlay\Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\Systems\LocalUnitAISystem.h">
+      <Filter>Public\GamePlay\Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\Systems\SkillDispatchSystem.h">
+      <Filter>Public\GamePlay\Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\GamePlay\VisualHookRegistry.h">
+      <Filter>Public\GamePlay</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Manager\AmbientProp_Manager.h">
+      <Filter>Public\Manager</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Manager\Bush\Bush_Manager.h">
+      <Filter>Public\Manager\Bush</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Manager\Jungle\Jungle_Manager.h">
+      <Filter>Public\Manager\Jungle</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Manager\Minion\Minion_Manager.h">
+      <Filter>Public\Manager\Minion</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Manager\Structure\Structure_Manager.h">
+      <Filter>Public\Manager\Structure</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Map\MapDataFormats.h">
+      <Filter>Public\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Map\MapDataIO.h">
+      <Filter>Public\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Backend\AuthClient.h">
+      <Filter>Public\Network\Backend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Backend\CHttpClient.h">
+      <Filter>Public\Network\Backend</Filter>
     </ClInclude>
     <ClInclude Include="..\Public\Network\Backend\CommandSerializer.h">
-      <Filter>06. Network\Backend</Filter>
+      <Filter>Public\Network\Backend</Filter>
     </ClInclude>
-    <ClInclude Include="..\Public\Network\Backend\SnapshotApplier.h">
-      <Filter>06. Network\Backend</Filter>
+    <ClInclude Include="..\Public\Network\Backend\CShopClient.h">
+      <Filter>Public\Network\Backend</Filter>
     </ClInclude>
     <ClInclude Include="..\Public\Network\Backend\json.hpp">
-      <Filter>06. Network\Backend</Filter>
+      <Filter>Public\Network\Backend</Filter>
     </ClInclude>
-    <ClInclude Include="..\Public\Scene\Scene_GameSelect.h">
-      <Filter>01. Scene</Filter>
+    <ClInclude Include="..\Public\Network\Backend\MatchClient.h">
+      <Filter>Public\Network\Backend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Backend\PaymentClient.h">
+      <Filter>Public\Network\Backend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Backend\ProfileClient.h">
+      <Filter>Public\Network\Backend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Backend\ReplayClient.h">
+      <Filter>Public\Network\Backend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Client\AIDebugEvidenceDecoder.h">
+      <Filter>Public\Network\Client</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Client\ClientInputBuffer.h">
+      <Filter>Public\Network\Client</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Client\ClientNetwork.h">
+      <Filter>Public\Network\Client</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Client\CommandSerializer.h">
+      <Filter>Public\Network\Client</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Client\EventApplier.h">
+      <Filter>Public\Network\Client</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Client\GameSessionClient.h">
+      <Filter>Public\Network\Client</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Client\NetworkEventTrace.h">
+      <Filter>Public\Network\Client</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Client\PresentationMutation.h">
+      <Filter>Public\Network\Client</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Client\SnapshotApplier.h">
+      <Filter>Public\Network\Client</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Replay\LocalMatchRecord.h">
+      <Filter>Public\Replay</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Replay\ReplayLibrary.h">
+      <Filter>Public\Replay</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Replay\ReplayPlayer.h">
+      <Filter>Public\Replay</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\BanPick\LobbyRosterHelper\LobbyRosterHelpers.h">
+      <Filter>Public\Scene\BanPick\LobbyRosterHelper</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\BanPick\Scene_BanPick.h">
+      <Filter>Public\Scene\BanPick</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\CustomMode\Scene_CustomMode.h">
+      <Filter>Public\Scene\CustomMode</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\Editor\Scene_Editor.h">
+      <Filter>Public\Scene\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\InGame\GameplayQuery.h">
+      <Filter>Public\Scene\InGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\InGame\RenderVisibilityFilter.h">
+      <Filter>Public\Scene\InGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\InGame\RosterSpawner\InGameRosterSpawner.h">
+      <Filter>Public\Scene\InGame\RosterSpawner</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\InGame\Scene_InGame.h">
+      <Filter>Public\Scene\InGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\InGame\Scene_InGameInternal.h">
+      <Filter>Public\Scene\InGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\Loading\Loader.h">
+      <Filter>Public\Scene\Loading</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\Loading\Scene_Loading.h">
+      <Filter>Public\Scene\Loading</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\Login\Scene_Login.h">
+      <Filter>Public\Scene\Login</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\MainMenu\Scene_MainMenu.h">
+      <Filter>Public\Scene\MainMenu</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\MainMenu\Scene_MyInfo.h">
+      <Filter>Public\Scene\MainMenu</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\MainMenu\Scene_Shop.h">
+      <Filter>Public\Scene\MainMenu</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Scene\MatchLoading\Scene_MatchLoading.h">
+      <Filter>Public\Scene\MatchLoading</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\AIDebug\AIDebugPanel.h">
+      <Filter>Public\UI\AIDebug</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\AIDebug\AiTraceExport.h">
+      <Filter>Public\UI\AIDebug</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\ChampionTuner\AttackSpeedLab.h">
+      <Filter>Public\UI\ChampionTuner</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\ChampionTuner\ChampionTuner.h">
+      <Filter>Public\UI\ChampionTuner</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\ChampionTuner\StructureTunerPanel.h">
+      <Filter>Public\UI\ChampionTuner</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\CombatDebug\CombatDebugPanel.h">
+      <Filter>Public\UI\CombatDebug</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\DebugDraw\DebugDrawSystem.h">
+      <Filter>Public\UI\DebugDraw</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\EffectTuner.h">
+      <Filter>Public\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\ImageScenePresenter\ImageScenePresenter.h">
+      <Filter>Public\UI\ImageScenePresenter</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\ImageScenePresenter\MatchLoadingPresenter.h">
+      <Filter>Public\UI\ImageScenePresenter</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\MapTuner\MapTunerPanel.h">
+      <Filter>Public\UI\MapTuner</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\Minimap\MinimapPanel.h">
+      <Filter>Public\UI\Minimap</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\ModelAnim\ModelAnimPanel.h">
+      <Filter>Public\UI\ModelAnim</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\RenderDebug.h">
+      <Filter>Public\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\SkillTiming\SkillTimingPanel.h">
+      <Filter>Public\UI\SkillTiming</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\WfxEffectTool\AssetCatalog\WfxAssetCatalog.h">
+      <Filter>Public\UI\WfxEffectTool\AssetCatalog</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\UI\WfxEffectTool\WfxEffectToolPanel.h">
+      <Filter>Public\UI\WfxEffectTool</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\Private\main.cpp">
-      <Filter>00. MainApp</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\DynamicCamera.cpp">
-      <Filter>02. GameObject\00. DynamicCamera</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_InGame.cpp">
-      <Filter>01. Scene\05. InGame</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_InGameImGui.cpp">
-      <Filter>01. Scene\05. InGame</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_InGameInternal.cpp">
-      <Filter>01. Scene\05. InGame</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_InGameNetwork.cpp">
-      <Filter>01. Scene\05. InGame</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_InGameRender.cpp">
-      <Filter>01. Scene\05. InGame</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_InGameMapNav.cpp">
-      <Filter>01. Scene\05. InGame</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_InGameLocalSkills.cpp">
-      <Filter>01. Scene\05. InGame</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_InGameInput.cpp">
-      <Filter>01. Scene\05. InGame</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_InGameLifecycle.cpp">
-      <Filter>01. Scene\05. InGame</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_Loading.cpp">
-      <Filter>01. Scene\04. Loading</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_MainMenu.cpp">
-      <Filter>01. Scene\01. MainMenu</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_Shop.cpp">
-      <Filter>01. Scene\01. MainMenu</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_MyInfo.cpp">
-      <Filter>01. Scene\01. MainMenu</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_Editor.cpp">
-      <Filter>01. Scene\06. Editor</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Map\MapDataIO.cpp">
-      <Filter>01. Scene\06. Editor\Map</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Manager\Structure_Manager.cpp">
-      <Filter>04. Manager\00. Structure</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Manager\Jungle_Manager.cpp">
-      <Filter>04. Manager\01. Jungle</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Manager\Bush_Manager.cpp">
-      <Filter>04. Manager\03. Bush</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Manager\AmbientProp_Manager.cpp">
-      <Filter>04. Manager</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Manager\Minion_Manager.cpp">
-      <Filter>04. Manager\02. Minion</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_MatchLoading.cpp">
-      <Filter>01. Scene\04. MatchLoading</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Loader.cpp">
-      <Filter>01. Scene\04. Loading\Loader</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\CombatDebugPanel.cpp">
-      <Filter>05. UI\00. CombatDebug</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\AIDebugPanel.cpp">
-      <Filter>05. UI\09. AIDebug</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\AiTraceExport.cpp">
-      <Filter>05. UI\09. AIDebug</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\ModelAnimPanel.cpp">
-      <Filter>05. UI\12. ModelAnim</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\MapTunerPanel.cpp">
-      <Filter>05. UI\01. MapTuner</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\MinimapPanel.cpp">
-      <Filter>05. UI\08. Minimap</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\RenderDebug.cpp">
-      <Filter>05. UI\02. RenderDebug</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\DebugDrawSystem.cpp">
-      <Filter>05. UI\03. DebugDraw</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\InputSystem.cpp">
-      <Filter>03. GamePlay\00. System\01. Input</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\SkillTimingPanel.cpp">
-      <Filter>05. UI\05. SkillTiming</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\AttackSpeedLab.cpp">
-      <Filter>05. UI\06. ChampionTuner</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\StructureTunerPanel.cpp">
-      <Filter>05. UI\06. ChampionTuner</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\ChampionTuner.cpp">
-      <Filter>05. UI\06. ChampionTuner</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Irelia\IreliaBladeSystem.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\00. Irelia</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\FX\FxMeshSystem.cpp">
-      <Filter>02. GameObject\02. FX\00. Mesh</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Irelia\IreliaFxPresets.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\00. Irelia</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Irelia\Irelia_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\00. Irelia</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Irelia\Irelia_Skills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\00. Irelia</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Irelia\Irelia_Tuning.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\00. Irelia</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Garen\Garen_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\04. Garen</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Garen\Garen_Skills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\04. Garen</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Zed\Zed_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\05. Zed</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Zed\Zed_Skills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\05. Zed</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Riven\Riven_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\06. Riven</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Riven\Riven_Skills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\06. Riven</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\EffectTuner.cpp">
-      <Filter>05. UI\07. EffectTuner</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\WfxEffectToolPanel.cpp">
-      <Filter>05. UI\11. WfxEffectTool</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Yasuo\YasuoFxPresets.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\02. Yasuo</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Yasuo\PendingHitSystem.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\02. Yasuo</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Yasuo\Yasuo_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\02. Yasuo</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Yasuo\Yasuo_Skills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\02. Yasuo</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Yasuo\Yasuo_Tuning.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\02. Yasuo</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\FX\WindWallSystem.cpp">
-      <Filter>02. GameObject\02. FX\01. WindWall</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Yasuo\YasuoProjectileSystem.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\02. Yasuo</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Kalista\KalistaFxPresets.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\03. Kalista</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Kalista\KalistaProjectileSystem.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\03. Kalista</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Kalista\Kalista_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\03. Kalista</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Kalista\KalistaRendSystem.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\03. Kalista</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Kalista\Kalista_Skills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\03. Kalista</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Kalista\Kalista_Tuning.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\03. Kalista</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Garen\GarenFxPresets.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\04. Garen</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Zed\ZedFxPresets.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\05. Zed</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Riven\RivenFxPresets.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\06. Riven</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\Systems\Damage.cpp">
-      <Filter>03. GamePlay\00. System\00. Damage</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Ezreal\Ezreal_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\07. Ezreal</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Ezreal\Ezreal_FxPresets.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\07. Ezreal</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Ezreal\Ezreal_Skills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\07. Ezreal</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\SkillTable.cpp">
-      <Filter>02. GameObject\04. Skill</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Fiora\Fiora_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\08. Fiora</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Fiora\Fiora_FxPresets.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\08. Fiora</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Fiora\Fiora_Skills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\08. Fiora</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Jax\Jax_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\09. Jax</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Jax\Jax_FxPresets.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\09. Jax</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Jax\Jax_Skills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\09. Jax</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Annie\Annie_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\10. Annie</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Annie\Annie_Skills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\10. Annie</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Ashe\Ashe_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\11. Ashe</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Ashe\Ashe_FxPresets.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\11. Ashe</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Ashe\Ashe_Skills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\11. Ashe</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Viego\Viego_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\13. Viego</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Viego\Viego_FxPresets.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\13. Viego</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Viego\Viego_Skills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\13. Viego</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Yone\Yone_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\12. Yone</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Yone\Yone_FxPresets.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\12. Yone</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Yone\Yone_Skills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\12. Yone</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameModule\LOL\LOLGameModule.cpp">
-      <Filter>09. GameModule\00. LOL</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\ClientShell\ClientShellSession.cpp">
-      <Filter>10. Shell</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\ClientShell\ClientShellDataStore.cpp">
-      <Filter>10. Shell</Filter>
+    <ClCompile Include="..\..\Shared\Network\UdpReliabilityChannel.cpp">
+      <Filter>_Imported\Shared\Network</Filter>
     </ClCompile>
     <ClCompile Include="..\Private\ClientShell\ClientShellBackendService.cpp">
-      <Filter>10. Shell</Filter>
+      <Filter>Private\ClientShell</Filter>
     </ClCompile>
-    <ClCompile Include="..\Private\Dev\SmokeLog.cpp">
-      <Filter>08. Dev</Filter>
+    <ClCompile Include="..\Private\ClientShell\ClientShellDataStore.cpp">
+      <Filter>Private\ClientShell</Filter>
     </ClCompile>
-    <ClCompile Include="..\Private\GameMode\LOL\LOLGameModeRuntime.cpp">
-      <Filter>11. GameMode\00. LOL</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\GameplayQuery.cpp">
-      <Filter>01. Scene\05. InGame\00. GameplayQuery</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\FX\WfxDocument.cpp">
-      <Filter>02. GameObject\02. FX\09. WFX</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Client\CommandSerializer.cpp">
-      <Filter>06. Network\Client\01. CommandSerializer</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Client\EventApplier.cpp">
-      <Filter>06. Network\Client\02. EventApplier</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Client\SnapshotApplier.cpp">
-      <Filter>06. Network\Client\03. SnapshotApplier</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Client\UdpClient.cpp">
-      <Filter>06. Network\Client\98. UDPClientNetwork</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\Shared\Network\UdpReliabilityChannel.cpp">
-      <Filter>06. Network\Client\98. UDPClientNetwork</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Client\NetworkEventTrace.cpp">
-      <Filter>06. Network\Client\04. NetworkEventTrace</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Client\GameSessionClient.cpp">
-      <Filter>06. Network\Client\05. GameSessionClient</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Client\ClientInputBuffer.cpp">
-      <Filter>06. Network\Client\00. InputBuffer</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Client\ClientNetwork.cpp">
-      <Filter>06. Network\Client\99. TCPClientNetwork</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Kindred\Kindred_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\14. Kindred</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\LeeSin\LeeSin_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\15. LeeSin</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\LeeSin\LeeSin_Skills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\15. LeeSin</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\MasterYi\MasterYi_Registration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\16. MasterYi</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\FX\FxBeamSystem.cpp">
-      <Filter>02. GameObject\02. FX\02. Beam</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_BanPick.cpp">
-      <Filter>01. Scene\03. BanPick</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\FX\FxCuePlayer.cpp">
-      <Filter>02. GameObject\02. FX\04. CuePlayer</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\InGameRosterSpawner.cpp">
-      <Filter>01. Scene\05. InGame\12. RosterSpawner</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Sylas\SylasSkills.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\17. Sylas</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Champion\Sylas\SylasRegistration.cpp">
-      <Filter>02. GameObject\01. Champions\00. Champion\17. Sylas</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\ECS\Systems\YoneSoulSpawnSystem.cpp">
-      <Filter>03. GamePlay\02. Champion\03. Champion\00. Yone</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\CommandQueueComponent.cpp">
-      <Filter>03. GamePlay\03. CommandQueue</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\ImageScenePresenter.cpp">
-      <Filter>05. UI\10. ImageScenePresenter</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\LobbyRosterHelpers.cpp">
-      <Filter>01. Scene\03. BanPick\00. LobbyRosterHelper</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_CustomMode.cpp">
-      <Filter>01. Scene\02. CustomMode</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Scene\Scene_Login.cpp">
-      <Filter>01. Scene\00. Login</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\FX\FxSystem.cpp">
-      <Filter>02. GameObject\02. FX\07. FxSystem</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\Projectile\ProjectileVisualCatalog.cpp">
-      <Filter>02. GameObject\03. Projectile</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\UI\WfxAssetCatalog.cpp">
-      <Filter>05. UI\11. WfxEffectTool\00. AssetCatalog</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\FX\FxLegacyAssetDumper.cpp">
-      <Filter>02. GameObject\02. FX\08. Legacy\00. AssetDumper</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\FX\FxLegacyManifest.cpp">
-      <Filter>02. GameObject\02. FX\08. Legacy\01. Manifest</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\FX\LegacyFxAdapter.cpp">
-      <Filter>02. GameObject\02. FX\08. Legacy\02. Adapter</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\System\SkillDispatchSystem.cpp">
-      <Filter>03. GamePlay\01. Skill\00. Dispatch</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\System\LocalStatusEffectSystem.cpp">
-      <Filter>03. GamePlay</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\System\LocalUnitAISystem.cpp">
-      <Filter>03. GamePlay</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\SkillHookRegistry.cpp">
-      <Filter>03. GamePlay\01. Skill\02. HookRegistry</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\SkillRegistry.cpp">
-      <Filter>03. GamePlay\01. Skill\03. Registry</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\VisualHookRegistry.cpp">
-      <Filter>03. GamePlay\01. Skill\04. VisualHookRegistry</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\ChampionCatalog.cpp">
-      <Filter>03. GamePlay\02. Champion\00. Catalog</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\ChampionSoundCatalog.cpp">
-      <Filter>03. GamePlay\02. Champion\00. Catalog</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\LoLMatchContextRuntime.cpp">
-      <Filter>03. GamePlay</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\LoLUIContentRegistry.cpp">
-      <Filter>03. GamePlay</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\ChampionModuleBootstrap.cpp">
-      <Filter>03. GamePlay\02. Champion\01. ModuleBootstrap</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\ChampionRegistry.cpp">
-      <Filter>03. GamePlay\02. Champion\02. Registry</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\SchemaSmoke.cpp">
-      <Filter>03. GamePlay\05. Smoke</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GamePlay\SharedGameSimSmoke.cpp">
-      <Filter>03. GamePlay\05. Smoke</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Backend\AuthClient.cpp">
-      <Filter>06. Network\Backend\00. Auth</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Backend\ReplayClient.cpp">
-      <Filter>06. Network\Backend\06. Replay</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Backend\CShopClient.cpp">
-      <Filter>06. Network\Backend\01. Shop</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Backend\MatchClient.cpp">
-      <Filter>06. Network\Backend\02. Match</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Backend\PaymentClient.cpp">
-      <Filter>06. Network\Backend\03. Payment</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Backend\ProfileClient.cpp">
-      <Filter>06. Network\Backend\04. Profile</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Network\Backend\CHttpClient.cpp">
-      <Filter>06. Network\Backend\05. Http</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\ChampionTable.cpp">
-      <Filter>02. GameObject\01. Champions\02. Table</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameObject\ChampionSpawnService.cpp">
-      <Filter>02. GameObject\01. Champions\03. SpawnService</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameModule\GameModuleRegistry.cpp">
-      <Filter>09. GameModule\02. ModuleRegistry</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameMode\GameModeCatalog.cpp">
-      <Filter>11. GameMode\01. Catalog</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\GameApp.cpp">
-      <Filter>00. MainApp</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Replay\ReplayLibrary.cpp">
-      <Filter>12. Replay</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Replay\LocalMatchRecord.cpp">
-      <Filter>12. Replay</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Private\Replay\ReplayPlayer.cpp">
-      <Filter>12. Replay</Filter>
+    <ClCompile Include="..\Private\ClientShell\ClientShellSession.cpp">
+      <Filter>Private\ClientShell</Filter>
     </ClCompile>
     <ClCompile Include="..\Private\Data\Generated\LoLVisualDefinitions.generated.cpp">
-      <Filter>07. Data\00. Generated</Filter>
+      <Filter>Private\Data\Generated</Filter>
     </ClCompile>
     <ClCompile Include="..\Private\Data\RuntimeVisualDefinitionOverlay.cpp">
-      <Filter>07. Data</Filter>
+      <Filter>Private\Data</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Dev\SmokeLog.cpp">
+      <Filter>Private\Dev</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\ECS\Systems\YoneSoulSpawnSystem.cpp">
+      <Filter>Private\ECS\Systems</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameApp.cpp">
+      <Filter>Private</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameMode\Catalog\GameModeCatalog.cpp">
+      <Filter>Private\GameMode\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameMode\LOL\LOLGameModeRuntime.cpp">
+      <Filter>Private\GameMode\LOL</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameModule\LOL\LOLGameModule.cpp">
+      <Filter>Private\GameModule\LOL</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameModule\ModuleRegistry\GameModuleRegistry.cpp">
+      <Filter>Private\GameModule\ModuleRegistry</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Camera\DynamicCamera.cpp">
+      <Filter>Private\GameObject\Camera</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Annie\Annie_Registration.cpp">
+      <Filter>Private\GameObject\Champion\Annie</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Annie\Annie_Skills.cpp">
+      <Filter>Private\GameObject\Champion\Annie</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Ashe\Ashe_FxPresets.cpp">
+      <Filter>Private\GameObject\Champion\Ashe</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Ashe\Ashe_Registration.cpp">
+      <Filter>Private\GameObject\Champion\Ashe</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Ashe\Ashe_Skills.cpp">
+      <Filter>Private\GameObject\Champion\Ashe</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Ezreal\Ezreal_FxPresets.cpp">
+      <Filter>Private\GameObject\Champion\Ezreal</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Ezreal\Ezreal_Registration.cpp">
+      <Filter>Private\GameObject\Champion\Ezreal</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Ezreal\Ezreal_Skills.cpp">
+      <Filter>Private\GameObject\Champion\Ezreal</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Fiora\Fiora_FxPresets.cpp">
+      <Filter>Private\GameObject\Champion\Fiora</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Fiora\Fiora_Registration.cpp">
+      <Filter>Private\GameObject\Champion\Fiora</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Fiora\Fiora_Skills.cpp">
+      <Filter>Private\GameObject\Champion\Fiora</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Garen\Garen_Registration.cpp">
+      <Filter>Private\GameObject\Champion\Garen</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Garen\Garen_Skills.cpp">
+      <Filter>Private\GameObject\Champion\Garen</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Garen\GarenFxPresets.cpp">
+      <Filter>Private\GameObject\Champion\Garen</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Irelia\Irelia_Registration.cpp">
+      <Filter>Private\GameObject\Champion\Irelia</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Irelia\Irelia_Skills.cpp">
+      <Filter>Private\GameObject\Champion\Irelia</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Irelia\Irelia_Tuning.cpp">
+      <Filter>Private\GameObject\Champion\Irelia</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Irelia\IreliaBladeSystem.cpp">
+      <Filter>Private\GameObject\Champion\Irelia</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Irelia\IreliaFxPresets.cpp">
+      <Filter>Private\GameObject\Champion\Irelia</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Jax\Jax_FxPresets.cpp">
+      <Filter>Private\GameObject\Champion\Jax</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Jax\Jax_Registration.cpp">
+      <Filter>Private\GameObject\Champion\Jax</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Jax\Jax_Skills.cpp">
+      <Filter>Private\GameObject\Champion\Jax</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Kalista\Kalista_Registration.cpp">
+      <Filter>Private\GameObject\Champion\Kalista</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Kalista\Kalista_Skills.cpp">
+      <Filter>Private\GameObject\Champion\Kalista</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Kalista\Kalista_Tuning.cpp">
+      <Filter>Private\GameObject\Champion\Kalista</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Kalista\KalistaFxPresets.cpp">
+      <Filter>Private\GameObject\Champion\Kalista</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Kalista\KalistaProjectileSystem.cpp">
+      <Filter>Private\GameObject\Champion\Kalista</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Kalista\KalistaRendSystem.cpp">
+      <Filter>Private\GameObject\Champion\Kalista</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Kindred\Kindred_Registration.cpp">
+      <Filter>Private\GameObject\Champion\Kindred</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\LeeSin\LeeSin_Registration.cpp">
+      <Filter>Private\GameObject\Champion\LeeSin</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\LeeSin\LeeSin_Skills.cpp">
+      <Filter>Private\GameObject\Champion\LeeSin</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\MasterYi\MasterYi_Registration.cpp">
+      <Filter>Private\GameObject\Champion\MasterYi</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Riven\Riven_Registration.cpp">
+      <Filter>Private\GameObject\Champion\Riven</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Riven\Riven_Skills.cpp">
+      <Filter>Private\GameObject\Champion\Riven</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Riven\RivenFxPresets.cpp">
+      <Filter>Private\GameObject\Champion\Riven</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Sylas\SylasRegistration.cpp">
+      <Filter>Private\GameObject\Champion\Sylas</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Sylas\SylasSkills.cpp">
+      <Filter>Private\GameObject\Champion\Sylas</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Viego\Viego_FxPresets.cpp">
+      <Filter>Private\GameObject\Champion\Viego</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Viego\Viego_Registration.cpp">
+      <Filter>Private\GameObject\Champion\Viego</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Viego\Viego_Skills.cpp">
+      <Filter>Private\GameObject\Champion\Viego</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Yasuo\PendingHitSystem.cpp">
+      <Filter>Private\GameObject\Champion\Yasuo</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Yasuo\Yasuo_Registration.cpp">
+      <Filter>Private\GameObject\Champion\Yasuo</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Yasuo\Yasuo_Skills.cpp">
+      <Filter>Private\GameObject\Champion\Yasuo</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Yasuo\Yasuo_Tuning.cpp">
+      <Filter>Private\GameObject\Champion\Yasuo</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Yasuo\YasuoFxPresets.cpp">
+      <Filter>Private\GameObject\Champion\Yasuo</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Yasuo\YasuoProjectileSystem.cpp">
+      <Filter>Private\GameObject\Champion\Yasuo</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Yone\Yone_FxPresets.cpp">
+      <Filter>Private\GameObject\Champion\Yone</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Yone\Yone_Registration.cpp">
+      <Filter>Private\GameObject\Champion\Yone</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Yone\Yone_Skills.cpp">
+      <Filter>Private\GameObject\Champion\Yone</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Zed\Zed_Registration.cpp">
+      <Filter>Private\GameObject\Champion\Zed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Zed\Zed_Skills.cpp">
+      <Filter>Private\GameObject\Champion\Zed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champion\Zed\ZedFxPresets.cpp">
+      <Filter>Private\GameObject\Champion\Zed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champions\SpawnService\ChampionSpawnService.cpp">
+      <Filter>Private\GameObject\Champions\SpawnService</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Champions\Table\ChampionTable.cpp">
+      <Filter>Private\GameObject\Champions\Table</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\FX\FxBeamSystem.cpp">
+      <Filter>Private\GameObject\FX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\FX\FxCuePlayer.cpp">
+      <Filter>Private\GameObject\FX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\FX\FxLegacyAssetDumper.cpp">
+      <Filter>Private\GameObject\FX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\FX\FxLegacyManifest.cpp">
+      <Filter>Private\GameObject\FX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\FX\FxMeshSystem.cpp">
+      <Filter>Private\GameObject\FX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\FX\FxSystem.cpp">
+      <Filter>Private\GameObject\FX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\FX\LegacyFxAdapter.cpp">
+      <Filter>Private\GameObject\FX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\FX\WfxDocument.cpp">
+      <Filter>Private\GameObject\FX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\FX\WindWallSystem.cpp">
+      <Filter>Private\GameObject\FX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Projectile\ProjectileVisualCatalog.cpp">
+      <Filter>Private\GameObject\Projectile</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GameObject\Skill\SkillTable.cpp">
+      <Filter>Private\GameObject\Skill</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\Champion\Catalog\ChampionCatalog.cpp">
+      <Filter>Private\GamePlay\Champion\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\Champion\Catalog\ChampionSoundCatalog.cpp">
+      <Filter>Private\GamePlay\Champion\Catalog</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\Champion\ModuleBootstrap\ChampionModuleBootstrap.cpp">
+      <Filter>Private\GamePlay\Champion\ModuleBootstrap</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\Champion\Registry\ChampionRegistry.cpp">
+      <Filter>Private\GamePlay\Champion\Registry</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\CommandQueue\CommandQueueComponent.cpp">
+      <Filter>Private\GamePlay\CommandQueue</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\LoLMatchContextRuntime.cpp">
+      <Filter>Private\GamePlay</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\LoLUIContentRegistry.cpp">
+      <Filter>Private\GamePlay</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\Skill\HookRegistry\SkillHookRegistry.cpp">
+      <Filter>Private\GamePlay\Skill\HookRegistry</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\Skill\Registry\SkillRegistry.cpp">
+      <Filter>Private\GamePlay\Skill\Registry</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\Smoke\SchemaSmoke.cpp">
+      <Filter>Private\GamePlay\Smoke</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\Systems\Damage.cpp">
+      <Filter>Private\GamePlay\Systems</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\Systems\Input\InputSystem.cpp">
+      <Filter>Private\GamePlay\Systems\Input</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\Systems\LocalStatusEffectSystem.cpp">
+      <Filter>Private\GamePlay\Systems</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\Systems\LocalUnitAISystem.cpp">
+      <Filter>Private\GamePlay\Systems</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\Systems\SkillDispatchSystem.cpp">
+      <Filter>Private\GamePlay\Systems</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\GamePlay\VisualHookRegistry.cpp">
+      <Filter>Private\GamePlay</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\main.cpp">
+      <Filter>Private</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Manager\AmbientProp_Manager.cpp">
+      <Filter>Private\Manager</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Manager\Bush\Bush_Manager.cpp">
+      <Filter>Private\Manager\Bush</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Manager\Jungle\Jungle_Manager.cpp">
+      <Filter>Private\Manager\Jungle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Manager\Minion\Minion_Manager.cpp">
+      <Filter>Private\Manager\Minion</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Manager\Structure\Structure_Manager.cpp">
+      <Filter>Private\Manager\Structure</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Map\MapDataIO.cpp">
+      <Filter>Private\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Backend\AuthClient.cpp">
+      <Filter>Private\Network\Backend</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Backend\CHttpClient.cpp">
+      <Filter>Private\Network\Backend</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Backend\CShopClient.cpp">
+      <Filter>Private\Network\Backend</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Backend\MatchClient.cpp">
+      <Filter>Private\Network\Backend</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Backend\PaymentClient.cpp">
+      <Filter>Private\Network\Backend</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Backend\ProfileClient.cpp">
+      <Filter>Private\Network\Backend</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Backend\ReplayClient.cpp">
+      <Filter>Private\Network\Backend</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Client\ClientInputBuffer.cpp">
+      <Filter>Private\Network\Client</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Client\ClientNetwork.cpp">
+      <Filter>Private\Network\Client</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Client\CommandSerializer.cpp">
+      <Filter>Private\Network\Client</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Client\EventApplier.cpp">
+      <Filter>Private\Network\Client</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Client\GameSessionClient.cpp">
+      <Filter>Private\Network\Client</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Client\NetworkEventTrace.cpp">
+      <Filter>Private\Network\Client</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Client\SnapshotApplier.cpp">
+      <Filter>Private\Network\Client</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Client\UdpClient.cpp">
+      <Filter>Private\Network\Client</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Replay\LocalMatchRecord.cpp">
+      <Filter>Private\Replay</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Replay\ReplayLibrary.cpp">
+      <Filter>Private\Replay</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Replay\ReplayPlayer.cpp">
+      <Filter>Private\Replay</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\BanPick\LobbyRosterHelper\LobbyRosterHelpers.cpp">
+      <Filter>Private\Scene\BanPick\LobbyRosterHelper</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\BanPick\Scene_BanPick.cpp">
+      <Filter>Private\Scene\BanPick</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\CustomMode\Scene_CustomMode.cpp">
+      <Filter>Private\Scene\CustomMode</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\Editor\Scene_Editor.cpp">
+      <Filter>Private\Scene\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\InGame\GameplayQuery.cpp">
+      <Filter>Private\Scene\InGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\InGame\RosterSpawner\InGameRosterSpawner.cpp">
+      <Filter>Private\Scene\InGame\RosterSpawner</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\InGame\Scene_InGame.cpp">
+      <Filter>Private\Scene\InGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\InGame\Scene_InGameImGui.cpp">
+      <Filter>Private\Scene\InGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\InGame\Scene_InGameInput.cpp">
+      <Filter>Private\Scene\InGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\InGame\Scene_InGameInternal.cpp">
+      <Filter>Private\Scene\InGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\InGame\Scene_InGameLifecycle.cpp">
+      <Filter>Private\Scene\InGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\InGame\Scene_InGameLocalSkills.cpp">
+      <Filter>Private\Scene\InGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\InGame\Scene_InGameMapNav.cpp">
+      <Filter>Private\Scene\InGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\InGame\Scene_InGameNetwork.cpp">
+      <Filter>Private\Scene\InGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\InGame\Scene_InGameRender.cpp">
+      <Filter>Private\Scene\InGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\Loading\Loader.cpp">
+      <Filter>Private\Scene\Loading</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\Loading\Scene_Loading.cpp">
+      <Filter>Private\Scene\Loading</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\Login\Scene_Login.cpp">
+      <Filter>Private\Scene\Login</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\MainMenu\Scene_MainMenu.cpp">
+      <Filter>Private\Scene\MainMenu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\MainMenu\Scene_MyInfo.cpp">
+      <Filter>Private\Scene\MainMenu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\MainMenu\Scene_Shop.cpp">
+      <Filter>Private\Scene\MainMenu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Scene\MatchLoading\Scene_MatchLoading.cpp">
+      <Filter>Private\Scene\MatchLoading</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\AIDebug\AIDebugPanel.cpp">
+      <Filter>Private\UI\AIDebug</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\AIDebug\AiTraceExport.cpp">
+      <Filter>Private\UI\AIDebug</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\ChampionTuner\AttackSpeedLab.cpp">
+      <Filter>Private\UI\ChampionTuner</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\ChampionTuner\ChampionTuner.cpp">
+      <Filter>Private\UI\ChampionTuner</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\ChampionTuner\StructureTunerPanel.cpp">
+      <Filter>Private\UI\ChampionTuner</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\CombatDebug\CombatDebugPanel.cpp">
+      <Filter>Private\UI\CombatDebug</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\DebugDraw\DebugDrawSystem.cpp">
+      <Filter>Private\UI\DebugDraw</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\EffectTuner.cpp">
+      <Filter>Private\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\ImageScenePresenter\ImageScenePresenter.cpp">
+      <Filter>Private\UI\ImageScenePresenter</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\ImageScenePresenter\MatchLoadingPresenter.cpp">
+      <Filter>Private\UI\ImageScenePresenter</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\MapTuner\MapTunerPanel.cpp">
+      <Filter>Private\UI\MapTuner</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\Minimap\MinimapPanel.cpp">
+      <Filter>Private\UI\Minimap</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\ModelAnim\ModelAnimPanel.cpp">
+      <Filter>Private\UI\ModelAnim</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\RenderDebug.cpp">
+      <Filter>Private\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\SkillTiming\SkillTimingPanel.cpp">
+      <Filter>Private\UI\SkillTiming</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\WfxEffectTool\AssetCatalog\WfxAssetCatalog.cpp">
+      <Filter>Private\UI\WfxEffectTool\AssetCatalog</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\UI\WfxEffectTool\WfxEffectToolPanel.cpp">
+      <Filter>Private\UI\WfxEffectTool</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

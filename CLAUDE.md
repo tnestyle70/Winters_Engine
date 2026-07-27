@@ -1,110 +1,25 @@
 # CLAUDE.md
 
-This file is for LLMs, not a project encyclopedia, changelog, or code map. Every rule here must change agent behavior.
+Claude Code adapter for Winters. The behavioral core lives in `AGENTS.md` — the single source of
+truth, imported below so it loads every session. Do not duplicate or restate rules here; edit
+`AGENTS.md` instead. If the import below ever fails to render, read `AGENTS.md` manually before
+any work.
 
-## Read Order
-1. Read this file before coding.
-2. Read `AGENTS.md` for cross-agent behavior; keep the behavioral core in sync.
-3. Read `.claude/gotchas.md` before starting changes so recurring mistakes are in scope.
-4. Read `.md/architecture/WINTERS_CODEBASE_COMPASS.md` when work touches architecture boundaries, LoL DX11, Client/Engine/Shared dependencies, RHI/UI/data pipelines, Elden client/editor direction, collaboration structure, or an unfamiliar module.
-5. Read deeper project docs only when the task actually touches that domain.
+@AGENTS.md
 
-## Codebase Compass
-- The active architecture compass is `.md/architecture/WINTERS_CODEBASE_COMPASS.md`.
-- Keep LoL DX11 client direction, Client/Engine/Shared dependency rules, collaboration conventions, and Elden client/editor direction there instead of expanding this file into project inventory.
-- When a cross-cutting architecture rule changes, update the compass. When a repeated mistake appears, update `.claude/gotchas.md`.
+## Claude-Specific
 
-## Document Policy
-- Record behavior rules, team decisions, recurring gotchas, and pointers to deeper docs.
-- Do not record facts that code, build files, or `rg` can answer directly.
-- Prefer stable paths and anchors over copied explanations.
-- If this file or a section wants to exceed 100 lines, split details into an imported/reference doc and leave only the rule plus link here.
-- Replace stale rules instead of appending around them.
-- Keep examples short. Long examples belong in task docs, tests, or skills.
-
-## Andrej Karpathy Coding Guardrail
-Behavioral guidelines to reduce common LLM coding mistakes. Apply before coding unless the task is truly trivial. **Tradeoff:** caution over speed; use judgment for tiny edits.
-
-### 1. Think Before Coding
-
-**Do not assume. Do not hide confusion. Surface tradeoffs.**
-
-Before implementing:
-- State assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them; do not choose silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop, name the confusion, and ask.
-
-### 2. Simplicity First
-
-**Minimum code that solves the problem. Nothing speculative.**
-
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No flexibility, configurability, or extension points that were not requested.
-- No error handling for impossible scenarios.
-- If 200 lines could be 50, rewrite it.
-
-Ask: "Would a senior engineer call this overcomplicated?" If yes, simplify.
-
-### 3. Surgical Changes
-
-**Touch only what is necessary. Clean up only your own mess.**
-
-When editing existing code:
-- Do not improve adjacent code, comments, or formatting unless needed for the request.
-- Do not refactor things that are not broken.
-- Match existing style, even if you would normally do it differently.
-- If unrelated dead code appears, mention it; do not delete it.
-- Remove imports, variables, and functions only when your change made them unused.
-
-Test: every changed line should trace directly to the user's request.
-
-### 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals:
-- "Add validation" -> "Write invalid-input tests, then make them pass."
-- "Fix the bug" -> "Write or identify a reproducer, then make it pass."
-- "Refactor X" -> "Show tests pass before and after."
-
-For multi-step work, state a brief plan:
-
-```text
-1. [Step] -> verify: [check]
-2. [Step] -> verify: [check]
-3. [Step] -> verify: [check]
-```
-
-Strong success criteria allow independent progress. Weak criteria require clarification.
-
-## Plan Authoring
-
-When the user asks to write or show a plan ("계획 작성해줘", "계획서 쭉 보여줘", "plan 만들어줘", or equivalent):
-- Read `.md/계획서작성규칙.md` first and follow its format/ordering before writing anything.
-- Apply Karpathy guardrails on top — the rules doc does not exempt them.
-
-## Gotchas Refresh Hook
-
-When the user says "이 실수 다시는 하지 않도록 CLAUDE.md에 반영해줘" or an equivalent request:
-- Treat it as permission to edit `.claude/gotchas.md` immediately.
-- Extract the reusable failure pattern, not the whole incident.
-- Add or update one concise bullet in `.claude/gotchas.md` using: `YYYY-MM-DD - [Area] mistake -> prevention rule/check`.
-- Do not add code-derived facts that can be found with `rg`; link to deeper docs for detail.
-- Keep `.claude/gotchas.md` focused on prevention rules; split into sub-pages if it grows past ~200 lines.
+- Gotchas auto-load: `.claude/gotchas.md` is imported at the bottom of this file — the AGENTS.md
+  "read gotchas before coding" instruction is satisfied automatically every session.
+- Hook: `.claude/settings.json` UserPromptSubmit → `.claude/hooks/gotchas-refresh-context.ps1`.
+  It injects the gotchas-persistence protocol only when the prompt mentions `CLAUDE.md` and
+  contains (a mistake term AND a persist term) or a "다시는" phrase (script :58-63). Prompts that
+  match the broader `AGENTS.md` → Gotchas Persistence rule without the literal `CLAUDE.md`
+  mention are handled by the rule itself, hook-less.
+- Slash commands live in `.claude/commands/` (6 today). Primary: `/review` — review the current
+  dirty change, apply only necessary fixes, run `git diff --check`, and build the relevant
+  target. See `.claude/commands/review.md`.
 
 ## Gotchas
 
-Mistake-prevention log lives in [.claude/gotchas.md](.claude/gotchas.md). Imported below so Claude sees current entries every session.
-
 @.claude/gotchas.md
-
-## Goal Operating Lens
-
-For goal/plan/priority/retro conversations, apply `.md/process/GOAL_OPERATING_DOCTRINE.md`: enforce the 30% ceiling budget in plans, ask "천장 예산은요?" after 3+ consecutive floor-work sessions on one track, require 이해→환전 before a new deep dive, and propose external deadlines for deadline-less goals. Never cite this lens to lower code verification standards.
-
-## Progressive Sections
-
-- Team shared rules and coding conventions: add only behavior-changing decisions here; put detailed C++ style in `.md/architecture/WINTERS_ENGINE_CONVENTIONS.md`.
-- Gameplay/render debugging pipeline: before tuning symptoms, add or use an inspectable debug UI/overlay, bounded `OutputDebugStringA/W` traces, and visual capture around the authoritative code path; for movement/pathfinding, expose current cell, next cell/waypoint, resolved path, correction direction, and stuck/resolve reason.

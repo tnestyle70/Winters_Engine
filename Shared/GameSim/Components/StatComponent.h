@@ -5,6 +5,7 @@
 #include "WintersTypes.h"
 
 #include <cstddef>
+#include <type_traits>
 
 struct StatComponent
 {
@@ -66,3 +67,5 @@ static_assert(sizeof(StatComponent) == 148u);
 static_assert(offsetof(StatComponent, buffMaskHash) == 4u);
 static_assert(offsetof(StatComponent, abilityHaste) == 140u);
 static_assert(offsetof(StatComponent, bDirty) == 144u);
+static_assert(std::is_trivially_copyable_v<StatComponent>);
+static_assert(std::is_standard_layout_v<StatComponent>);

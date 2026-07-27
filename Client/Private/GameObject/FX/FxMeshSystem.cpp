@@ -2,8 +2,8 @@
 #include "ECS/World.h"
 #include "ECS/Components/TransformComponent.h"
 #include "GameObject/FX/FxAnchorResolver.h"
-#include "Renderer/FxStaticMeshRenderer.h"
-#include "DynamicCamera.h"
+#include "Renderer/StaticMeshRenderer/FxStaticMeshRenderer.h"
+#include "GameObject/Camera/DynamicCamera.h"
 #include "ProfilerAPI.h"
 #include <DirectXMath.h>
 #include <vector>

@@ -5,6 +5,8 @@
 #include "Shared/GameSim/Components/GameplayComponents.h"
 #include "Shared/GameSim/Definitions/DamageTypes.h"
 
+#include <type_traits>
+
 struct DamageRequest
 {
     EntityID source = NULL_ENTITY;
@@ -18,6 +20,7 @@ struct DamageRequest
     u8_t iSourceSlot = 0;
     eDamageSourceKind eSourceKind = eDamageSourceKind::Unknown;
     u8_t _pad = 0;
+    f32_t skillDamageScale = 1.f;
     f32_t adRatioOverride = 0.f;
     f32_t bonusAdRatioOverride = 0.f;
     f32_t apRatioOverride = 0.f;
@@ -29,3 +32,6 @@ struct DamageRequest
 };
 
 using DamageRequestComponent = DamageRequest;
+
+static_assert(std::is_trivially_copyable_v<DamageRequest>);
+static_assert(std::is_standard_layout_v<DamageRequest>);

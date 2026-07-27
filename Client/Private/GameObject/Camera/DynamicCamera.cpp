@@ -1,6 +1,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
-#include "DynamicCamera.h"
+#include "GameObject/Camera/DynamicCamera.h"
 #include "Core/CInput.h"
 #include <cmath>
 #include <cstdlib>

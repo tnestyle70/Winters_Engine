@@ -1,5 +1,5 @@
 #pragma once
-#include "Renderer/CCamera.h"
+#include "Renderer/Camera/CCamera.h"
 #include "Core/CTransform.h"
 #include "Defines.h"
 

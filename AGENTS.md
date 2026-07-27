@@ -1,14 +1,41 @@
 # AGENTS.md
 
-Cross-agent operating rules for Winters. Keep the behavioral core aligned with `CLAUDE.md`; this file is for LLMs, not project inventory.
+Cross-agent operating rules for Winters — the single source of truth for the behavioral core.
+`CLAUDE.md` is a thin Claude Code adapter that imports this file; edit rules here, never in both
+places. This file is for LLMs, not project inventory. Every rule here must change agent behavior.
 
-## Read Order
-1. Read this file before coding.
-2. Read `.claude/gotchas.md` before starting changes so recurring mistakes are in scope.
-3. Read `.md/architecture/WINTERS_CODEBASE_COMPASS.md` when work touches architecture boundaries, LoL DX11, Client/Engine/Shared dependencies, RHI/UI/data pipelines, Elden client/editor direction, collaboration structure, or an unfamiliar module.
-4. Read `CLAUDE.md` when working in Claude Code or changing Claude-specific hooks.
-5. Read deeper docs only when the task touches that domain.
-6. Read `CLAUDE_Legacy.md` when work touches Winters gameplay, networking, Shared/GameSim, server authority, AI, champion skills, animation replication, or FX cues.
+## Session Bootstrap Map
+
+Read flow at session start. Claude Code auto-loads this file and `.claude/gotchas.md` via
+`CLAUDE.md` imports; every other agent reads both before coding.
+
+**Layer 1 — behavioral core (always applies):** this file.
+
+**Layer 2 — Winters engine domain (read when the trigger fires):**
+
+| Trigger | Read |
+|---|---|
+| Architecture boundaries, LoL DX11, Client/Engine/Shared dependencies, RHI/UI/data pipelines, Elden client/editor direction, collaboration structure, unfamiliar module | `.md/architecture/WINTERS_CODEBASE_COMPASS.md` |
+| Gameplay, networking, Shared/GameSim, server authority, AI, champion skills, animation replication, FX cues | `CLAUDE_Legacy.md` (compact current codebase brief) |
+| Adding or changing any ImGui tuner, debug panel, inspector, or workflow editor | `.md/architecture/WINTERS_IMGUI_TOOL_DESIGN_GUIDE.md` |
+| Plan/design-doc request ("계획서", "plan") | `.md/계획서작성규칙.md` (format + critique gate) |
+| C++ style detail | `.md/architecture/WINTERS_ENGINE_CONVENTIONS.md` |
+| Resuming a track or slice | its dated `*_PLAN/_RESULT` pair under `.md/plan/` (e.g. `rhi/` sessions, FX curriculum) |
+
+**Layer 3 — user profile & process (read when the trigger fires):**
+
+| Trigger | Read |
+|---|---|
+| 면접·코테·목표·우선순위 대화, or the user says "방향을 못 잡겠다/뭘 해야 할지 모르겠다" | `.md/process/USER_OPERATING_PROFILE.md` — 사용자 배경·약점·실패 원장·산출물 인덱스·활성 트랙 상태의 정본 |
+| Goal/plan/priority/retro conversations | `.md/process/GOAL_OPERATING_DOCTRINE.md` (applied via Goal Operating Lens below) |
+
+Active track (2026-07-23~07-31): 면접 8일 가동. 하루 양식 = `.md/interview/2026-07-23_면접_완결_마스터.md`
+§3의 오늘 Day 행, 일일 로그 = `.md/interview/log/`, 재구현장 = `C:\Users\user\Desktop\InterviewRebuild`
+(레포 밖, 의도). 성공 지표 = [X] 수확 수. 실행 문턱에서 "방향 재정립·시스템 증축" 충동이 보이면 즉시
+명명하고, 새 진단서 대신 오늘 Day 행 + 첫 5분 마이크로 스텝을 제시한다 (프로필 §4).
+
+**Layer 4 — agent-specific adapter:** Claude Code → `CLAUDE.md` (imports, hooks, slash commands).
+Other agents ignore it. Read deeper docs only when the task touches that domain.
 
 ## Codebase Compass
 - The active architecture compass is `.md/architecture/WINTERS_CODEBASE_COMPASS.md`.
@@ -32,7 +59,7 @@ Cross-agent operating rules for Winters. Keep the behavioral core aligned with `
 - Record behavior rules, team decisions, recurring gotchas, and pointers to deeper docs.
 - Do not record facts that code, build files, or `rg` can answer directly.
 - Prefer stable paths and anchors over copied explanations.
-- If this file or a section wants to exceed 100 lines, split details into an imported/reference doc and leave only the rule plus link here.
+- If this file or a section wants to exceed 100 lines, split details into an imported/reference doc and leave only the rule plus link here. Recorded exception (2026-07-26): this file exceeds the cap deliberately as the single behavioral core — splitting core rules behind links weakens cross-agent adherence. On further growth, split the Karpathy detail or NYPC sections first.
 - Replace stale rules instead of appending around them.
 - Keep examples short. Long examples belong in task docs, tests, or skills.
 
@@ -41,10 +68,11 @@ Cross-agent operating rules for Winters. Keep the behavioral core aligned with `
 - Start the document with `Session - ...`, include current code evidence, ownership boundaries, staged direction, and verification/handoff notes.
 - Every session that authors, resumes, or applies a dated implementation plan must read and create or update the corresponding `*_PLAN.md` before source edits. Once implementation starts, the same session must create or update the same-name `*_RESULT.md` before handoff; chat-only plans and implementation-only handoffs are not complete.
 - Resume the existing plan/result pair for the same slice instead of creating a duplicate, and follow `.md/계획서작성규칙.md` for both files. `2026-07-18_IRELIA_E_UNIT_HIT_MARK_Q_RESET_RECALL_6S_PLAN.md` is the reference example for this mandatory session contract.
+- Before source edits, every dated implementation plan must receive a read-only critique from at least one independent sub-agent. The primary agent must review the findings, update the plan with accepted/rejected dispositions and reasons, and only then implement. The pass line is `.md/계획서작성규칙.md` §0: re-critique revisions until no accepted or held (보류) P0/P1 remains. If sub-agent tools are unavailable, mark the critique gate `CONFIRM_NEEDED` and do not claim the plan is reviewed or begin implementation.
 - Keep `AGENTS.md` as the rule pointer only; put detailed design guidance in the dated plan document.
 
 ## Goal Operating Lens
-For goal/plan/priority/retro conversations, apply `.md/process/GOAL_OPERATING_DOCTRINE.md`: enforce the 30% ceiling budget in plans, ask the ceiling-budget question after 3+ consecutive floor-work sessions on one track, require insight-to-output conversion (이해→환전) before a new deep dive, and propose external deadlines for deadline-less goals. Never cite this lens to lower code verification standards.
+For goal/plan/priority/retro conversations, apply `.md/process/GOAL_OPERATING_DOCTRINE.md`: enforce the 30% ceiling budget in plans, ask the ceiling-budget question after 3+ consecutive floor-work sessions on one track, require insight-to-output conversion (이해→환전) before a new deep dive, and propose external deadlines for deadline-less goals. When the next problem/task selection is genuinely open — not fixed by the user or a standing handoff — require 2+ candidates scored against the real evaluator's rubric (impact·risk·cost, doctrine §3). Judge user-declared frozen (동결) submissions go/no-go only: fix P0 (factual error, fatal phrasing), route the rest to the post-submission loss log; this never applies to code, dated plans, or build verification. Never cite this lens to lower code verification standards.
 
 ## Andrej Karpathy Coding Guardrail
 Behavioral guidelines to reduce common LLM coding mistakes. Apply before coding unless the task is truly trivial. **Tradeoff:** caution over speed; use judgment for tiny edits.
@@ -58,6 +86,8 @@ Before implementing:
 - If multiple interpretations exist, present them; do not choose silently.
 - If a simpler approach exists, say so. Push back when warranted.
 - If something is unclear, stop, name the confusion, and ask.
+- Route questions by reachability: inspect code/build facts yourself; ask the user for facts only they hold (intent, taste, priority); reserve `CONFIRM_NEEDED` for what no one in the session can settle.
+- For goal-level or ambiguous-scope requests, ask up to 3-5 targeted questions before planning — skip when a handoff/plan doc already supplies the context; under the handoff guard, surface them in the handoff's 확인 필요 section.
 
 ### 2. Simplicity First
 
@@ -108,18 +138,24 @@ Strong success criteria allow independent progress. Weak criteria require clarif
 When the user asks to write or show a plan ("계획 작성해줘", "계획서 쭉 보여줘", "plan 만들어줘", or equivalent):
 - Read `.md/계획서작성규칙.md` first and follow its format/ordering before writing anything.
 - Apply Karpathy guardrails on top. The rules doc does not exempt them.
+- After drafting, run the mandatory independent sub-agent critique gate from `Plan Document Placement`, record its disposition in the plan, and revise until the `.md/계획서작성규칙.md` §0 pass line (no accepted or held P0/P1 remaining) before implementation.
 - For `/plan-rules` or code-preview plans, follow this order: read this file, read `.claude/gotchas.md`, read `.md/계획서작성규칙.md`, then inspect the target h/cpp/vcxproj files before writing code blocks.
 - For every `새 파일:` section, include the complete intended file body in a fenced code block; do not replace implementation with `구현 내용`, bullet summaries, omitted functions, or pseudo-code.
 - For existing files, use exact existing anchors and explicit `아래에 추가`, `아래로 교체`, or `삭제` blocks; prose-only implementation summaries are not acceptable.
 - If a complete code block cannot be produced from known context, mark that file/section as `CONFIRM_NEEDED` and name what must be inspected.
 
-## Slash Commands
+## Gotchas Persistence
 
-- `/review`: review the current dirty change, apply only necessary fixes, run `git diff --check`, and build the relevant target. See `.claude/commands/review.md`.
+When the user asks to make a mistake-prevention lesson permanent ("이 실수 다시는 하지 않도록 반영해줘" or equivalent):
+- Treat it as permission to edit `.claude/gotchas.md` immediately.
+- Extract the reusable failure pattern, not the whole incident.
+- Add or update one concise bullet using: `YYYY-MM-DD - [Area] mistake -> prevention rule/check`.
+- Do not add code-derived facts that `rg`/build files can answer directly; link to deeper docs for detail.
+- Keep `.claude/gotchas.md` focused on prevention rules; split into sub-pages if it grows past ~200 lines.
 
 ## Gotchas
 
-Mistake-prevention log: [.claude/gotchas.md](.claude/gotchas.md). Read it before starting work so previous lessons are in scope.
+Mistake-prevention log: [.claude/gotchas.md](.claude/gotchas.md). Read it before starting work so previous lessons are in scope (Claude Code: auto-imported via `CLAUDE.md`).
 
 ## Progressive Sections
 

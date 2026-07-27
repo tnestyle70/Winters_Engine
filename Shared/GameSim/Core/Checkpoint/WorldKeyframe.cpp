@@ -302,8 +302,12 @@ namespace
 		reg.Register<PositionDiscontinuityComponent>(
 			"PositionDiscontinuityComponent");
 		reg.Register<InhibitorTag>("InhibitorTag");
+		reg.Register<InhibitorRespawnComponent>("InhibitorRespawnComponent");
 		reg.Register<JungleComponent>("JungleComponent");
 		reg.Register<JungleMonsterTag>("JungleMonsterTag");
+		reg.Register<ObjectiveBuffComponent>("ObjectiveBuffComponent");
+		reg.Register<ObjectiveBurnComponent>("ObjectiveBurnComponent");
+		reg.Register<BaronEmpoweredMinionComponent>("BaronEmpoweredMinionComponent");
 		reg.Register<MinionComponent>("MinionComponent");
 		reg.Register<MinionStateComponent>("MinionStateComponent");
 		reg.Register<NexusTag>("NexusTag");
@@ -366,6 +370,7 @@ namespace
 		reg.Register<LeeSinDashComponent>("LeeSinDashComponent");
 		reg.Register<LeeSinQMarkComponent>("LeeSinQMarkComponent");
 		reg.Register<LeeSinSimComponent>("LeeSinSimComponent");
+		reg.Register<LeeSinTempestMarkComponent>("LeeSinTempestMarkComponent");
 		reg.Register<LeeSinWardOwnerComponent>("LeeSinWardOwnerComponent");
 		reg.Register<MasterYiSimComponent>("MasterYiSimComponent");
 		reg.Register<MatchScoreComponent>("MatchScoreComponent");
@@ -385,10 +390,12 @@ namespace
 		reg.Register<StatComponent>("StatComponent");
 		reg.Register<SylasDashComponent>("SylasDashComponent");
 		reg.Register<SylasSimComponent>("SylasSimComponent");
+		reg.Register<SylasQExplosionComponent>("SylasQExplosionComponent");
 		reg.Register<ViegoSimComponent>("ViegoSimComponent");
 		reg.Register<ViegoSoulComponent>("ViegoSoulComponent");
 		reg.Register<WaypointPatrolComponent>("WaypointPatrolComponent");
 		reg.Register<YoneSimComponent>("YoneSimComponent");
+		reg.Register<YoneSoulMarkComponent>("YoneSoulMarkComponent");
 		reg.Register<ZedDeathMarkComponent>("ZedDeathMarkComponent");
 		reg.Register<ZedSimComponent>("ZedSimComponent");
 		reg.Register<ZedVanishComponent>("ZedVanishComponent");

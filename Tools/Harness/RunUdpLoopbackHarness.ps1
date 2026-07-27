@@ -23,7 +23,7 @@ New-Item -ItemType Directory -Force -Path $outputDirectory | Out-Null
 $executablePath = Join-Path $outputDirectory "UdpLoopbackHarness.exe"
 $harnessSource = Join-Path $PSScriptRoot "UdpLoopbackHarness.cpp"
 $serverSource = Join-Path $workspaceRoot `
-    "Server\Private\Network\UdpIocpCore.cpp"
+    "Server\Private\Network\UDP\UdpIocpCore.cpp"
 $clientSource = Join-Path $workspaceRoot `
     "Client\Private\Network\Client\UdpClient.cpp"
 $reliabilitySource = Join-Path $workspaceRoot `

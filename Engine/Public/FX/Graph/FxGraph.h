@@ -3,7 +3,7 @@
 #include "WintersAPI.h"
 #include "WintersTypes.h"
 #include "WintersMath.h"
-#include "FX/FxAsset.h"
+#include "FX/Asset/FxAsset.h"
 
 #include <string>
 #include <unordered_map>

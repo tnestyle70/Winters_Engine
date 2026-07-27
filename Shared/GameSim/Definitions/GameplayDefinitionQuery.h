@@ -64,6 +64,34 @@ namespace GameplayDefinitionQuery
         eSkillEffectParamId param,
         f32_t fallbackValue = 0.f);
 
+    f32_t ResolveSkillEffectParamRanked(
+        CWorld& world,
+        EntityID entity,
+        const TickContext& tc,
+        eChampion fallbackChampion,
+        u8_t slot,
+        u8_t rank,
+        eSkillEffectParamId param,
+        f32_t fallbackValue = 0.f);
+
+    f32_t ResolveSkillFlatDamage(
+        CWorld& world,
+        EntityID entity,
+        const TickContext& tc,
+        eChampion fallbackChampion,
+        u8_t slot,
+        u8_t rank,
+        f32_t fallbackValue = 0.f);
+
+    f32_t ResolveSkillTargetMissingHpRatio(
+        CWorld& world,
+        EntityID entity,
+        const TickContext& tc,
+        eChampion fallbackChampion,
+        u8_t slot,
+        u8_t rank,
+        f32_t fallbackValue = 0.f);
+
     bool_t BuildSkillDamageRequest(
         CWorld& world,
         EntityID source,

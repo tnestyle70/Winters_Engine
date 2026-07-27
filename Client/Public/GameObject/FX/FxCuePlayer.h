@@ -2,7 +2,7 @@
 
 #include "Defines.h"
 #include "ECS/Entity.h"
-#include "FX/FxAsset.h"
+#include "FX/Asset/FxAsset.h"
 #include "WintersMath.h"
 
 #include <vector>

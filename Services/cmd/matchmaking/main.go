@@ -12,7 +12,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"winters-backend/internal/matchmaking"
 	jwtauth "winters-backend/pkg/auth"
-	"winters-backend/pkg/cache"
 	"winters-backend/pkg/config"
 	"winters-backend/pkg/database"
 	"winters-backend/pkg/matchticket"
@@ -39,13 +38,6 @@ func main() {
 	}
 	defer db.Close()
 
-	rdb, err := cache.NewClient(ctx, cfg.Redis)
-	if err != nil {
-		slog.Error("failed to connect redis", "error", err)
-		os.Exit(1)
-	}
-	defer rdb.Close()
-
 	writer := messaging.NewWriter(cfg.Kafka.Brokers, messaging.TopicMatchEvents, cfg.Kafka.UseTLS)
 	defer writer.Close()
 
@@ -58,22 +50,24 @@ func main() {
 	}
 	svc := matchmaking.NewService(
 		db,
-		rdb,
 		writer,
 		ticketSigner,
 		matchmaking.GameAllocation{
-			Host:      cfg.GameSession.Host,
-			Port:      cfg.GameSession.Port,
-			Transport: cfg.GameSession.Transport,
-		})
-	handler := matchmaking.NewHandler(svc)
+			Host:          cfg.GameSession.Host,
+			Port:          cfg.GameSession.Port,
+			Transport:     cfg.GameSession.Transport,
+			GameSessionID: cfg.GameSession.GameSessionID,
+		},
+		cfg.GameSession.MatchMaxSize)
+	handler := matchmaking.NewHandler(svc, cfg.GameSession.InternalTokenSecret)
 
-	go svc.RunMatcher(ctx)
+	go svc.RunOutboxPublisher(ctx)
 
 	jwtMgr := jwtauth.NewJWTManager(cfg.JWT.AccessSecret, cfg.JWT.RefreshSecret, cfg.JWT.AccessTTL, cfg.JWT.RefreshTTL)
 
 	r := chi.NewRouter()
 	r.Use(middleware.Recovery, middleware.Logging)
+	r.Mount("/internal", handler.InternalRoutes())
 	r.Group(func(r chi.Router) {
 		r.Use(middleware.JWTAuth(jwtMgr))
 		r.Mount("/matchmaking", handler.Routes())

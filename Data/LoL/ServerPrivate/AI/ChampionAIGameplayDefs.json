@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "dataVersion": 1,
-  "buildHash": 4237932526,
+  "buildHash": 3940800578,
   "defaultProfile": {
     "champion": "END",
     "preferredRange": 1.5,
@@ -44,7 +44,17 @@
         {
           "slot": "W",
           "minRange": 0.0,
+          "score": 0.9
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
           "score": 0.8
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.7
         }
       ]
     },
@@ -68,6 +78,21 @@
           "slot": "W",
           "minRange": 0.0,
           "score": 1.0
+        },
+        {
+          "slot": "Q",
+          "minRange": 0.0,
+          "score": 0.9
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.8
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.3
         }
       ]
     },
@@ -91,13 +116,28 @@
           "slot": "Q",
           "minRange": 0.0,
           "score": 1.0
+        },
+        {
+          "slot": "W",
+          "minRange": 0.0,
+          "score": 0.95
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.8
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.65
         }
       ]
     },
     {
       "champion": "FIORA",
       "preferredRange": 1.5,
-      "championScanRange": 6.0,
+      "championScanRange": 9.0,
       "minionScanRange": 10.0,
       "structureScanRange": 18.0,
       "leashRange": 14.0,
@@ -114,6 +154,21 @@
           "slot": "Q",
           "minRange": 0.0,
           "score": 1.0
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.95
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.9
+        },
+        {
+          "slot": "W",
+          "minRange": 0.0,
+          "score": 0.7
         }
       ]
     },
@@ -134,16 +189,31 @@
       "siegeWeight": 1.05,
       "skillRules": [
         {
-          "slot": "E",
+          "slot": "Q",
           "minRange": 0.0,
           "score": 1.0
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.95
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.9
+        },
+        {
+          "slot": "W",
+          "minRange": 0.0,
+          "score": 0.8
         }
       ]
     },
     {
       "champion": "IRELIA",
       "preferredRange": 1.75,
-      "championScanRange": 7.0,
+      "championScanRange": 9.0,
       "minionScanRange": 10.0,
       "structureScanRange": 18.0,
       "leashRange": 14.0,
@@ -160,6 +230,21 @@
           "slot": "Q",
           "minRange": 0.0,
           "score": 1.0
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.95
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.9
+        },
+        {
+          "slot": "W",
+          "minRange": 0.0,
+          "score": 0.7
         }
       ]
     },
@@ -183,6 +268,21 @@
           "slot": "Q",
           "minRange": 0.0,
           "score": 1.0
+        },
+        {
+          "slot": "W",
+          "minRange": 0.0,
+          "score": 0.95
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.9
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.7
         }
       ]
     },
@@ -206,6 +306,21 @@
           "slot": "Q",
           "minRange": 0.0,
           "score": 1.0
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.95
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.8
+        },
+        {
+          "slot": "W",
+          "minRange": 0.0,
+          "score": 0.4
         }
       ]
     },
@@ -229,6 +344,21 @@
           "slot": "Q",
           "minRange": 0.0,
           "score": 1.0
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.95
+        },
+        {
+          "slot": "W",
+          "minRange": 0.0,
+          "score": 0.9
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.8
         }
       ]
     },
@@ -252,6 +382,21 @@
           "slot": "Q",
           "minRange": 0.0,
           "score": 1.0
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.9
+        },
+        {
+          "slot": "W",
+          "minRange": 0.0,
+          "score": 0.85
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.8
         }
       ]
     },
@@ -275,6 +420,21 @@
           "slot": "Q",
           "minRange": 0.0,
           "score": 1.0
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.95
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.9
+        },
+        {
+          "slot": "W",
+          "minRange": 0.0,
+          "score": 0.65
         }
       ]
     },
@@ -298,13 +458,28 @@
           "slot": "Q",
           "minRange": 0.0,
           "score": 1.0
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.95
+        },
+        {
+          "slot": "W",
+          "minRange": 0.0,
+          "score": 0.9
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.85
         }
       ]
     },
     {
       "champion": "SYLAS",
       "preferredRange": 1.5,
-      "championScanRange": 7.0,
+      "championScanRange": 9.0,
       "minionScanRange": 10.0,
       "structureScanRange": 18.0,
       "leashRange": 14.0,
@@ -316,7 +491,28 @@
       "turretRiskWeight": 1.0,
       "lastHitWeight": 1.0,
       "siegeWeight": 1.0,
-      "skillRules": []
+      "skillRules": [
+        {
+          "slot": "Q",
+          "minRange": 0.0,
+          "score": 1.0
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.95
+        },
+        {
+          "slot": "W",
+          "minRange": 0.0,
+          "score": 0.9
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.8
+        }
+      ]
     },
     {
       "champion": "VIEGO",
@@ -338,6 +534,21 @@
           "slot": "Q",
           "minRange": 0.0,
           "score": 1.0
+        },
+        {
+          "slot": "W",
+          "minRange": 0.0,
+          "score": 0.95
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.9
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.85
         }
       ]
     },
@@ -366,13 +577,23 @@
           "slot": "E",
           "minRange": 0.0,
           "score": 0.9
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.8
+        },
+        {
+          "slot": "W",
+          "minRange": 0.0,
+          "score": 0.4
         }
       ]
     },
     {
       "champion": "YONE",
       "preferredRange": 1.75,
-      "championScanRange": 7.0,
+      "championScanRange": 9.0,
       "minionScanRange": 10.0,
       "structureScanRange": 18.0,
       "leashRange": 14.0,
@@ -393,7 +614,17 @@
         {
           "slot": "W",
           "minRange": 0.0,
-          "score": 0.8
+          "score": 0.95
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.9
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.85
         }
       ]
     },
@@ -417,14 +648,412 @@
           "slot": "Q",
           "minRange": 0.0,
           "score": 1.0
+        },
+        {
+          "slot": "E",
+          "minRange": 0.0,
+          "score": 0.95
+        },
+        {
+          "slot": "W",
+          "minRange": 0.0,
+          "score": 0.9
+        },
+        {
+          "slot": "R",
+          "minRange": 0.0,
+          "score": 0.85
         }
       ]
     }
   ],
   "comboPlans": [
     {
+      "champion": "IRELIA",
+      "steps": [
+        {
+          "slot": "E",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 9.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "E",
+          "itemId": 2,
+          "minRange": 0.0,
+          "maxRange": 9.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "R",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 12.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 0.75,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "Q",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 6.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "BasicAttack",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 2.1,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "W",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 0.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "W",
+          "itemId": 2,
+          "minRange": 0.0,
+          "maxRange": 9.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        }
+      ]
+    },
+    {
+      "champion": "KINDRED",
+      "steps": [
+        {
+          "slot": "R",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 0.0,
+          "selfHpMinRatio": 0.0,
+          "selfHpMaxRatio": 0.28,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "Self"
+        },
+        {
+          "slot": "W",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 8.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "E",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 5.5,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 0.75,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "Q",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 5.5,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "AwayFromTarget"
+        },
+        {
+          "slot": "BasicAttack",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 5.5,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        }
+      ]
+    },
+    {
+      "champion": "MASTERYI",
+      "steps": [
+        {
+          "slot": "W",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 0.0,
+          "selfHpMinRatio": 0.0,
+          "selfHpMaxRatio": 0.3,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "Self"
+        },
+        {
+          "slot": "R",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 0.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "Self"
+        },
+        {
+          "slot": "E",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 0.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "Self"
+        },
+        {
+          "slot": "Q",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 6.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "BasicAttack",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 1.5,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        }
+      ]
+    },
+    {
+      "champion": "VIEGO",
+      "steps": [
+        {
+          "slot": "E",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 6.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "W",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 5.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "W",
+          "itemId": 2,
+          "minRange": 0.0,
+          "maxRange": 5.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "Q",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 5.5,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "BasicAttack",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 1.5,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "R",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 6.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 0.4,
+          "targetMode": "TargetEntity"
+        }
+      ]
+    },
+    {
+      "champion": "YONE",
+      "steps": [
+        {
+          "slot": "E",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 4.0,
+          "selfHpMinRatio": 0.42,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "Q",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 4.75,
+          "selfHpMinRatio": 0.42,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "W",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 6.0,
+          "selfHpMinRatio": 0.42,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "BasicAttack",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 1.75,
+          "selfHpMinRatio": 0.42,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "BasicAttack",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 1.75,
+          "selfHpMinRatio": 0.42,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "BasicAttack",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 1.75,
+          "selfHpMinRatio": 0.42,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "E",
+          "itemId": 2,
+          "minRange": 0.0,
+          "maxRange": 0.0,
+          "selfHpMinRatio": 0.0,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "Self"
+        },
+        {
+          "slot": "R",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 10.0,
+          "selfHpMinRatio": 0.42,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        }
+      ]
+    },
+    {
+      "champion": "ZED",
+      "steps": [
+        {
+          "slot": "W",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 6.5,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "W",
+          "itemId": 2,
+          "minRange": 0.0,
+          "maxRange": 6.5,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "E",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 2.5,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "Q",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 9.0,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "R",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 6.25,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 0.75,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "BasicAttack",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 1.5,
+          "selfHpMinRatio": 0.4,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "R",
+          "itemId": 2,
+          "minRange": 0.0,
+          "maxRange": 0.0,
+          "selfHpMinRatio": 0.0,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "Self"
+        }
+      ]
+    },
+    {
       "champion": "END",
       "steps": [
+        {
+          "slot": "W",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 0.0,
+          "selfHpMinRatio": 0.35,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
+        },
         {
           "slot": "Q",
           "itemId": 0,
@@ -453,15 +1082,6 @@
           "targetMode": "TargetEntity"
         },
         {
-          "slot": "BasicAttack",
-          "itemId": 0,
-          "minRange": 0.0,
-          "maxRange": 0.0,
-          "selfHpMinRatio": 0.35,
-          "enemyHpMaxRatio": 1.0,
-          "targetMode": "TargetEntity"
-        },
-        {
           "slot": "R",
           "itemId": 0,
           "minRange": 0.0,
@@ -475,6 +1095,15 @@
     {
       "champion": "JAX",
       "steps": [
+        {
+          "slot": "E",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 0.0,
+          "selfHpMinRatio": 0.35,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "Self"
+        },
         {
           "slot": "Q",
           "itemId": 0,
@@ -501,12 +1130,39 @@
           "selfHpMinRatio": 0.35,
           "enemyHpMaxRatio": 1.0,
           "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "E",
+          "itemId": 2,
+          "minRange": 0.0,
+          "maxRange": 0.0,
+          "selfHpMinRatio": 0.35,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "Self"
+        },
+        {
+          "slot": "R",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 0.0,
+          "selfHpMinRatio": 0.35,
+          "enemyHpMaxRatio": 0.7,
+          "targetMode": "Self"
         }
       ]
     },
     {
       "champion": "FIORA",
       "steps": [
+        {
+          "slot": "R",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 5.0,
+          "selfHpMinRatio": 0.45,
+          "enemyHpMaxRatio": 0.85,
+          "targetMode": "TargetEntity"
+        },
         {
           "slot": "Q",
           "itemId": 0,
@@ -558,6 +1214,15 @@
       "champion": "ASHE",
       "steps": [
         {
+          "slot": "R",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 10.0,
+          "selfHpMinRatio": 0.45,
+          "enemyHpMaxRatio": 0.65,
+          "targetMode": "TargetEntity"
+        },
+        {
           "slot": "W",
           "itemId": 0,
           "minRange": 0.0,
@@ -601,12 +1266,30 @@
           "selfHpMinRatio": 0.35,
           "enemyHpMaxRatio": 1.0,
           "targetMode": "TargetEntity"
+        },
+        {
+          "slot": "E",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 10.0,
+          "selfHpMinRatio": 0.45,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "TargetEntity"
         }
       ]
     },
     {
       "champion": "RIVEN",
       "steps": [
+        {
+          "slot": "R",
+          "itemId": 0,
+          "minRange": 0.0,
+          "maxRange": 0.0,
+          "selfHpMinRatio": 0.45,
+          "enemyHpMaxRatio": 1.0,
+          "targetMode": "Self"
+        },
         {
           "slot": "Q",
           "itemId": 0,
@@ -669,6 +1352,15 @@
           "selfHpMinRatio": 0.35,
           "enemyHpMaxRatio": 1.0,
           "targetMode": "AwayFromTarget"
+        },
+        {
+          "slot": "R",
+          "itemId": 2,
+          "minRange": 0.0,
+          "maxRange": 11.0,
+          "selfHpMinRatio": 0.35,
+          "enemyHpMaxRatio": 0.5,
+          "targetMode": "TargetEntity"
         }
       ]
     },

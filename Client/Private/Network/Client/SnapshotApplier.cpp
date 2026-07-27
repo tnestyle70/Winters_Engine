@@ -1,4 +1,5 @@
 #include "Network/Client/SnapshotApplier.h"
+#include "Network/Client/AIDebugEvidenceDecoder.h"
 #include "Network/Client/EventApplier.h"
 
 #pragma push_macro("min")
@@ -23,6 +24,7 @@
 #include "Shared/GameSim/Components/ReplicatedActionComponent.h"
 #include "Shared/GameSim/Components/ReplicatedPoseComponent.h"
 #include "Shared/GameSim/Components/ReplicatedStateComponent.h"
+#include "Shared/GameSim/Components/RespawnComponent.h"
 #include "Shared/GameSim/Components/ProjectileKindComponent.h"
 #include "Shared/GameSim/Components/SkillRankComponent.h"
 #include "Shared/GameSim/Components/StatComponent.h"
@@ -44,23 +46,23 @@
 #include "GameObject/Champion/Kalista/KalistaSentinelVisualComponent.h"
 #include "GameObject/Champion/Viego/Viego_FxPresets.h"
 
-#include "GameObject/ChampionDef.h"
+#include "GameObject/Champions/Def/ChampionDef.h"
 #include "GameObject/Projectile/ProjectileVisualCatalog.h"
 #include "GameObject/FX/FxBillboardComponent.h"
 #include "GameObject/FX/FxSystem.h"
-#include "GamePlay/ChampionCatalog.h"
-#include "GamePlay/ChampionRegistry.h"
-#include "GamePlay/SkillRegistry.h"
-#include "Renderer/ModelRenderer.h"
+#include "GamePlay/Champion/Catalog/ChampionCatalog.h"
+#include "GamePlay/Champion/Registry/ChampionRegistry.h"
+#include "GamePlay/Skill/Registry/SkillRegistry.h"
+#include "Renderer/Model/Renderer/ModelRenderer.h"
 #include "ECS/World.h"
 #include "Shared/GameSim/Components/GameplayComponents.h"
 #include "ECS/Components/RenderComponent.h"
 #include "ECS/Components/SpatialAgentComponent.h"
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/VisionComponents.h"
-#include "Manager/Jungle_Manager.h"
-#include "Manager/Minion_Manager.h"
-#include "Manager/Structure_Manager.h"
+#include "Manager/Jungle/Jungle_Manager.h"
+#include "Manager/Minion/Minion_Manager.h"
+#include "Manager/Structure/Structure_Manager.h"
 
 #include <algorithm>
 #include <Windows.h>
@@ -81,6 +83,8 @@ namespace
         L"Texture/FX/Kalista/common_global_indicator_ring_bright.png";
     constexpr const wchar_t* kMonsterMarkerTexture =
         L"Texture/FX/Kalista/common_color-hit-physical.png";
+    constexpr const wchar_t* kLeeSinWardMarkerTexture =
+        L"Texture/Character/LeeSin/particles/base_leesin_q_mark_floor_01.png";
     constexpr f32_t kNetworkMinionVisualScale = 0.006f;
     constexpr f32_t kNetworkMinionVisualYOffset = kNetworkMinionVisualScale * 2.f;
     constexpr bool_t kSnapshotMinionDebugOutput = false;
@@ -528,17 +532,19 @@ namespace
         {
             FxBillboardComponent fx{};
             fx.attachTo = entity;
-            fx.vAttachOffset = { 0.f, 0.45f, 0.f };
+            fx.vAttachOffset = { 0.f, 0.055f, 0.f };
             fx.fLifetime = 3600.f;
             fx.fFadeOut = 0.f;
-            fx.bBillboard = true;
-            fx.blendMode = eBlendPreset::AlphaBlend;
-            fx.texturePath = kStructureMarkerTexture;
-            fx.fWidth = 0.45f;
-            fx.fHeight = 0.45f;
+            fx.bBillboard = false;
+            fx.renderType = eFxRenderType::GroundDecal;
+            fx.depthMode = eFxDepthMode::DepthTestWriteOff;
+            fx.blendMode = eBlendPreset::Additive;
+            fx.texturePath = kLeeSinWardMarkerTexture;
+            fx.fWidth = 0.8f;
+            fx.fHeight = 0.8f;
             fx.vColor = (team == static_cast<u8_t>(eTeam::Red))
-                ? Vec4{ 1.f, 0.20f, 0.16f, 0.95f }
-                : Vec4{ 0.20f, 0.55f, 1.f, 0.95f };
+                ? Vec4{ 1.f, 0.30f, 0.22f, 0.58f }
+                : Vec4{ 0.34f, 0.96f, 0.92f, 0.58f };
             world.AddComponent<FxBillboardComponent>(entity, fx);
         }
     }
@@ -718,6 +724,52 @@ void CSnapshotApplier::OnHello(
             hello->yourNetId());
     }
 
+}
+
+void CSnapshotApplier::ResetForReplaySeek(
+    CWorld& world,
+    EntityIdMap& entityMap,
+    u64_t targetTick)
+{
+    const SnapshotTimelineState previousTimeline = m_timelineState;
+    const u32_t replayLocalNetId = m_localNetId;
+
+    m_localMoveYawProtection = {};
+    for (u32_t netId : m_ezrealPassiveNetIds)
+    {
+        RemoveEzrealPassivePresentation(
+            world,
+            entityMap.FromNet(netId));
+    }
+    m_ezrealPassiveNetIds.clear();
+    ClearRemoteEntitiesForTimelineRebase(
+        world,
+        entityMap,
+        replayLocalNetId);
+    m_seenNetIds.clear();
+
+    m_lastServerTick = 0u;
+    m_lastSnapshotTick = 0u;
+    m_localNetId = 0u;
+    m_lastHelloNetId = 0u;
+    m_lastSnapshotNetId = 0u;
+    m_lastAckedCommandSequence = 0u;
+    m_serverGameplayPackHash = 0u;
+    m_serverGameplayPackRevision = 0u;
+    m_timelineState = {};
+    m_bHasTimelineState = false;
+
+    if (m_onTimelineRebase)
+    {
+        m_onTimelineRebase(
+            previousTimeline,
+            SnapshotTimelineState{},
+            targetTick);
+    }
+    else if (m_pEventApplier)
+    {
+        m_pEventApplier->RebaseTimeline(world, entityMap);
+    }
 }
 
 void CSnapshotApplier::OnSnapshot(
@@ -1089,10 +1141,20 @@ void CSnapshotApplier::OnSnapshot(
         auto& replicatedState = world.GetComponent<ReplicatedStateComponent>(e);
         replicatedState.stateFlags = es->stateFlags();
         replicatedState.gameplayStateFlags = es->gameplayStateFlags();
+        replicatedState.objectiveStateFlags = es->objectiveStateFlags();
         replicatedState.gameplayMoveSpeedMul = es->gameplayMoveSpeedMul();
+        replicatedState.visualScaleMultiplier = es->visualScaleMultiplier();
         replicatedState.forcedMotionKind = es->forcedMotionKind();
         replicatedState.fForcedMotionRemainingSec = es->forcedMotionRemainingSec();
         replicatedState.serverTick = m_lastServerTick;
+        if (m_pEventApplier)
+        {
+            m_pEventApplier->ReconcileObjectiveSnapshot(
+                world,
+                es->netId(),
+                e,
+                replicatedState.objectiveStateFlags);
+        }
 
         auto& gameplayState = world.HasComponent<GameplayStateComponent>(e)
             ? world.GetComponent<GameplayStateComponent>(e)
@@ -1136,6 +1198,16 @@ void CSnapshotApplier::OnSnapshot(
             }
             champ.moveSpeed = es->moveSpeed();
             champ.level = es->level();
+            auto& respawn = world.HasComponent<RespawnComponent>(e)
+                ? world.GetComponent<RespawnComponent>(e)
+                : world.AddComponent<RespawnComponent>(e, RespawnComponent{});
+            respawn.respawnTimer = (std::max)(0.f, es->respawnRemainingSec());
+            respawn.respawnDelay = (std::max)(
+                respawn.respawnTimer,
+                es->respawnDurationSec());
+            respawn.bPending =
+                (es->stateFlags() & kSnapshotStateDeadFlag) != 0u &&
+                respawn.respawnDelay > 0.f;
             if (const auto* pCooldowns = es->skillCooldowns())
             {
                 for (u32_t i = 0; i < 4; ++i)
@@ -1440,6 +1512,14 @@ void CSnapshotApplier::OnSnapshot(
                 debug.fDiveExtraBAWindow = es->aiDebugDiveExtraBAWindow();
                 debug.fFlashRange = es->aiDebugFlashRange();
                 debug.fPostComboBATimer = es->aiDebugPostComboBATimer();
+                debug.enemyMinionNetId = es->aiDebugEnemyMinionNet();
+                debug.alliedWaveNetId = es->aiDebugAlliedWaveNet();
+                debug.fWaveDistance = es->aiDebugWaveDistance();
+                debug.fWaveSupportRange = es->aiDebugWaveSupportRange();
+                debug.fFollowWaveSearchRange = es->aiDebugFollowWaveSearchRange();
+                debug.fFarmPriority = es->aiDebugFarmPriority();
+				Client::DecodeAIDebugUtilityEvidence(
+					*es, snapshot->serverTick(), debug);
                 debug.moveSpeed = es->moveSpeed();
                 debug.snapshotPos = Vec3{ es->posX(), es->posY(), es->posZ() };
                 debug.lastCommandPos = Vec3{

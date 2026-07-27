@@ -1,6 +1,6 @@
 #include "Resource/Texture.h"
 #include "Core/Profiler/RenderFrameStats.h"
-#include "RHI/RHITypes.h"
+#include "RHI/Interface/RHITypes.h"
 #include "WintersPaths.h"
 
 #define WIN32_LEAN_AND_MEAN

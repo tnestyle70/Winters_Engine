@@ -59,7 +59,7 @@ Winters는 Client / Engine / Shared / Server 레이어 구조다. 핵심 규칙:
 - **CMake + Ninja**: 빌드 그래프를 선언적으로 기술. `source_group(TREE ...)`가 **실제 디스크 폴더 구조에서 VS 필터를 자동 생성**한다 → 수기 `.filters` 편집이 사라진다. Ninja는 파일 기반 그래프로 incremental/parallel 빌드가 빠르고, CLI 빌드에 filter 파일 자체가 필요 없다.
 - **Multi-Config(Ninja Multi-Config)**: 단일 configure로 Debug/Release를 모두 빌드할 수 있는 generator. `CMAKE_CONFIGURATION_TYPES=Debug;Release`(`CMakePresets.json:15`).
 
-근거: `WintersEngine.cmake`의 `WintersEngineSourceGroup()`는 정규식으로 파일을 도메인 폴더(`02. RHI\01. DX11` 등)로 매핑하고(`:131-145`), `WintersWorkspaceMap.cmake`는 `source_group(TREE ...)`로 repo 전체를 브라우징용 트리로 생성(`:144-170`).
+근거: `WintersEngine.cmake`는 `source_group(TREE ...)`로 물리 디스크 트리를 그대로 VS 필터로 미러하고(2026-07-25부터 — 이전의 정규식 도메인 지도 `WintersEngineSourceGroup()`는 filters와 상호 드리프트가 실측되어 폐기), `WintersWorkspaceMap.cmake`는 `source_group(TREE ...)`로 repo 전체를 브라우징용 트리로 생성(`:144-170`). `.vcxproj.filters`도 같은 원리로 `Tools/BuildSystem/sync_vcxproj_filters.py`가 물리 미러로 재생성하며 GameSim PreBuildEvent의 `--check`가 드리프트를 빌드 실패로 만든다.
 
 ---
 
@@ -143,7 +143,7 @@ Winters는 Client / Engine / Shared / Server 레이어 구조다. 핵심 규칙:
 ### 3.4 CMake 빌드 구조 (`cmake/*.cmake`, `CMakePresets.json`)
 
 - `CMakeLists.txt`: Engine + `EldenRingClient` + `EldenRingEditor`만 build target(`:24-27`). LoL Client/Server 없음(MSBuild 잔존).
-- `WintersEngine.cmake`: `WintersEngine`을 SHARED DLL로(`:61`), PCH(`:78`), `/utf-8` 등 공통 옵션(`WintersApplyMsvcCommonOptions`), `WintersEngineSourceGroup()`로 도메인별 VS 필터 자동 매핑(`:131-539`), POST_BUILD로 `UpdateLib.bat` 배포(`:544-551`).
+- `WintersEngine.cmake`: `WintersEngine`을 SHARED DLL로(`:60`), PCH(`:77`), `/utf-8` 등 공통 옵션(`WintersApplyMsvcCommonOptions`), `source_group(TREE ...)`로 물리 트리 미러 VS 필터(`:124-129`, 2026-07-25 정규식 지도 대체), POST_BUILD로 `UpdateLib.bat` 배포(`:131-138`).
 - `WintersWorkspaceMap.cmake`: `source_group(TREE ...)`로 repo 전체(Client/Server/Engine/Shared/Shaders/Data/Services/Tools)를 브라우징용 트리 target으로 생성(`:144-170`) — **빌드 안 하는 LoL Client/Server도 VS에서 보이게**.
 - `WintersCompilerOptions.cmake`: `/W3 /sdl /permissive- /utf-8 /FS`(`:5-11`), `MultiThreaded$<Debug>DLL` 런타임(`:25-27`).
 

@@ -117,7 +117,8 @@ namespace
     void ClearBorrowedChampionRuntime(
         CWorld& world,
         EntityID caster,
-        eChampion borrowedChampion)
+        eChampion borrowedChampion,
+        const TickContext* pTickCtx)
     {
         switch (borrowedChampion)
         {
@@ -141,7 +142,9 @@ namespace
             RemoveBorrowedComponent<SylasDashComponent>(world, caster);
             break;
         case eChampion::YASUO: YasuoGameSim::CancelRuntime(world, caster); break;
-        case eChampion::YONE: YoneGameSim::CancelRuntime(world, caster); break;
+        case eChampion::YONE:
+            YoneGameSim::CancelRuntime(world, caster, pTickCtx);
+            break;
         case eChampion::ZED:
         {
             RemoveBorrowedComponent<ZedSimComponent>(world, caster);
@@ -189,9 +192,17 @@ namespace
         }
     }
 
-    void ClearViegoPossession(CWorld& world, EntityID caster, ViegoSimComponent& state)
+    void ClearViegoPossession(
+        CWorld& world,
+        EntityID caster,
+        ViegoSimComponent& state,
+        const TickContext* pTickCtx = nullptr)
     {
-        ClearBorrowedChampionRuntime(world, caster, state.possessionChampion);
+        ClearBorrowedChampionRuntime(
+            world,
+            caster,
+            state.possessionChampion,
+            pTickCtx);
 
         if (state.bHasOriginalSkillRanks &&
             world.HasComponent<SkillRankComponent>(caster))
@@ -232,11 +243,15 @@ namespace
             world.RemoveComponent<FormOverrideComponent>(caster);
     }
 
-    void ApplyViegoPossession(CWorld& world, EntityID caster, ViegoSimComponent& state)
+    void ApplyViegoPossession(
+        CWorld& world,
+        EntityID caster,
+        ViegoSimComponent& state,
+        const TickContext* pTickCtx)
     {
         if (!IsValidPossessionChampion(state.pendingPossessionChampion))
         {
-            ClearViegoPossession(world, caster, state);
+            ClearViegoPossession(world, caster, state, pTickCtx);
             return;
         }
 
@@ -450,7 +465,8 @@ namespace
         eTeam sourceTeam,
         f32_t amount,
         u8_t slot,
-        u8_t rank)
+        u8_t rank,
+        f32_t skillDamageScale = 1.f)
     {
         if (target == NULL_ENTITY || !world.IsAlive(target))
             return;
@@ -463,6 +479,7 @@ namespace
         request.flatAmount = amount;
         request.skillId = static_cast<u16_t>((static_cast<u32_t>(eChampion::VIEGO) << 8) | slot);
         request.rank = rank;
+        request.skillDamageScale = skillDamageScale;
         request.flags = DamageFlag_OnHit;
         EnqueueDamageRequest(world, request);
     }
@@ -476,7 +493,8 @@ namespace
         f32_t radius,
         f32_t amount,
         u8_t slot,
-        u8_t rank)
+        u8_t rank,
+        f32_t skillDamageScale = 1.f)
     {
         const std::vector<EntityID> targets =
             GameplayStateQuery::CollectEnemyMobileUnitsInSegment(
@@ -486,7 +504,8 @@ namespace
                 end,
                 radius);
         for (EntityID target : targets)
-            EnqueuePhysicalDamage(world, source, target, sourceTeam, amount, slot, rank);
+            EnqueuePhysicalDamage(
+                world, source, target, sourceTeam, amount, slot, rank, skillDamageScale);
     }
 
     void ApplyLineStun(
@@ -710,6 +729,7 @@ namespace
             ctx,
             eSkillSlot::W,
             eSkillEffectParamId::BaseDamage);
+        f32_t skillDamageScale = 1.f;
         f32_t stunDurationSec = ResolveViegoSkillEffectParam(
             ctx,
             eSkillSlot::W,
@@ -730,12 +750,11 @@ namespace
                     skill->charge.minRangeScale,
                     skill->charge.maxRangeScale,
                     ratio);
-                const f32_t damageScale = ResolveSkillChargeValue(
+                skillDamageScale = ResolveSkillChargeValue(
                     skill->charge.minDamageScale,
                     skill->charge.maxDamageScale,
                     ratio);
                 dashRange *= rangeScale;
-                damage *= damageScale;
                 stunDurationSec = ResolveSkillChargeValue(
                     skill->charge.minStunSec,
                     skill->charge.maxStunSec,
@@ -780,7 +799,8 @@ namespace
             radius,
             damage,
             static_cast<u8_t>(eSkillSlot::W),
-            ctx.skillRank
+            ctx.skillRank,
+            skillDamageScale
         );
         ApplyLineStun(
             *ctx.pWorld,
@@ -857,7 +877,11 @@ namespace
             viegoState.bPossessionPending ||
             ctx.pWorld->HasComponent<FormOverrideComponent>(ctx.casterEntity))
         {
-            ClearViegoPossession(*ctx.pWorld, ctx.casterEntity, viegoState);
+            ClearViegoPossession(
+                *ctx.pWorld,
+                ctx.casterEntity,
+                viegoState,
+                ctx.pTickCtx);
         }
 
         const Vec3 origin = ctx.pWorld->GetComponent<TransformComponent>(ctx.casterEntity).GetPosition();
@@ -919,7 +943,10 @@ namespace
 
 namespace ViegoGameSim
 {
-    void ClearPossession(CWorld& world, EntityID viegoEntity)
+    void ClearPossession(
+        CWorld& world,
+        EntityID viegoEntity,
+        const TickContext* pTickCtx)
     {
         if (viegoEntity == NULL_ENTITY ||
             !world.HasComponent<ViegoSimComponent>(viegoEntity))
@@ -930,7 +957,8 @@ namespace ViegoGameSim
         ClearViegoPossession(
             world,
             viegoEntity,
-            world.GetComponent<ViegoSimComponent>(viegoEntity));
+            world.GetComponent<ViegoSimComponent>(viegoEntity),
+            pTickCtx);
     }
 
     void TrySpawnSoulForKill(CWorld& world, const TickContext& tc,
@@ -1107,7 +1135,7 @@ namespace ViegoGameSim
                         const auto& health = world.GetComponent<HealthComponent>(entity);
                         if (health.bIsDead || health.fCurrent <= 0.f)
                         {
-                            ClearViegoPossession(world, entity, state);
+                            ClearViegoPossession(world, entity, state, &tc);
                             return;
                         }
                     }
@@ -1124,13 +1152,13 @@ namespace ViegoGameSim
                         state.possessionApplyTimerSec =
                             std::max(0.f, state.possessionApplyTimerSec - tc.fDt);
                         if (state.possessionApplyTimerSec <= 0.f)
-                            ApplyViegoPossession(world, entity, state);
+                            ApplyViegoPossession(world, entity, state, &tc);
                     }
 
                     if (state.bPossessionActive &&
                         !world.HasComponent<FormOverrideComponent>(entity))
                     {
-                        ClearViegoPossession(world, entity, state);
+                        ClearViegoPossession(world, entity, state, &tc);
                     }
                     else if (state.bPossessionActive && state.bHasOriginalSkillState)
                     {

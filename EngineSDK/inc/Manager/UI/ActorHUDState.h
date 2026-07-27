@@ -43,6 +43,9 @@ namespace Engine
         u8_t LethalTempoMaxStacks = 6;
         bool_t bShopOpen = false;
         bool_t bStunned = false;
+        bool_t bDead = false;
+        f32_t RespawnRemainingSec = 0.f;
+        f32_t RespawnDurationSec = 0.f;
         std::array<f32_t, 4> Cooldowns{};
         std::array<f32_t, 4> MaxCooldowns{};
 

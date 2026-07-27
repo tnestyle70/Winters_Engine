@@ -1,7 +1,7 @@
 #pragma once
 #include "Engine_Defines.h"
-#include "RHI/IRHIDevice.h"
-#include "Renderer/RenderWorldSnapshot.h"
+#include "RHI/Interface/IRHIDevice.h"
+#include "Renderer/RHIResources/RenderWorldSnapshot.h"
 
 NS_BEGIN(Engine)
 

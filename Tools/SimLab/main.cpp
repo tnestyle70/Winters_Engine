@@ -29,8 +29,11 @@
 #include "Shared/GameSim/Components/GoldComponent.h"
 #include "Shared/GameSim/Components/HealthComponent.h"
 #include "Shared/GameSim/Components/InventoryComponent.h"
+#include "Shared/GameSim/Components/IreliaSimComponent.h"
 #include "Shared/GameSim/Components/ItemRuntimeComponent.h"
+#include "Shared/GameSim/Components/JungleAIComponent.h"
 #include "Shared/GameSim/Components/MoveTargetComponent.h"
+#include "Shared/GameSim/Components/ManaComponent.h"
 #include "Shared/GameSim/Components/NetEntityIdComponent.h"
 #include "Shared/GameSim/Components/PoseActionStateHelpers.h"
 #include "Shared/GameSim/Components/RecallComponent.h"
@@ -66,6 +69,8 @@
 #include "Shared/GameSim/Definitions/ItemDef.h"
 #include "Shared/GameSim/Definitions/MapDataFormats.h"
 #include "Shared/GameSim/Definitions/MapSpawnPoints.h"
+#include "Shared/GameSim/Definitions/PracticeMinionAttackDamagePolicy.h"
+#include "Shared/GameSim/Definitions/SpawnLoadoutPolicyDef.h"
 #include "Shared/GameSim/Registries/Reward/RewardRegistry.h"
 #include "Server/Private/Data/LoLGameplayDefinitionPack.h"
 
@@ -75,13 +80,18 @@
 #include "Shared/GameSim/Systems/Buff/BuffSystem.h"
 #include "Shared/GameSim/Systems/Combat/CombatActionSystem.h"
 #include "Shared/GameSim/Systems/ChampionAI/ChampionAIPolicy.h"
+#include "Shared/GameSim/Systems/ChampionAI/ChampionAIBrain.h"
+#include "Shared/GameSim/Systems/ChampionAI/ChampionAIPerception.h"
 #include "Shared/GameSim/Systems/ChampionAI/ChampionAISystem.h"
+#include "Shared/GameSim/Systems/ChampionAI/ChampionAIValuation.h"
 #include "Shared/GameSim/Systems/Damage/DamageQueueSystem.h"
 #include "Shared/GameSim/Systems/Damage/DamagePipeline.h"
 #include "Shared/GameSim/Systems/Death/DeathSystem.h"
+#include "Shared/GameSim/Systems/DeterministicEntityIterator/DeterministicEntityIterator.h"
 #include "Shared/GameSim/Systems/Experience/ExperienceSystem.h"
 #include "Shared/GameSim/Systems/JungleAI/JungleAISystem.h"
 #include "Shared/GameSim/Systems/Move/MoveSystem.h"
+#include "Shared/GameSim/Systems/Move/MinionSoftSeparationPolicy.h"
 #include "Shared/GameSim/Systems/Recall/RecallSystem.h"
 #include "Shared/GameSim/Systems/Gold/GoldIncomeSystem.h"
 #include "Shared/GameSim/Systems/Item/ItemEffectSystem.h"
@@ -114,6 +124,7 @@
 #include "Shared/GameSim/Champions/Yasuo/YasuoGameSim.h"
 #include "Shared/GameSim/Champions/Yone/YoneGameSim.h"
 #include "Shared/GameSim/Champions/Zed/ZedGameSim.h"
+#include "Client/Public/Network/Client/AIDebugEvidenceDecoder.h"
 #include "Tools/AIResearch/Native/AiDecisionTraceCaptureWriter.h"
 #include "Shared/Schemas/Generated/cpp/Snapshot_generated.h"
 
@@ -140,8 +151,18 @@ namespace
     {
         bool_t bPointWalkable = true;
         bool_t bSegmentWalkable = true;
+        bool_t bClampMoveSegment = true;
+        bool_t bResolveMoveTarget = true;
+        bool_t bOverrideResolvedMoveTarget = false;
+        Vec3 overriddenResolvedMoveTarget{};
+        bool_t bOverridePathTarget = false;
+        Vec3 overriddenPathTarget{};
         mutable u32_t pointQueryCount = 0u;
         mutable u32_t segmentQueryCount = 0u;
+        mutable u32_t clampQueryCount = 0u;
+        mutable u32_t resolveQueryCount = 0u;
+        mutable Vec3 lastResolveFrom{};
+        mutable Vec3 lastResolveRawTarget{};
 
         bool_t IsWalkableXZ(const Vec3&) const override
         {
@@ -153,25 +174,47 @@ namespace
             ++segmentQueryCount;
             return bSegmentWalkable;
         }
-        bool_t TryClampMoveSegmentXZ(const Vec3&, const Vec3& vDesired, f32_t, Vec3& vOutPosition) const override
+        bool_t TryClampMoveSegmentXZ(
+            const Vec3& vFrom,
+            const Vec3& vDesired,
+            f32_t,
+            Vec3& vOutPosition) const override
         {
+            ++clampQueryCount;
+            if (!bClampMoveSegment)
+            {
+                vOutPosition = vFrom;
+                return false;
+            }
             vOutPosition = vDesired;
             return true;
         }
-        bool_t TryResolveMoveTarget(const Vec3&, const Vec3& rawTarget, Vec3& outTarget) const override
+        bool_t TryResolveMoveTarget(
+            const Vec3& from,
+            const Vec3& rawTarget,
+            Vec3& outTarget) const override
         {
-            outTarget = rawTarget;
+            ++resolveQueryCount;
+            lastResolveFrom = from;
+            lastResolveRawTarget = rawTarget;
+            if (!bResolveMoveTarget)
+                return false;
+            outTarget = bOverrideResolvedMoveTarget
+                ? overriddenResolvedMoveTarget
+                : rawTarget;
             return true;
         }
         bool_t TryBuildMovePath(const Vec3&, const Vec3& rawTarget,
             Vec3* pOutWaypoints, u16_t maxWaypoints, u16_t& outWaypointCount,
             Vec3& outTarget) const override
         {
-            outTarget = rawTarget;
+            outTarget = bOverridePathTarget
+                ? overriddenPathTarget
+                : rawTarget;
             outWaypointCount = 0;
             if (maxWaypoints >= 1 && pOutWaypoints)
             {
-                pOutWaypoints[0] = rawTarget;
+                pOutWaypoints[0] = outTarget;
                 outWaypointCount = 1;
             }
             return true;
@@ -186,6 +229,10 @@ namespace
         {
             pointQueryCount = 0u;
             segmentQueryCount = 0u;
+            clampQueryCount = 0u;
+            resolveQueryCount = 0u;
+            lastResolveFrom = {};
+            lastResolveRawTarget = {};
         }
     };
 
@@ -617,6 +664,8 @@ namespace
         MinionComponent minion{};
         minion.team = eTeam::Red;
         world.AddComponent<MinionComponent>(minionAttacker, minion);
+        const EntityID jungleAttacker = world.CreateEntity();
+        world.AddComponent<JungleComponent>(jungleAttacker, JungleComponent{});
 
         world.GetComponent<TransformComponent>(leeSin).SetPosition(Vec3{ 0.f, 0.f, 0.f });
         world.GetComponent<TransformComponent>(ally).SetPosition(Vec3{ 1.f, 0.f, 0.f });
@@ -805,6 +854,9 @@ namespace
             world.GetComponent<YasuoStateComponent>(yasuo);
         readyYasuoState.fPassiveFlow = readyYasuoState.fPassiveFlowMax;
 
+        const f32_t expectedYasuoShield =
+            YasuoGameSim::ResolvePassiveShieldAmount(
+                world.GetComponent<ChampionComponent>(yasuo).level);
         DamageRequest yasuoMinionHit{};
         yasuoMinionHit.source = minionAttacker;
         yasuoMinionHit.target = yasuo;
@@ -813,16 +865,34 @@ namespace
         yasuoMinionHit.flatAmount = 10.f;
         TickContext yasuoMinionTick = MakeProbeTickContext(
             298ull, rng, entityMap, walkable);
-        const DamageResult minionDamage = ApplyDamageRequest(
-            world, yasuoMinionTick, yasuoMinionHit);
-        if (minionDamage.bWasShielded ||
-            minionDamage.finalAmount != 10.f ||
-            world.HasComponent<ShieldComponent>(yasuo) ||
-            world.GetComponent<YasuoStateComponent>(yasuo).fPassiveFlow != 100.f)
+        EnqueueDamageRequest(world, yasuoMinionHit);
+        CDamageQueueSystem::Execute(world, yasuoMinionTick);
+        if (!world.HasComponent<ShieldComponent>(yasuo) ||
+            std::abs(world.GetComponent<ShieldComponent>(yasuo).fCurrent -
+                (expectedYasuoShield - 10.f)) > 0.001f ||
+            readyYasuoState.fPassiveFlow != 0.f)
         {
-            std::printf("[SimLab][Shield] FAIL: minion damage triggered Yasuo passive\n");
+            std::printf("[SimLab][Shield] FAIL: minion did not trigger Yasuo passive\n");
             return false;
         }
+        CShieldSystem::Clear(world, yasuo);
+        readyYasuoState.fPassiveFlow = readyYasuoState.fPassiveFlowMax;
+        DamageRequest yasuoJungleHit = yasuoMinionHit;
+        yasuoJungleHit.source = jungleAttacker;
+        EnqueueDamageRequest(world, yasuoJungleHit);
+        TickContext yasuoJungleTick = MakeProbeTickContext(
+            299ull, rng, entityMap, walkable);
+        CDamageQueueSystem::Execute(world, yasuoJungleTick);
+        if (!world.HasComponent<ShieldComponent>(yasuo) ||
+            std::abs(world.GetComponent<ShieldComponent>(yasuo).fCurrent -
+                (expectedYasuoShield - 10.f)) > 0.001f ||
+            readyYasuoState.fPassiveFlow != 0.f)
+        {
+            std::printf("[SimLab][Shield] FAIL: jungle did not trigger Yasuo passive\n");
+            return false;
+        }
+        CShieldSystem::Clear(world, yasuo);
+        readyYasuoState.fPassiveFlow = readyYasuoState.fPassiveFlowMax;
 
         DamageRequest yasuoHit{};
         yasuoHit.source = attacker;
@@ -848,9 +918,6 @@ namespace
         TickContext yasuoTick = MakeProbeTickContext(
             300ull, rng, entityMap, walkable);
         CDamageQueueSystem::Execute(world, yasuoTick);
-        const f32_t expectedYasuoShield =
-            YasuoGameSim::ResolvePassiveShieldAmount(
-                world.GetComponent<ChampionComponent>(yasuo).level);
         if (!world.HasComponent<ShieldComponent>(yasuo) ||
             std::abs(
                 world.GetComponent<ShieldComponent>(yasuo).fCurrent -
@@ -882,7 +949,7 @@ namespace
                     bPassiveDurationMatched = event.durationMs == 3000u;
                 }
             });
-        if (passiveEventCount != 1u || !bPassiveDurationMatched ||
+        if (passiveEventCount != 3u || !bPassiveDurationMatched ||
             std::abs(
                 world.GetComponent<ChampionComponent>(yasuo).shield -
                     (expectedYasuoShield - 40.f)) > 0.001f)
@@ -2389,9 +2456,184 @@ namespace
             return false;
         }
 
+        const EntityID inhibitor = SpawnStatusProbeTarget(
+            world,
+            GameplayStateQuery::eGameplayTargetKind::Structure,
+            eTeam::Red,
+            Vec3{ 2.f, 0.f, 0.f });
+        if (inhibitor == NULL_ENTITY)
+        {
+            std::printf(
+                "[SimLab][StructureRemnant] FAIL: inhibitor fixture spawn failed\n");
+            return false;
+        }
+
+        auto& inhibitorStructure = world.GetComponent<StructureComponent>(inhibitor);
+        inhibitorStructure.kind =
+            static_cast<u32_t>(Winters::Map::eObjectKind::Structure_Inhibitor);
+        inhibitorStructure.hp = 0.f;
+        inhibitorStructure.maxHp = 1000.f;
+        auto& inhibitorHealth = world.GetComponent<HealthComponent>(inhibitor);
+        inhibitorHealth.fCurrent = 0.f;
+        inhibitorHealth.fMaximum = 1000.f;
+        world.AddComponent<InhibitorTag>(inhibitor);
+        world.AddComponent<InhibitorRespawnComponent>(
+            inhibitor,
+            InhibitorRespawnComponent{});
+
+        TickContext inhibitorDeathTick =
+            MakeProbeTickContext(10ull, rng, entityMap, walkable);
+        CDeathSystem::Execute(world, inhibitorDeathTick);
+        auto& inhibitorRespawn =
+            world.GetComponent<InhibitorRespawnComponent>(inhibitor);
+        if (!inhibitorHealth.bIsDead ||
+            world.HasComponent<TargetableTag>(inhibitor) ||
+            !inhibitorRespawn.bRespawnPending ||
+            std::fabs(inhibitorRespawn.fRespawnDelaySec - 300.f) > 0.001f ||
+            std::fabs(inhibitorRespawn.fRespawnTimerSec - 300.f) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][StructureRemnant] FAIL: inhibitor did not start authoritative 300s respawn\n");
+            return false;
+        }
+
+        inhibitorRespawn.fRespawnTimerSec = inhibitorDeathTick.fDt * 1.5f;
+        const f32_t savedRemaining = inhibitorRespawn.fRespawnTimerSec;
+        std::vector<u8_t> checkpoint;
+        if (!SimCheckpoint::SaveWorldKeyframe(
+                world,
+                rng,
+                entityMap,
+                inhibitorDeathTick.tickIndex,
+                checkpoint))
+        {
+            std::printf(
+                "[SimLab][StructureRemnant] FAIL: inhibitor countdown keyframe save failed\n");
+            return false;
+        }
+
+        TickContext countdownTick =
+            MakeProbeTickContext(11ull, rng, entityMap, walkable);
+        CDeathSystem::Execute(world, countdownTick);
+        if (!world.GetComponent<HealthComponent>(inhibitor).bIsDead ||
+            !world.GetComponent<InhibitorRespawnComponent>(inhibitor).bRespawnPending)
+        {
+            std::printf(
+                "[SimLab][StructureRemnant] FAIL: inhibitor respawned before countdown expiry\n");
+            return false;
+        }
+
+        TickContext respawnTick =
+            MakeProbeTickContext(12ull, rng, entityMap, walkable);
+        CDeathSystem::Execute(world, respawnTick);
+        const auto assertRespawned = [&world, inhibitor]()
+        {
+            const auto& health = world.GetComponent<HealthComponent>(inhibitor);
+            const auto& structure = world.GetComponent<StructureComponent>(inhibitor);
+            const auto& respawn =
+                world.GetComponent<InhibitorRespawnComponent>(inhibitor);
+            return !health.bIsDead &&
+                std::fabs(health.fCurrent - health.fMaximum) <= 0.001f &&
+                std::fabs(structure.hp - health.fCurrent) <= 0.001f &&
+                !respawn.bRespawnPending &&
+                world.HasComponent<TargetableTag>(inhibitor);
+        };
+        if (!assertRespawned())
+        {
+            std::printf(
+                "[SimLab][StructureRemnant] FAIL: inhibitor did not restore HP and targetability on expiry\n");
+            return false;
+        }
+
+        u64_t restoredTick = 0ull;
+        if (!SimCheckpoint::RestoreWorldKeyframe(
+                world,
+                rng,
+                entityMap,
+                restoredTick,
+                checkpoint) ||
+            restoredTick != inhibitorDeathTick.tickIndex ||
+            std::fabs(
+                world.GetComponent<InhibitorRespawnComponent>(inhibitor)
+                    .fRespawnTimerSec - savedRemaining) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][StructureRemnant] FAIL: inhibitor countdown keyframe restore diverged\n");
+            return false;
+        }
+
+        countdownTick = MakeProbeTickContext(11ull, rng, entityMap, walkable);
+        CDeathSystem::Execute(world, countdownTick);
+        respawnTick = MakeProbeTickContext(12ull, rng, entityMap, walkable);
+        CDeathSystem::Execute(world, respawnTick);
+        if (!assertRespawned())
+        {
+            std::printf(
+                "[SimLab][StructureRemnant] FAIL: restored countdown changed respawn tick\n");
+            return false;
+        }
+
         std::printf(
-            "[SimLab][StructureRemnant] PASS: destroyed structure persists, untargetable, BA rejected, revive restores tag\n");
+            "[SimLab][StructureRemnant] PASS: remnant contract and deterministic 300s inhibitor respawn\n");
         return true;
+    }
+
+    bool_t RunJungleRespawnLifecycleProbe()
+    {
+        const SpawnObjectDefinitionPack& pack =
+            ServerData::GetLoLSpawnObjectDefinitionPack();
+        if (std::abs(pack.defaultJungleCamp.respawnDelaySec - 30.f) > 0.001f)
+            return false;
+        for (u8_t subKind = 0u; subKind <= 10u; ++subKind)
+            if (std::abs(pack.ResolveJungleCamp(subKind).respawnDelaySec - 30.f) > 0.001f)
+                return false;
+        CWorld world;
+        DeterministicRng rng(20260719ull);
+        EntityIdMap entityMap;
+        FlatWalkable walkable;
+        const EntityID entity = world.CreateEntity();
+        JungleComponent jungle{};
+        jungle.subKind = 10u;
+        jungle.maxHp = 450.f;
+        jungle.vSpawnPosition = Vec3{ 4.f, 0.f, 6.f };
+        jungle.fRespawnDelaySec = 30.f;
+        world.AddComponent<JungleComponent>(entity, jungle);
+        HealthComponent health{};
+        health.fMaximum = 450.f;
+        health.bIsDead = true;
+        world.AddComponent<HealthComponent>(entity, health);
+        TransformComponent transform{};
+        transform.SetPosition(Vec3{ 20.f, 0.f, -5.f });
+        world.AddComponent<TransformComponent>(entity, transform);
+        world.AddComponent<SkillStateComponent>(entity, SkillStateComponent{});
+        world.AddComponent<TargetableTag>(entity, TargetableTag{});
+        JungleAIComponent ai{};
+        ai.anchorX = 4.f;
+        ai.anchorZ = 6.f;
+        ai.bHasAnchor = true;
+        world.AddComponent<JungleAIComponent>(entity, ai);
+        std::vector<GameCommand> commands;
+        for (u64_t tick = 1ull; tick <= 29ull; ++tick)
+        {
+            TickContext tc = MakeProbeTickContext(tick, rng, entityMap, walkable);
+            tc.fDt = 1.f;
+            CJungleAISystem::Execute(world, tc, commands);
+        }
+        if (!world.GetComponent<JungleComponent>(entity).bRespawnPending ||
+            world.HasComponent<TargetableTag>(entity))
+            return false;
+        TickContext tc = MakeProbeTickContext(30ull, rng, entityMap, walkable);
+        tc.fDt = 1.f;
+        CJungleAISystem::Execute(world, tc, commands);
+        const HealthComponent& revived = world.GetComponent<HealthComponent>(entity);
+        const Vec3 position = world.GetComponent<TransformComponent>(entity).GetPosition();
+        const bool_t bPass = !revived.bIsDead &&
+            std::abs(revived.fCurrent - 450.f) <= 0.001f &&
+            std::abs(position.x - 4.f) <= 0.001f &&
+            std::abs(position.z - 6.f) <= 0.001f &&
+            world.HasComponent<TargetableTag>(entity);
+        std::printf("[SimLab][JungleRespawn] %s\n", bPass ? "PASS" : "FAIL");
+        return bPass;
     }
 
     bool_t RunCombatActionGenerationProbe()
@@ -4497,7 +4739,7 @@ namespace
             commitmentWorld.GetComponent<ChampionAIComponent>(ashe);
         commitmentAI.diveTarget = NULL_ENTITY;
         commitmentAI.divePhase = eChampionAIDivePhase::None;
-        commitmentAI.comboStep = 2u;
+        commitmentAI.comboStep = 3u;
         commitmentAI.fSkillCastCooldownTimer = 5.f;
 
         TickContext commitmentTick = MakeProbeTickContext(
@@ -4510,7 +4752,7 @@ namespace
                 commitmentAI.fChampionDecisionScore ||
             commitmentAI.intent != eChampionAIIntent::AttackChampion ||
             commitmentAI.comboTarget != commitmentEnemy ||
-            commitmentAI.comboStep != 3u ||
+            commitmentAI.comboStep != 4u ||
             commitmentAI.fSkillCastCooldownTimer <= 0.f ||
             commitmentCommands.size() != 1u ||
             commitmentCommands[0].kind != eCommandKind::BasicAttack ||
@@ -4554,7 +4796,11 @@ namespace
         const auto& cadenceState =
             cadenceWorld.GetComponent<ChampionAIComponent>(cadenceKalista);
         const f32_t expectedHold = 1.f - cadenceTick.fDt;
-        if (!cadenceCommands.empty() ||
+        const bool_t bOnlyNonTacticalLevelCommand =
+            cadenceCommands.empty() ||
+            (cadenceCommands.size() == 1u &&
+                cadenceCommands[0].kind == eCommandKind::LevelSkill);
+        if (!bOnlyNonTacticalLevelCommand ||
             std::fabs(cadenceState.retreatHpRatio - 0.45f) > 0.0001f ||
             std::fabs(cadenceState.reengageHpRatio - 0.65f) > 0.0001f ||
             std::fabs(cadenceState.intentHoldTimer - expectedHold) > 0.0001f)
@@ -5642,14 +5888,2311 @@ namespace
             return false;
         }
 
+        const auto RunSideFarmWhileEnemyGroupsMidCase = [&](u64_t seed) -> u64_t
+        {
+            CWorld groupWorld;
+            DeterministicRng groupRng(seed);
+            EntityIdMap groupEntityMap;
+            FlatWalkable groupWalkable;
+
+            const EntityID sideBot = SpawnChampion(
+                groupWorld,
+                groupEntityMap,
+                eChampion::YONE,
+                static_cast<u8_t>(eTeam::Blue),
+                0u);
+            const EntityID midAlly = SpawnChampion(
+                groupWorld,
+                groupEntityMap,
+                eChampion::ASHE,
+                static_cast<u8_t>(eTeam::Blue),
+                1u);
+            const EntityID enemyA = SpawnChampion(
+                groupWorld,
+                groupEntityMap,
+                eChampion::ANNIE,
+                static_cast<u8_t>(eTeam::Red),
+                5u);
+            const EntityID enemyB = SpawnChampion(
+                groupWorld,
+                groupEntityMap,
+                eChampion::SYLAS,
+                static_cast<u8_t>(eTeam::Red),
+                6u);
+            const EntityID enemyC = SpawnChampion(
+                groupWorld,
+                groupEntityMap,
+                eChampion::FIORA,
+                static_cast<u8_t>(eTeam::Red),
+                7u);
+            if (sideBot == NULL_ENTITY || midAlly == NULL_ENTITY ||
+                enemyA == NULL_ENTITY || enemyB == NULL_ENTITY ||
+                enemyC == NULL_ENTITY)
+            {
+                return 0ull;
+            }
+
+            groupWorld.GetComponent<TransformComponent>(sideBot).SetPosition(
+                Vec3{ -20.f, 0.f, -20.f });
+            groupWorld.GetComponent<TransformComponent>(midAlly).SetPosition(
+                Vec3{ 20.f, 0.f, 10.f });
+            groupWorld.GetComponent<TransformComponent>(enemyA).SetPosition(
+                Vec3{ 21.f, 0.f, 10.f });
+            groupWorld.GetComponent<TransformComponent>(enemyB).SetPosition(
+                Vec3{ 20.f, 0.f, 11.f });
+            groupWorld.GetComponent<TransformComponent>(enemyC).SetPosition(
+                Vec3{ 19.f, 0.f, 10.f });
+
+            ChampionAIComponent groupAI{};
+            groupAI.champion = eChampion::YONE;
+            groupAI.team = eTeam::Blue;
+            groupAI.difficulty = 2u;
+            groupAI.brainType = eChampionAIBrainType::PlayerLike;
+            groupAI.lane = static_cast<u8_t>(Winters::Map::eLane::Bot);
+            groupAI.activeLane = groupAI.lane;
+            groupAI.state = eChampionAIState::LaneCombat;
+            groupAI.intent = eChampionAIIntent::FarmMinion;
+            groupAI.decisionTimer = 0.f;
+            groupAI.laneGoal = Vec3{ -15.f, 0.f, -15.f };
+            groupAI.safeAnchor = Vec3{ -25.f, 0.f, -25.f };
+            groupAI.retreatGoal = groupAI.safeAnchor;
+            groupWorld.AddComponent<ChampionAIComponent>(sideBot, groupAI);
+
+            const EntityID deadEnemyMidOuter = SpawnStructure(
+                groupWorld,
+                eTeam::Red,
+                Winters::Map::eObjectKind::Structure_Turret,
+                Winters::Map::eTurretTier::Outer,
+                Winters::Map::eLane::Mid,
+                Vec3{ 20.f, 0.f, 10.f },
+                true);
+            const EntityID alliedWave = SpawnStatusProbeTarget(
+                groupWorld,
+                GameplayStateQuery::eGameplayTargetKind::MinionOrSummon,
+                eTeam::Blue,
+                Vec3{ 18.f, 0.f, 10.f });
+            if (alliedWave != NULL_ENTITY)
+            {
+                groupWorld.GetComponent<MinionComponent>(alliedWave).laneType =
+                    static_cast<u8_t>(Winters::Map::eLane::Mid);
+                groupWorld.GetComponent<MinionStateComponent>(alliedWave).lane =
+                    static_cast<u8_t>(Winters::Map::eLane::Mid);
+            }
+            if (deadEnemyMidOuter == NULL_ENTITY || alliedWave == NULL_ENTITY)
+                return 0ull;
+
+            TickContext groupTick = MakeProbeTickContext(
+                1ull,
+                groupRng,
+                groupEntityMap,
+                groupWalkable);
+            std::vector<GameCommand> groupCommands;
+            CChampionAISystem::Execute(
+                groupWorld,
+                groupTick,
+                groupCommands);
+            const ChampionAIComponent& currentAI =
+                groupWorld.GetComponent<ChampionAIComponent>(sideBot);
+            const bool_t bMoveToMidWave =
+                groupCommands.size() == 1u &&
+                groupCommands[0].kind == eCommandKind::Move &&
+                WintersMath::DistanceSqXZ(
+                    groupCommands[0].groundPos,
+                    Vec3{ 18.f, 0.f, 10.f }) <= 0.0001f;
+            if (currentAI.bMidDefenseActive ||
+                currentAI.bMidTeamfightActive ||
+                currentAI.lane !=
+                    static_cast<u8_t>(Winters::Map::eLane::Bot) ||
+                currentAI.activeLane !=
+                    static_cast<u8_t>(Winters::Map::eLane::Bot) ||
+                currentAI.state == eChampionAIState::GroupMidDefense ||
+                bMoveToMidWave)
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][MidDefense] FAIL: side farm while enemy groups mid active=%u teamfight=%u home=%u activeLane=%u state=%u commands=%zu moveToMidWave=%u\n",
+                    currentAI.bMidDefenseActive ? 1u : 0u,
+                    currentAI.bMidTeamfightActive ? 1u : 0u,
+                    static_cast<unsigned>(currentAI.lane),
+                    static_cast<unsigned>(currentAI.activeLane),
+                    static_cast<unsigned>(currentAI.state),
+                    groupCommands.size(),
+                    bMoveToMidWave ? 1u : 0u);
+                return 0ull;
+            }
+
+            u64_t hash = 1469598103934665603ull;
+            HashU64(hash, static_cast<u64_t>(currentAI.state));
+            HashU64(hash, static_cast<u64_t>(currentAI.intent));
+            HashU64(hash, currentAI.bMidDefenseActive ? 1u : 0u);
+            HashU64(hash, currentAI.bMidTeamfightActive ? 1u : 0u);
+            HashU64(hash, currentAI.lane);
+            HashU64(hash, currentAI.activeLane);
+            HashU64(hash, static_cast<u64_t>(groupCommands.size()));
+            if (!groupCommands.empty())
+            {
+                HashF32(hash, groupCommands[0].groundPos.x);
+                HashF32(hash, groupCommands[0].groundPos.z);
+            }
+            return hash;
+        };
+
+        const u64_t sideFarmHashA =
+            RunSideFarmWhileEnemyGroupsMidCase(20260728ull);
+        const u64_t sideFarmHashB =
+            RunSideFarmWhileEnemyGroupsMidCase(20260728ull);
+        if (sideFarmHashA == 0ull || sideFarmHashA != sideFarmHashB)
+        {
+            std::printf(
+                "[SimLab][ChampionAI][MidDefense] FAIL: side farm determinism A=%016llX B=%016llX\n",
+                static_cast<unsigned long long>(sideFarmHashA),
+                static_cast<unsigned long long>(sideFarmHashB));
+            return false;
+        }
+
+        const auto RunLiveSafeAnchorCase = [&](Winters::Map::eLane lane,
+                                                bool_t bLowHp,
+                                                u64_t seed) -> bool_t
+        {
+            CWorld safeWorld;
+            DeterministicRng safeRng(seed);
+            EntityIdMap safeEntityMap;
+            FlatWalkable safeWalkable;
+
+            const EntityID bot = SpawnChampion(
+                safeWorld,
+                safeEntityMap,
+                eChampion::ANNIE,
+                static_cast<u8_t>(eTeam::Red),
+                5u);
+            if (bot == NULL_ENTITY)
+                return false;
+
+            safeWorld.GetComponent<TransformComponent>(bot).SetPosition(Vec3{});
+            safeWorld.GetComponent<GoldComponent>(bot).amount = 0u;
+
+            ChampionAIComponent safeAI{};
+            safeAI.champion = eChampion::ANNIE;
+            safeAI.team = eTeam::Red;
+            safeAI.difficulty = 2u;
+            safeAI.brainType = eChampionAIBrainType::PlayerLike;
+            safeAI.lane = static_cast<u8_t>(lane);
+            safeAI.activeLane = safeAI.lane;
+            safeAI.state = bLowHp
+                ? eChampionAIState::LaneCombat
+                : eChampionAIState::MoveToOuterTurret;
+            safeAI.intent = eChampionAIIntent::FarmMinion;
+            safeAI.decisionTimer = 0.f;
+            safeAI.laneGoal = Vec3{ -5.f, 1.f, 0.f };
+            safeAI.safeAnchor = Vec3{ -13.f, 1.f, 0.f };
+            safeAI.retreatGoal = safeAI.safeAnchor;
+            safeWorld.AddComponent<ChampionAIComponent>(bot, safeAI);
+
+            const EntityID deadOuter = SpawnStructure(
+                safeWorld,
+                eTeam::Red,
+                Winters::Map::eObjectKind::Structure_Turret,
+                Winters::Map::eTurretTier::Outer,
+                lane,
+                Vec3{ -10.f, 0.f, 0.f },
+                true);
+            const EntityID liveInner = SpawnStructure(
+                safeWorld,
+                eTeam::Red,
+                Winters::Map::eObjectKind::Structure_Turret,
+                Winters::Map::eTurretTier::Inner,
+                lane,
+                Vec3{ -20.f, 0.f, 0.f },
+                false);
+            const EntityID liveBaseTurret = SpawnStructure(
+                safeWorld,
+                eTeam::Red,
+                Winters::Map::eObjectKind::Structure_Turret,
+                Winters::Map::eTurretTier::Nexus,
+                Winters::Map::eLane::Base,
+                Vec3{ -32.f, 0.f, 0.f },
+                false);
+            const EntityID liveNexus = SpawnStructure(
+                safeWorld,
+                eTeam::Red,
+                Winters::Map::eObjectKind::Structure_Nexus,
+                Winters::Map::eTurretTier::Nexus,
+                Winters::Map::eLane::Base,
+                Vec3{ -40.f, 0.f, 0.f },
+                false);
+            if (deadOuter == NULL_ENTITY ||
+                liveInner == NULL_ENTITY ||
+                liveBaseTurret == NULL_ENTITY ||
+                liveNexus == NULL_ENTITY)
+            {
+                return false;
+            }
+
+            if (bLowHp)
+            {
+                auto& health = safeWorld.GetComponent<HealthComponent>(bot);
+                health.fCurrent = health.fMaximum * 0.05f;
+            }
+
+            const auto IsExpectedMove = [&](const std::vector<GameCommand>& commands,
+                                             const Vec3& expected,
+                                             eChampionAIState expectedState,
+                                             const char* stage) -> bool_t
+            {
+                const auto& currentAI =
+                    safeWorld.GetComponent<ChampionAIComponent>(bot);
+                const bool_t bMatched =
+                    commands.size() == 1u &&
+                    commands[0].kind == eCommandKind::Move &&
+                    WintersMath::DistanceSqXZ(commands[0].groundPos, expected) <= 0.0001f &&
+                    WintersMath::DistanceSqXZ(currentAI.safeAnchor, expected) <= 0.0001f &&
+                    WintersMath::DistanceSqXZ(currentAI.retreatGoal, expected) <= 0.0001f &&
+                    currentAI.state == expectedState;
+                if (!bMatched)
+                {
+                    std::printf(
+                        "[SimLab][ChampionAI][SafeAnchor] FAIL: lane=%u stage=%s commands=%zu state=%u safe=(%.2f,%.2f,%.2f)\n",
+                        static_cast<unsigned>(lane),
+                        stage,
+                        commands.size(),
+                        static_cast<unsigned>(currentAI.state),
+                        currentAI.safeAnchor.x,
+                        currentAI.safeAnchor.y,
+                        currentAI.safeAnchor.z);
+                }
+                return bMatched;
+            };
+
+            TickContext safeTick = MakeProbeTickContext(
+                1ull, safeRng, safeEntityMap, safeWalkable);
+            std::vector<GameCommand> safeCommands;
+            CChampionAISystem::Execute(safeWorld, safeTick, safeCommands);
+            const eChampionAIState expectedInitialState = bLowHp
+                ? eChampionAIState::Retreat
+                : eChampionAIState::MoveToOuterTurret;
+            if (!IsExpectedMove(
+                    safeCommands,
+                    Vec3{ -23.f, 1.f, 0.f },
+                    expectedInitialState,
+                    "inner"))
+            {
+                return false;
+            }
+
+            if (!bLowHp)
+                return true;
+
+            auto MarkDestroyed = [&](EntityID entity)
+            {
+                auto& structure =
+                    safeWorld.GetComponent<StructureComponent>(entity);
+                structure.hp = 0.f;
+                auto& health =
+                    safeWorld.GetComponent<HealthComponent>(entity);
+                health.fCurrent = 0.f;
+                health.bIsDead = true;
+            };
+
+            MarkDestroyed(liveInner);
+            safeTick = MakeProbeTickContext(
+                2ull, safeRng, safeEntityMap, safeWalkable);
+            safeCommands.clear();
+            CChampionAISystem::Execute(safeWorld, safeTick, safeCommands);
+            if (!IsExpectedMove(
+                    safeCommands,
+                    Vec3{ -35.f, 1.f, 0.f },
+                    eChampionAIState::Retreat,
+                    "base-turret"))
+            {
+                return false;
+            }
+
+            MarkDestroyed(liveBaseTurret);
+            safeTick = MakeProbeTickContext(
+                3ull, safeRng, safeEntityMap, safeWalkable);
+            safeCommands.clear();
+            CChampionAISystem::Execute(safeWorld, safeTick, safeCommands);
+            return IsExpectedMove(
+                safeCommands,
+                Vec3{ -40.f, 1.f, 0.f },
+                eChampionAIState::Retreat,
+                "nexus");
+        };
+
+        if (!RunLiveSafeAnchorCase(
+                Winters::Map::eLane::Top,
+                false,
+                20260725ull) ||
+            !RunLiveSafeAnchorCase(
+                Winters::Map::eLane::Mid,
+                true,
+                20260726ull))
+        {
+            return false;
+        }
+
         std::printf(
-            "[SimLab][ChampionAI][MidDefense] PASS: deterministic hash=%016llX home lane preserved, PlayerLike bot grouped mid after commitment gate\n",
+            "[SimLab][ChampionAI][MidDefense] PASS: deterministic hash=%016llX home lane preserved, live safe-anchor lifecycle covered\n",
             static_cast<unsigned long long>(runA.hash));
+        return true;
+    }
+
+    bool_t RunMinionSoftSeparationPolicyProbe()
+    {
+        const Vec3 forward{ 1.f, 0.f, 0.f };
+        const Vec3 backward{ -1.f, 0.f, 0.f };
+        const Vec3 even =
+            MinionSoftSeparationPolicy::ResolveForwardSafeDirection(
+                backward, forward, 2u);
+        const Vec3 evenRepeat =
+            MinionSoftSeparationPolicy::ResolveForwardSafeDirection(
+                backward, forward, 2u);
+        const Vec3 odd =
+            MinionSoftSeparationPolicy::ResolveForwardSafeDirection(
+                backward, forward, 3u);
+        const Vec3 forwardLateral =
+            MinionSoftSeparationPolicy::ResolveForwardSafeDirection(
+                Vec3{ 1.f, 0.f, 1.f }, forward, 2u);
+        const f32_t evenForwardDot = even.x;
+        const f32_t oddForwardDot = odd.x;
+        if (evenForwardDot <= 0.f ||
+            oddForwardDot <= 0.f ||
+            even.z * odd.z >= 0.f ||
+            std::memcmp(&even, &evenRepeat, sizeof(Vec3)) != 0 ||
+            forwardLateral.x <= 0.f ||
+            forwardLateral.z <= 0.f)
+        {
+            std::printf(
+                "[SimLab][MinionSoftSeparation] FAIL: even=(%.3f,%.3f) odd=(%.3f,%.3f) preserved=(%.3f,%.3f)\n",
+                even.x,
+                even.z,
+                odd.x,
+                odd.z,
+                forwardLateral.x,
+                forwardLateral.z);
+            return false;
+        }
+
+        const Vec3 preferredForward{ 1.f, 0.f, 0.f };
+        const Vec3 softPushA{ -0.8f, 0.f, 0.2f };
+        const Vec3 softPushB{ -0.8f, 0.f, -0.2f };
+        const Vec3 softPush{
+            softPushA.x + softPushB.x, 0.f,
+            softPushA.z + softPushB.z };
+        const Vec3 staticPush{ 0.f, 0.f, 1.f };
+        const Vec3 primary =
+            MinionSoftSeparationPolicy::ResolveCompositeDepenetrationDirection(
+                softPush, staticPush, preferredForward, 42u);
+        u32_t clampCallCount = 0u;
+        const auto SyntheticClamp = [&clampCallCount](
+            const Vec3& from, const Vec3& candidate, f32_t, Vec3& out)
+        {
+            ++clampCallCount;
+            if (clampCallCount == 1u)
+            {
+                out = from;
+                return false;
+            }
+            out = candidate;
+            return candidate.x > 0.f;
+        };
+
+        MinionSoftSeparationPolicy::DepenetrationCandidateSelection selection{};
+        const bool_t bMixedStaticTwoSoftRecovered =
+            MinionSoftSeparationPolicy::TrySelectDepenetrationCandidate(
+                Vec3{}, 0.5f, 0.35f, primary, staticPush,
+                preferredForward, 42u, true, SyntheticClamp, selection) &&
+            clampCallCount == 2u &&
+            selection.bUsedStaticTangent &&
+            selection.vPosition.x > 0.f &&
+            WintersMath::DistanceSqXZ(Vec3{}, selection.vPosition) > 0.0001f;
+
+        const Vec3 softOnlyA =
+            MinionSoftSeparationPolicy::ResolveCompositeDepenetrationDirection(
+                softPush, Vec3{}, preferredForward, 42u);
+        const Vec3 softOnlyB =
+            MinionSoftSeparationPolicy::ResolveCompositeDepenetrationDirection(
+                softPush, Vec3{}, preferredForward, 42u);
+        if (!bMixedStaticTwoSoftRecovered ||
+            softOnlyA.x < 0.f ||
+            std::memcmp(&softOnlyA, &softOnlyB, sizeof(Vec3)) != 0)
+        {
+            std::printf(
+                "[SimLab][MinionSoftSeparation] FAIL: mixed-static recovery or soft-only determinism\n");
+            return false;
+        }
+
+        std::printf(
+            "[SimLab][MinionSoftSeparation] PASS: deterministic lateral split and static-tangent recovery\n");
+        return true;
+    }
+
+    bool_t RunPracticeMinionAttackDamagePolicyProbe()
+    {
+        const auto NearlyEqual = [](f32_t lhs, f32_t rhs)
+        {
+            return std::fabs(lhs - rhs) <= 0.001f;
+        };
+
+        PracticeMinionAttackDamagePolicy policy{};
+        if (!NearlyEqual(policy.Resolve(1u, 60.f, 1.25f, true), 75.f) ||
+            policy.Apply(4u, 10.f) ||
+            policy.Apply(0u, -1.f) ||
+            policy.Apply(0u, std::numeric_limits<f32_t>::quiet_NaN()) ||
+            !policy.Apply(1u, 88.f) ||
+            !NearlyEqual(policy.Resolve(1u, 60.f, 1.25f, true), 88.f) ||
+            !NearlyEqual(policy.Resolve(1u, 60.f, 1.25f, false), 75.f))
+        {
+            std::printf("[SimLab][PracticeMinionAD] FAIL: validation or resolve\n");
+            return false;
+        }
+
+        const auto keyframeValues = policy.values;
+        policy.Clear();
+        if (!NearlyEqual(policy.Resolve(1u, 60.f, 1.25f, true), 75.f))
+        {
+            std::printf("[SimLab][PracticeMinionAD] FAIL: clear\n");
+            return false;
+        }
+
+        policy.values = keyframeValues;
+        if (!NearlyEqual(policy.Resolve(1u, 60.f, 1.25f, true), 88.f))
+        {
+            std::printf("[SimLab][PracticeMinionAD] FAIL: keyframe restore\n");
+            return false;
+        }
+
+        std::printf(
+            "[SimLab][PracticeMinionAD] PASS: validation, practice on/off, clear, keyframe restore\n");
+        return true;
+    }
+
+    bool_t RunVictoryEconomyAndPingProbe()
+    {
+        const auto NearlyEqual = [](f32_t lhs, f32_t rhs)
+        {
+            return std::fabs(lhs - rhs) <= 0.001f;
+        };
+
+        constexpr eMinionRewardKind kRewardKinds[] = {
+            eMinionRewardKind::Melee,
+            eMinionRewardKind::Ranged,
+            eMinionRewardKind::Siege,
+            eMinionRewardKind::Super,
+        };
+        for (u8_t roleType = 0u; roleType < 4u; ++roleType)
+        {
+            for (u8_t recipientCount : { 1u, 2u, 5u })
+            {
+                CWorld world;
+                DeterministicRng rng(
+                    2026071900ull + roleType * 10ull + recipientCount);
+                EntityIdMap entityMap;
+                FlatWalkable walkable;
+                std::vector<EntityID> recipients;
+                std::vector<u32_t> goldBefore;
+                for (u8_t slot = 0u; slot < recipientCount; ++slot)
+                {
+                    const EntityID recipient = SpawnChampion(
+                        world,
+                        entityMap,
+                        eChampion::GAREN,
+                        static_cast<u8_t>(eTeam::Blue),
+                        slot);
+                    world.GetComponent<TransformComponent>(recipient).SetPosition(
+                        Vec3{ static_cast<f32_t>(slot), 0.f, 0.f });
+                    recipients.push_back(recipient);
+                    goldBefore.push_back(
+                        world.GetComponent<GoldComponent>(recipient).amount);
+                }
+
+                const EntityID farAlly = SpawnChampion(
+                    world, entityMap, eChampion::JAX,
+                    static_cast<u8_t>(eTeam::Blue), 6u);
+                world.GetComponent<TransformComponent>(farAlly).SetPosition(
+                    Vec3{ 100.f, 0.f, 0.f });
+                const EntityID deadAlly = SpawnChampion(
+                    world, entityMap, eChampion::YASUO,
+                    static_cast<u8_t>(eTeam::Blue), 7u);
+                world.GetComponent<TransformComponent>(deadAlly).SetPosition(
+                    Vec3{});
+                HealthComponent& deadHealth =
+                    world.GetComponent<HealthComponent>(deadAlly);
+                deadHealth.fCurrent = 0.f;
+                deadHealth.bIsDead = true;
+                const EntityID nearEnemy = SpawnChampion(
+                    world, entityMap, eChampion::RIVEN,
+                    static_cast<u8_t>(eTeam::Red), 8u);
+                world.GetComponent<TransformComponent>(nearEnemy).SetPosition(
+                    Vec3{});
+
+                const EntityID victim = world.CreateEntity();
+                TransformComponent victimTransform{};
+                victimTransform.SetPosition(Vec3{});
+                world.AddComponent<TransformComponent>(victim, victimTransform);
+                MinionComponent minion{};
+                minion.team = eTeam::Red;
+                minion.roleType = roleType;
+                world.AddComponent<MinionComponent>(victim, minion);
+
+                TickContext tc = MakeProbeTickContext(
+                    1ull, rng, entityMap, walkable);
+                CExperienceSystem::GrantKillRewards(
+                    world, tc, recipients.front(), victim);
+                const RewardDef* reward = CRewardRegistry::Instance().FindReward(
+                    eRewardSourceKind::Minion,
+                    static_cast<u8_t>(kRewardKinds[roleType]));
+                if (!reward)
+                    return false;
+                const f32_t expectedPool = recipientCount == 1u
+                    ? reward->experience.nearbyXP
+                    : reward->experience.teamXP;
+                const f32_t expectedPerRecipient =
+                    expectedPool / static_cast<f32_t>(recipientCount);
+                for (u32_t i = 0u; i < recipients.size(); ++i)
+                {
+                    const EntityID recipient = recipients[i];
+                    if (!NearlyEqual(
+                            world.GetComponent<ExperienceComponent>(recipient).total,
+                            expectedPerRecipient) ||
+                        (i == 0u &&
+                            world.GetComponent<GoldComponent>(recipient).amount <=
+                                goldBefore[i]) ||
+                        (i != 0u &&
+                            world.GetComponent<GoldComponent>(recipient).amount !=
+                                goldBefore[i]))
+                    {
+                        return false;
+                    }
+                }
+                if (!NearlyEqual(
+                        world.GetComponent<ExperienceComponent>(farAlly).total,
+                        0.f) ||
+                    !NearlyEqual(
+                        world.GetComponent<ExperienceComponent>(deadAlly).total,
+                        0.f) ||
+                    !NearlyEqual(
+                        world.GetComponent<ExperienceComponent>(nearEnemy).total,
+                        0.f))
+                {
+                    return false;
+                }
+            }
+        }
+
+        {
+            CWorld world;
+            DeterministicRng rng(2026071955ull);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            std::vector<EntityID> blue;
+            std::vector<u32_t> blueGoldBefore;
+            for (u8_t slot = 0u; slot < 5u; ++slot)
+            {
+                const EntityID champion = SpawnChampion(
+                    world,
+                    entityMap,
+                    eChampion::GAREN,
+                    static_cast<u8_t>(eTeam::Blue),
+                    slot);
+                blue.push_back(champion);
+                blueGoldBefore.push_back(
+                    world.GetComponent<GoldComponent>(champion).amount);
+            }
+            const EntityID red = SpawnChampion(
+                world,
+                entityMap,
+                eChampion::JAX,
+                static_cast<u8_t>(eTeam::Red),
+                5u);
+            const u32_t redGoldBefore =
+                world.GetComponent<GoldComponent>(red).amount;
+            const EntityID turret = world.CreateEntity();
+            world.AddComponent<TurretAIComponent>(turret, TurretAIComponent{});
+            TickContext tc = MakeProbeTickContext(
+                1ull, rng, entityMap, walkable);
+            CExperienceSystem::GrantKillRewards(
+                world, tc, blue.front(), turret);
+            for (u32_t i = 0u; i < blue.size(); ++i)
+            {
+                const u32_t expected = blueGoldBefore[i] +
+                    (i == 0u ? 1500u : 1000u);
+                if (world.GetComponent<GoldComponent>(blue[i]).amount != expected)
+                    return false;
+            }
+            if (world.GetComponent<GoldComponent>(red).amount != redGoldBefore)
+                return false;
+        }
+
+        {
+            CWorld world;
+            DeterministicRng rng(2026071966ull);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            const EntityID bot = SpawnChampion(
+                world,
+                entityMap,
+                eChampion::GAREN,
+                static_cast<u8_t>(eTeam::Blue),
+                0u);
+            world.GetComponent<GoldComponent>(bot).amount = 0u;
+            world.GetComponent<SkillRankComponent>(bot).pointsAvailable = 0u;
+            world.GetComponent<TransformComponent>(bot).SetPosition(Vec3{});
+            ChampionAIComponent ai{};
+            ai.champion = eChampion::GAREN;
+            ai.team = eTeam::Blue;
+            ai.lane = static_cast<u8_t>(Winters::Map::eLane::Bot);
+            ai.activeLane = ai.lane;
+            ai.laneGoal = Vec3{ 0.f, 0.f, 20.f };
+            ai.safeAnchor = Vec3{ -10.f, 0.f, 0.f };
+            ai.teamPingExpireTick = 180u;
+            ai.teamPingAnchor = Vec3{ 20.f, 0.f, 0.f };
+            ai.teamPingKind = eTeamPingKind::Assist;
+            ai.bTeamPingObjectiveActive = true;
+            world.AddComponent<ChampionAIComponent>(bot, ai);
+            TickContext tc = MakeProbeTickContext(
+                1ull, rng, entityMap, walkable);
+            std::vector<GameCommand> commands;
+            CChampionAISystem::Execute(world, tc, commands);
+            if (commands.empty() ||
+                commands.front().kind != eCommandKind::Move ||
+                WintersMath::DistanceSqXZ(
+                    commands.front().groundPos,
+                    Vec3{ 20.f, 0.f, 0.f }) > 0.001f)
+            {
+                return false;
+            }
+        }
+
+        std::printf(
+            "[SimLab][VictoryEconomyPing] PASS: minion pool 1/2/5 x4, turret 1500+4x1000, assist command\n");
+        return true;
+    }
+
+    bool_t RunMeleeBasicAttackRangeContractProbe()
+    {
+        static constexpr eChampion kMeleeChampions[] =
+        {
+            eChampion::FIORA,
+            eChampion::SYLAS,
+            eChampion::YONE,
+        };
+        constexpr f32_t kStableMeleeCenterDistance = 2.50f;
+
+        for (u32_t championIndex = 0u;
+            championIndex < static_cast<u32_t>(
+                sizeof(kMeleeChampions) / sizeof(kMeleeChampions[0]));
+            ++championIndex)
+        {
+            const eChampion meleeChampion = kMeleeChampions[championIndex];
+            const ChampionAIComboPlan& combo =
+                GetChampionAIComboPlan(meleeChampion);
+            if (combo.stepCount <= 3u ||
+                combo.steps[3].slot !=
+                    static_cast<u8_t>(eSkillSlot::BasicAttack))
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][MeleeRange] FAIL: champion=%u combo step 3 is not BA\n",
+                    static_cast<u32_t>(meleeChampion));
+                return false;
+            }
+
+            CWorld world;
+            DeterministicRng rng(2026072401ull + championIndex);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            auto executor = CDefaultCommandExecutor::Create();
+            const EntityID bot = SpawnChampion(
+                world,
+                entityMap,
+                meleeChampion,
+                static_cast<u8_t>(eTeam::Blue),
+                0u);
+            const EntityID enemy = SpawnChampion(
+                world,
+                entityMap,
+                eChampion::ASHE,
+                static_cast<u8_t>(eTeam::Red),
+                5u);
+            world.GetComponent<TransformComponent>(bot).SetPosition(Vec3{});
+            world.GetComponent<TransformComponent>(enemy).SetPosition(
+                Vec3{ kStableMeleeCenterDistance, 0.f, 0.f });
+            world.GetComponent<GoldComponent>(bot).amount = 0u;
+
+            ChampionAIComponent meleeAI{};
+            meleeAI.champion = meleeChampion;
+            meleeAI.team = eTeam::Blue;
+            meleeAI.difficulty = 2u;
+            meleeAI.brainType = eChampionAIBrainType::PlayerLike;
+            meleeAI.lane = static_cast<u8_t>(Winters::Map::eLane::Mid);
+            meleeAI.activeLane = meleeAI.lane;
+            meleeAI.state = eChampionAIState::LaneCombat;
+            meleeAI.intent = eChampionAIIntent::AttackChampion;
+            meleeAI.lockedChampion = enemy;
+            meleeAI.comboTarget = enemy;
+            meleeAI.comboStep = 3u;
+            meleeAI.decisionTimer = 0.f;
+            world.AddComponent<ChampionAIComponent>(bot, meleeAI);
+
+            const StatComponent& stat =
+                world.GetComponent<StatComponent>(bot);
+            const f32_t effectiveRange =
+                GameplayStateQuery::ResolveEffectiveBasicAttackRange(
+                    world,
+                    bot,
+                    enemy,
+                    stat.attackRange);
+            if (!(stat.attackRange < kStableMeleeCenterDistance) ||
+                effectiveRange < kStableMeleeCenterDistance)
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][MeleeRange] FAIL: invalid boundary champion=%u raw=%.3f effective=%.3f\n",
+                    static_cast<u32_t>(meleeChampion),
+                    stat.attackRange,
+                    effectiveRange);
+                return false;
+            }
+
+            TickContext tc = MakeProbeTickContext(
+                championIndex + 1u,
+                rng,
+                entityMap,
+                walkable);
+            std::vector<GameCommand> commands;
+            CChampionAISystem::Execute(world, tc, commands);
+            const ChampionAIComponent& submittedAI =
+                world.GetComponent<ChampionAIComponent>(bot);
+            if (commands.size() != 1u ||
+                commands[0].issuerEntity != bot ||
+                commands[0].targetEntity != enemy ||
+                commands[0].kind != eCommandKind::BasicAttack ||
+                submittedAI.comboStep != 3u ||
+                submittedAI.pendingBasicAttackTarget != enemy ||
+                submittedAI.pendingBasicAttackSequence != commands[0].sequenceNum ||
+                !submittedAI.bPendingBasicAttackAdvancesCombo)
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][MeleeRange] FAIL: submit champion=%u commands=%zu step=%u pending=%u\n",
+                    static_cast<u32_t>(meleeChampion),
+                    commands.size(),
+                    static_cast<u32_t>(submittedAI.comboStep),
+                    submittedAI.pendingBasicAttackSequence);
+                return false;
+            }
+
+            const CommandExecutionResult result =
+                executor->ExecuteCommand(world, tc, commands[0]);
+            if (result.state != eCommandExecutionState::Accepted ||
+                !world.HasComponent<ActionStateComponent>(bot) ||
+                !world.HasComponent<CombatActionComponent>(bot) ||
+                world.GetComponent<ActionStateComponent>(bot).actionId !=
+                    static_cast<u16_t>(eActionStateId::BasicAttack) ||
+                world.GetComponent<ActionStateComponent>(bot).commandSequence !=
+                    commands[0].sequenceNum)
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][MeleeRange] FAIL: execute champion=%u state=%u reason=%u\n",
+                    static_cast<u32_t>(meleeChampion),
+                    static_cast<u32_t>(result.state),
+                    static_cast<u32_t>(result.reason));
+                return false;
+            }
+
+            auto& pendingAI = world.GetComponent<ChampionAIComponent>(bot);
+            pendingAI.decisionTimer = 0.f;
+            const ActionStateComponent& attackAction =
+                world.GetComponent<ActionStateComponent>(bot);
+            const CombatActionComponent& combatAction =
+                world.GetComponent<CombatActionComponent>(bot);
+            const u64_t completionTickIndex = std::max(
+                attackAction.lockEndTick,
+                combatAction.uEndTick);
+            if (completionTickIndex <= tc.tickIndex + 1ull)
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][MeleeRange] FAIL: invalid action window champion=%u\n",
+                    static_cast<u32_t>(meleeChampion));
+                return false;
+            }
+
+            TickContext midActionTick = MakeProbeTickContext(
+                completionTickIndex - 1ull,
+                rng,
+                entityMap,
+                walkable);
+            std::vector<GameCommand> midActionCommands;
+            CChampionAISystem::Execute(
+                world,
+                midActionTick,
+                midActionCommands);
+            const ChampionAIComponent& midActionAI =
+                world.GetComponent<ChampionAIComponent>(bot);
+            if (!midActionCommands.empty() ||
+                midActionAI.comboStep != 3u ||
+                midActionAI.pendingBasicAttackSequence != commands[0].sequenceNum)
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][MeleeRange] FAIL: mid-action commit champion=%u step=%u\n",
+                    static_cast<u32_t>(meleeChampion),
+                    static_cast<u32_t>(midActionAI.comboStep));
+                return false;
+            }
+
+            world.GetComponent<ChampionAIComponent>(bot).decisionTimer = 0.f;
+            const u64_t commitTickIndex = completionTickIndex + 1ull;
+            TickContext commitTick = MakeProbeTickContext(
+                commitTickIndex,
+                rng,
+                entityMap,
+                walkable);
+            std::vector<GameCommand> commitCommands;
+            CChampionAISystem::Execute(world, commitTick, commitCommands);
+            const ChampionAIComponent& committedAI =
+                world.GetComponent<ChampionAIComponent>(bot);
+            if (!commitCommands.empty() ||
+                committedAI.comboStep != 4u ||
+                committedAI.pendingBasicAttackTarget != NULL_ENTITY ||
+                committedAI.pendingBasicAttackSequence != 0u ||
+                committedAI.bPendingBasicAttackAdvancesCombo)
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][MeleeRange] FAIL: commit champion=%u commands=%zu step=%u pending=%u\n",
+                    static_cast<u32_t>(meleeChampion),
+                    commitCommands.size(),
+                    static_cast<u32_t>(committedAI.comboStep),
+                    committedAI.pendingBasicAttackSequence);
+                return false;
+            }
+        }
+
+        std::printf(
+            "[SimLab][ChampionAI][MeleeRange] PASS: Fiora/Sylas/Yone BA emit and executor share effective range\n");
+        return true;
+    }
+
+    bool_t RunChampionAIAggressionTraceProbe()
+    {
+        ChampionAIPerception perception{};
+        perception.factTick = 1ull;
+        perception.enemyChampion = 2u;
+        perception.enemyMinion = 3u;
+        perception.selfHpRatio = 0.80f;
+        perception.enemyHpRatio = 1.f;
+        perception.enemyDistance = 3.f;
+        perception.attackRange = 1.75f;
+        perception.engageRange = 4.f;
+        perception.observedEnemyComboDamageRatio = 0.20f;
+        perception.bEnemyChampionTargetable = true;
+        perception.bCanMove = true;
+        perception.bCanAttack = true;
+        perception.bCanCast = true;
+
+        ChampionAIComponent ai{};
+        ai.champion = eChampion::YONE;
+        ai.retreatHpRatio = 0.42f;
+        ai.reengageHpRatio = 0.60f;
+        ai.fChampionScoreMargin = 0.05f;
+        ai.bCanAttackChampion = true;
+        const ChampionAIProfile& profile =
+            GetChampionAIProfile(eChampion::YONE);
+
+        ChampionAIValuation::ValueInput input{};
+        input.selfHpRatio = perception.selfHpRatio;
+        input.enemyHpRatio = perception.enemyHpRatio;
+        input.enemyDistance = perception.enemyDistance;
+        input.attackRange = perception.attackRange;
+        input.engageRange = perception.engageRange;
+        input.incomingComboDamageRatio =
+            perception.observedEnemyComboDamageRatio;
+        input.retreatHpRatio = ai.retreatHpRatio;
+        input.reengageHpRatio = ai.reengageHpRatio;
+        input.fightUtilityWeight = profile.aggression;
+        input.farmUtilityWeight =
+            profile.minionPressureWeight * profile.lastHitWeight;
+        input.siegeUtilityWeight = profile.siegeWeight;
+        input.turretRiskWeight = profile.turretRiskWeight;
+        input.bEnemyChampionTargetable = true;
+        input.bEnemyMinionInRange = true;
+        const ChampionAIValuation::UtilityBreakdown breakdown =
+            ChampionAIValuation::BuildUtilityBreakdown(input);
+        if (breakdown.fight.score <
+            breakdown.farm.score + ai.fChampionScoreMargin)
+        {
+            std::printf(
+                "[SimLab][ChampionAI][AggressionTrace] FAIL: engage fight=%.3f farm=%.3f\n",
+                breakdown.fight.score,
+                breakdown.farm.score);
+            return false;
+        }
+
+        ChampionAIBrainInput brainInput{};
+        brainInput.bCanAttackChampion = true;
+        brainInput.fChampionScore = 1.f;
+        brainInput.fFarmScore = 0.2f;
+        ChampionAIComponent allowedAI = ai;
+        allowedAI.fDecisionSelfHpRatio = 0.80f;
+        allowedAI.fDecisionEnemyHpRatio = 1.f;
+        const eChampionAIIntent allowedIntent =
+            ResolveChampionAIBrain(eChampionAIBrainType::PlayerLike)
+                .DecideLaneCombatIntent(allowedAI, brainInput);
+        ChampionAIComponent blockedAI = ai;
+        blockedAI.fDecisionSelfHpRatio = 0.69f;
+        blockedAI.fDecisionEnemyHpRatio = 1.f;
+        const eChampionAIIntent blockedIntent =
+            ResolveChampionAIBrain(eChampionAIBrainType::PlayerLike)
+                .DecideLaneCombatIntent(blockedAI, brainInput);
+        ChampionAIComponent heldFarmAI = ai;
+        heldFarmAI.intent = eChampionAIIntent::FarmMinion;
+        heldFarmAI.intentHoldTimer = 1.f;
+        const eChampionAIIntent interruptedFarmIntent =
+            ResolveChampionAIBrain(eChampionAIBrainType::RuleBased)
+                .DecideLaneCombatIntent(heldFarmAI, brainInput);
+        if (allowedIntent != eChampionAIIntent::AttackChampion ||
+            blockedIntent == eChampionAIIntent::AttackChampion ||
+            interruptedFarmIntent != eChampionAIIntent::AttackChampion)
+        {
+            std::printf(
+                "[SimLab][ChampionAI][AggressionTrace] FAIL: allowed=%u blocked=%u farmInterrupt=%u\n",
+                static_cast<u32_t>(allowedIntent),
+                static_cast<u32_t>(blockedIntent),
+                static_cast<u32_t>(interruptedFarmIntent));
+            return false;
+        }
+
+        ai.fRetreatDecisionScore = breakdown.retreat.score;
+        ai.fChampionDecisionScore = breakdown.fight.score;
+        ai.fFarmDecisionScore = breakdown.farm.score;
+        ai.fStructureDecisionScore = breakdown.siege.score;
+        ai.debugAvailableActionMask =
+            kChampionAIActionBitMoveToSafeAnchor |
+            kChampionAIActionBitAttackChampion |
+            kChampionAIActionBitAttackUnit;
+        DeterministicRng rng(2026071811ull);
+        EntityIdMap entityMap;
+        entityMap.IssueNew(1u);
+        entityMap.IssueNew(2u);
+        entityMap.IssueNew(3u);
+        FlatWalkable walkable;
+        TickContext tick = MakeProbeTickContext(
+            1ull,
+            rng,
+            entityMap,
+            walkable);
+        const AiDecisionTraceV1 trace =
+            CChampionAISystem::BuildResearchDecisionTrace(
+                tick,
+                1u,
+                ai,
+                perception);
+        for (u8_t candidateIndex = 0u;
+            candidateIndex < trace.candidateCount;
+            ++candidateIndex)
+        {
+            const AiCandidateEvidenceV1& candidate =
+                trace.candidates[candidateIndex];
+            f32_t sum = 0.f;
+            for (u8_t contributionIndex = 0u;
+                contributionIndex < candidate.contributionCount;
+                ++contributionIndex)
+            {
+                sum += candidate.contributions[contributionIndex].contribution;
+            }
+            if (std::fabs(sum - candidate.score) > 0.001f)
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][AggressionTrace] FAIL: candidate=%u sum=%.4f score=%.4f\n",
+                    candidateIndex,
+                    sum,
+                    candidate.score);
+                return false;
+            }
+        }
+
+        std::printf(
+            "[SimLab][ChampionAI][AggressionTrace] PASS: legal engage, severe HP gate, farm interrupt, exact term sums\n");
+        return true;
+    }
+
+    EntityID SpawnChampionAITestMinion(
+        CWorld& world,
+        EntityIdMap& entityMap,
+        eTeam team,
+        u8_t lane,
+        const Vec3& position)
+    {
+        const EntityID entity = world.CreateEntity();
+        TransformComponent transform{};
+        transform.SetPosition(position);
+        world.AddComponent<TransformComponent>(entity, transform);
+
+        MinionComponent minion{};
+        minion.team = team;
+        minion.laneType = lane;
+        minion.hp = 100.f;
+        minion.maxHp = 100.f;
+        world.AddComponent<MinionComponent>(entity, minion);
+        HealthComponent health{};
+        health.fCurrent = minion.hp;
+        health.fMaximum = minion.maxHp;
+        world.AddComponent<HealthComponent>(entity, health);
+        world.AddComponent<TargetableTag>(entity);
+
+        NetEntityIdComponent net{};
+        net.netId = entityMap.IssueNew(entity);
+        world.AddComponent<NetEntityIdComponent>(entity, net);
+        return entity;
+    }
+
+    bool_t RunChampionAITargetArbitrationProbe()
+    {
+        const auto ConfigureLaneAI = [](
+            CWorld& world,
+            EntityID bot,
+            eChampion champion)
+        {
+            ChampionAIComponent ai{};
+            ai.champion = champion;
+            ai.team = eTeam::Blue;
+            ai.difficulty = 2u;
+            ai.brainType = eChampionAIBrainType::PlayerLike;
+            ai.lane = static_cast<u8_t>(Winters::Map::eLane::Mid);
+            ai.activeLane = ai.lane;
+            ai.state = eChampionAIState::LaneCombat;
+            ai.intent = eChampionAIIntent::FarmMinion;
+            ai.safeAnchor = Vec3{ -10.f, 0.f, 0.f };
+            ai.retreatGoal = ai.safeAnchor;
+            ai.laneGoal = Vec3{ 40.f, 0.f, 0.f };
+            ai.bWaveJoined = true;
+            ai.decisionTimer = 0.f;
+            world.AddComponent<ChampionAIComponent>(bot, ai);
+            world.GetComponent<GoldComponent>(bot).amount = 0u;
+        };
+        const auto PutCombatSkillsOnCooldown = [](
+            CWorld& world,
+            EntityID bot)
+        {
+            auto& ranks = world.GetComponent<SkillRankComponent>(bot);
+            auto& skills = world.GetComponent<SkillStateComponent>(bot);
+            for (u8_t slot = static_cast<u8_t>(eSkillSlot::Q);
+                slot <= static_cast<u8_t>(eSkillSlot::R);
+                ++slot)
+            {
+                ranks.ranks[slot] = 1u;
+                skills.slots[slot].cooldownRemaining = 3.f;
+                skills.slots[slot].cooldownDuration = 3.f;
+            }
+        };
+        const auto IsSingleBasicAttackTo = [](
+            const std::vector<GameCommand>& commands,
+            EntityID target)
+        {
+            return commands.size() == 1u &&
+                commands.front().kind == eCommandKind::BasicAttack &&
+                commands.front().targetEntity == target;
+        };
+
+        static constexpr eChampion kOverlapChampions[] =
+        {
+            eChampion::IRELIA,
+            eChampion::FIORA,
+            eChampion::YONE,
+            eChampion::SYLAS,
+        };
+        for (u32_t index = 0u;
+            index < static_cast<u32_t>(
+                sizeof(kOverlapChampions) /
+                sizeof(kOverlapChampions[0]));
+            ++index)
+        {
+            CWorld world;
+            DeterministicRng rng(2026072410ull + index);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            const eChampion champion = kOverlapChampions[index];
+            const EntityID bot = SpawnChampion(
+                world,
+                entityMap,
+                champion,
+                static_cast<u8_t>(eTeam::Blue),
+                0u);
+            const EntityID enemy = SpawnChampion(
+                world,
+                entityMap,
+                eChampion::ASHE,
+                static_cast<u8_t>(eTeam::Red),
+                5u);
+            const EntityID minion = SpawnChampionAITestMinion(
+                world,
+                entityMap,
+                eTeam::Red,
+                static_cast<u8_t>(Winters::Map::eLane::Mid),
+                Vec3{ 4.f, 0.f, 0.f });
+            world.GetComponent<TransformComponent>(bot).SetPosition(Vec3{});
+            world.GetComponent<TransformComponent>(enemy).SetPosition(
+                Vec3{ 4.f, 0.f, 0.f });
+            auto& enemyHealth =
+                world.GetComponent<HealthComponent>(enemy);
+            enemyHealth.fCurrent = enemyHealth.fMaximum * 0.05f;
+            ConfigureLaneAI(world, bot, champion);
+            PutCombatSkillsOnCooldown(world, bot);
+            auto& ai = world.GetComponent<ChampionAIComponent>(bot);
+            ai.intent = eChampionAIIntent::FarmMinion;
+            ai.intentHoldTimer = 1.f;
+
+            TickContext tc = MakeProbeTickContext(
+                1ull,
+                rng,
+                entityMap,
+                walkable);
+            std::vector<GameCommand> commands;
+            CChampionAISystem::Execute(world, tc, commands);
+            if (!IsSingleBasicAttackTo(commands, enemy) ||
+                commands.front().targetEntity == minion)
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][Arbitration] FAIL: unforced overlap champion=%u commands=%zu\n",
+                    static_cast<u32_t>(champion),
+                    commands.size());
+                return false;
+            }
+        }
+
+        {
+            CWorld world;
+            DeterministicRng rng(2026072402ull);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            auto executor = CDefaultCommandExecutor::Create();
+            const EntityID irelia = SpawnChampion(
+                world,
+                entityMap,
+                eChampion::IRELIA,
+                static_cast<u8_t>(eTeam::Blue),
+                0u);
+            const EntityID enemy = SpawnChampion(
+                world,
+                entityMap,
+                eChampion::SYLAS,
+                static_cast<u8_t>(eTeam::Red),
+                5u);
+            const EntityID minion = SpawnChampionAITestMinion(
+                world,
+                entityMap,
+                eTeam::Red,
+                static_cast<u8_t>(Winters::Map::eLane::Mid),
+                Vec3{ 4.f, 0.f, 0.f });
+            world.GetComponent<TransformComponent>(irelia).SetPosition(Vec3{});
+            world.GetComponent<TransformComponent>(enemy).SetPosition(
+                Vec3{ 4.f, 0.f, 0.f });
+            world.GetComponent<HealthComponent>(enemy).fCurrent = 25.f;
+            ConfigureLaneAI(world, irelia, eChampion::IRELIA);
+            PutCombatSkillsOnCooldown(world, irelia);
+            auto& ai = world.GetComponent<ChampionAIComponent>(irelia);
+            ai.intent = eChampionAIIntent::AttackChampion;
+            ai.intentHoldTimer = 1.f;
+            ai.lockedChampion = enemy;
+
+            const f32_t enemyHpBefore =
+                world.GetComponent<HealthComponent>(enemy).fCurrent;
+            TickContext tc = MakeProbeTickContext(
+                1ull,
+                rng,
+                entityMap,
+                walkable);
+            std::vector<GameCommand> commands;
+            CChampionAISystem::Execute(world, tc, commands);
+            if (!IsSingleBasicAttackTo(commands, enemy) ||
+                commands.front().targetEntity == minion ||
+                world.GetComponent<HealthComponent>(enemy).fCurrent !=
+                    enemyHpBefore ||
+                world.GetComponent<ChampionAIComponent>(irelia).comboTarget !=
+                    NULL_ENTITY)
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][Arbitration] FAIL: fresh overlap fallback\n");
+                return false;
+            }
+
+            const CommandExecutionResult result =
+                executor->ExecuteCommand(world, tc, commands.front());
+            if (result.state != eCommandExecutionState::Accepted ||
+                !world.HasComponent<AttackChaseComponent>(irelia) ||
+                world.GetComponent<AttackChaseComponent>(irelia).target != enemy)
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][Arbitration] FAIL: champion chase\n");
+                return false;
+            }
+        }
+
+        {
+            CWorld world;
+            DeterministicRng rng(2026072403ull);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            auto executor = CDefaultCommandExecutor::Create();
+            const EntityID irelia = SpawnChampion(
+                world,
+                entityMap,
+                eChampion::IRELIA,
+                static_cast<u8_t>(eTeam::Blue),
+                0u);
+            const EntityID enemy = SpawnChampion(
+                world,
+                entityMap,
+                eChampion::SYLAS,
+                static_cast<u8_t>(eTeam::Red),
+                5u);
+            world.GetComponent<TransformComponent>(irelia).SetPosition(Vec3{});
+            world.GetComponent<TransformComponent>(enemy).SetPosition(
+                Vec3{ 4.f, 0.f, 0.f });
+            ConfigureLaneAI(world, irelia, eChampion::IRELIA);
+            PutCombatSkillsOnCooldown(world, irelia);
+            auto& ai = world.GetComponent<ChampionAIComponent>(irelia);
+            ai.intent = eChampionAIIntent::AttackChampion;
+            ai.intentHoldTimer = 1.f;
+            ai.lockedChampion = enemy;
+            ai.comboTarget = enemy;
+            ai.comboStep = 0u;
+
+            TickContext tc = MakeProbeTickContext(
+                1ull,
+                rng,
+                entityMap,
+                walkable);
+            std::vector<GameCommand> commands;
+            CChampionAISystem::Execute(world, tc, commands);
+            if (!IsSingleBasicAttackTo(commands, enemy) ||
+                world.GetComponent<ChampionAIComponent>(irelia).comboStep != 1u)
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][Arbitration] FAIL: active combo cooldown skip\n");
+                return false;
+            }
+
+            if (executor->ExecuteCommand(
+                    world,
+                    tc,
+                    commands.front()).state !=
+                    eCommandExecutionState::Accepted ||
+                !world.HasComponent<AttackChaseComponent>(irelia))
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][Arbitration] FAIL: active chase create\n");
+                return false;
+            }
+            const AttackChaseComponent chaseBefore =
+                world.GetComponent<AttackChaseComponent>(irelia);
+            const MoveTargetComponent moveBefore =
+                world.GetComponent<MoveTargetComponent>(irelia);
+            world.GetComponent<ChampionAIComponent>(irelia).decisionTimer = 0.f;
+            TickContext nextTick = MakeProbeTickContext(
+                2ull,
+                rng,
+                entityMap,
+                walkable);
+            std::vector<GameCommand> nextCommands;
+            CChampionAISystem::Execute(world, nextTick, nextCommands);
+            const AttackChaseComponent& chaseAfter =
+                world.GetComponent<AttackChaseComponent>(irelia);
+            const MoveTargetComponent& moveAfter =
+                world.GetComponent<MoveTargetComponent>(irelia);
+            if (!nextCommands.empty() ||
+                world.GetComponent<ChampionAIComponent>(irelia).comboStep != 1u ||
+                chaseAfter.sequenceNum != chaseBefore.sequenceNum ||
+                chaseAfter.repathTimer != chaseBefore.repathTimer ||
+                moveAfter.pathIndex != moveBefore.pathIndex ||
+                moveAfter.pathCount != moveBefore.pathCount)
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][Arbitration] FAIL: pending chase overwritten\n");
+                return false;
+            }
+        }
+
+        {
+            CWorld world;
+            DeterministicRng rng(2026072404ull);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            auto executor = CDefaultCommandExecutor::Create();
+            const EntityID sylas = SpawnChampion(
+                world,
+                entityMap,
+                eChampion::SYLAS,
+                static_cast<u8_t>(eTeam::Blue),
+                0u);
+            const EntityID minion = SpawnChampionAITestMinion(
+                world,
+                entityMap,
+                eTeam::Red,
+                static_cast<u8_t>(Winters::Map::eLane::Mid),
+                Vec3{ 4.f, 0.f, 0.f });
+            world.GetComponent<TransformComponent>(sylas).SetPosition(Vec3{});
+            auto& minionState = world.GetComponent<MinionComponent>(minion);
+            minionState.hp = 1000.f;
+            minionState.maxHp = 1000.f;
+            auto& minionHealth = world.GetComponent<HealthComponent>(minion);
+            minionHealth.fCurrent = 1000.f;
+            minionHealth.fMaximum = 1000.f;
+            ConfigureLaneAI(world, sylas, eChampion::SYLAS);
+            auto& basicAttack =
+                world.GetComponent<SkillStateComponent>(sylas)
+                    .slots[static_cast<u8_t>(eSkillSlot::BasicAttack)];
+            basicAttack.cooldownRemaining = 3.f;
+            basicAttack.cooldownDuration = 3.f;
+
+            TickContext tc = MakeProbeTickContext(
+                1ull,
+                rng,
+                entityMap,
+                walkable);
+            std::vector<GameCommand> commands;
+            CChampionAISystem::Execute(world, tc, commands);
+            if (!IsSingleBasicAttackTo(commands, minion))
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][Arbitration] FAIL: farm order\n");
+                return false;
+            }
+
+            const CommandExecutionResult result =
+                executor->ExecuteCommand(world, tc, commands.front());
+            if (result.state != eCommandExecutionState::Rejected ||
+                result.reason != eCommandExecutionReason::Cooldown ||
+                !world.HasComponent<AttackChaseComponent>(sylas) ||
+                world.GetComponent<AttackChaseComponent>(sylas).target != minion ||
+                world.GetComponent<HealthComponent>(minion).fCurrent != 1000.f)
+            {
+                std::printf(
+                    "[SimLab][ChampionAI][Arbitration] FAIL: farm cooldown chase\n");
+                return false;
+            }
+        }
+
+        std::printf(
+            "[SimLab][ChampionAI][Arbitration] PASS: overlap champion, active cooldown skip, farm chase\n");
+        return true;
+    }
+
+    bool_t RunChampionAILiveTuningContractProbe()
+    {
+        ChampionAITuning resolverProbe{};
+        std::array<const ChampionAITuningParam*,
+            static_cast<u8_t>(eChampionAITuningId::Count)> resolved{};
+        for (u8_t id = 0u;
+            id < static_cast<u8_t>(eChampionAITuningId::Count);
+            ++id)
+        {
+            resolved[id] = ResolveChampionAITuningParam(
+                resolverProbe,
+                static_cast<eChampionAITuningId>(id));
+            if (!resolved[id])
+            {
+                std::printf(
+                    "[SimLab][AILiveTuning] FAIL: tuning id %u has no resolver\n",
+                    static_cast<u32_t>(id));
+                return false;
+            }
+            for (u8_t previous = 0u; previous < id; ++previous)
+            {
+                if (resolved[previous] == resolved[id])
+                {
+                    std::printf(
+                        "[SimLab][AILiveTuning] FAIL: tuning ids %u/%u alias\n",
+                        static_cast<u32_t>(previous),
+                        static_cast<u32_t>(id));
+                    return false;
+                }
+            }
+        }
+        if (ResolveChampionAITuningParam(
+                resolverProbe,
+                eChampionAITuningId::Count) != nullptr)
+        {
+            std::printf(
+                "[SimLab][AILiveTuning] FAIL: Count resolved as a parameter\n");
+            return false;
+        }
+
+#if defined(_DEBUG)
+        CWorld tuningWorld;
+        DeterministicRng tuningRng(2026071901ull);
+        EntityIdMap tuningEntityMap;
+        FlatWalkable tuningWalkable;
+        auto tuningExecutor = CDefaultCommandExecutor::Create();
+        const EntityID botA = SpawnChampion(
+            tuningWorld,
+            tuningEntityMap,
+            eChampion::LEESIN,
+            static_cast<u8_t>(eTeam::Blue),
+            0u);
+        const EntityID botB = SpawnChampion(
+            tuningWorld,
+            tuningEntityMap,
+            eChampion::LEESIN,
+            static_cast<u8_t>(eTeam::Blue),
+            1u);
+        tuningWorld.GetComponent<TransformComponent>(botA).SetPosition(
+            Vec3{ 0.f, 0.f, 0.f });
+        tuningWorld.GetComponent<TransformComponent>(botB).SetPosition(
+            Vec3{ 100.f, 0.f, 0.f });
+
+        const auto AddLeeSinAI = [&](EntityID bot, const Vec3& anchor)
+        {
+            ChampionAIComponent ai{};
+            ai.champion = eChampion::LEESIN;
+            ai.team = eTeam::Blue;
+            ai.lane = static_cast<u8_t>(Winters::Map::eLane::Mid);
+            ai.activeLane = ai.lane;
+            ai.safeAnchor = anchor;
+            ai.retreatGoal = anchor;
+            ai.laneGoal = Vec3{ anchor.x + 30.f, anchor.y, anchor.z };
+            ai.state = eChampionAIState::WaitForWave;
+            ai.decisionTimer = 0.f;
+            tuningWorld.AddComponent<ChampionAIComponent>(bot, ai);
+        };
+        AddLeeSinAI(botA, Vec3{ 0.f, 0.f, 0.f });
+        AddLeeSinAI(botB, Vec3{ 100.f, 0.f, 0.f });
+
+        TickContext tuningTick = MakeProbeTickContext(
+            1ull,
+            tuningRng,
+            tuningEntityMap,
+            tuningWalkable);
+        const auto Tune = [&](eChampionAITuningId id, f32_t value)
+        {
+            GameCommand command{};
+            command.kind = eCommandKind::AIDebugControl;
+            command.targetEntity = botA;
+            command.itemId = kChampionAIDebugTuneRuntimeItemId;
+            command.slot = static_cast<u8_t>(id);
+            command.groundPos.x = value;
+            tuningExecutor->ExecuteCommand(tuningWorld, tuningTick, command);
+        };
+        Tune(eChampionAITuningId::FollowWaveSearchRange, 24.f);
+        Tune(eChampionAITuningId::FarmPriority, 2.5f);
+        Tune(eChampionAITuningId::TurretDangerThreshold, 0.20f);
+
+        std::vector<GameCommand> tuningCommands;
+        CChampionAISystem::Execute(tuningWorld, tuningTick, tuningCommands);
+        const ChampionAIComponent& tunedA =
+            tuningWorld.GetComponent<ChampionAIComponent>(botA);
+        const ChampionAIComponent& untouchedB =
+            tuningWorld.GetComponent<ChampionAIComponent>(botB);
+        if (!tunedA.tuning.followWaveSearchRange.bOverride ||
+            !tunedA.tuning.farmPriority.bOverride ||
+            !tunedA.tuning.turretDangerThreshold.bOverride ||
+            std::fabs(tunedA.followWaveSearchRange - 24.f) > 0.001f ||
+            std::fabs(tunedA.fFarmPriority - 2.5f) > 0.001f ||
+            std::fabs(tunedA.fTurretDangerThreshold - 0.20f) > 0.001f ||
+            untouchedB.tuning.followWaveSearchRange.bOverride ||
+            untouchedB.tuning.farmPriority.bOverride ||
+            untouchedB.tuning.turretDangerThreshold.bOverride)
+        {
+            std::printf(
+                "[SimLab][AILiveTuning] FAIL: selected-bot override isolation\n");
+            return false;
+        }
+
+        std::vector<u8_t> keyframe;
+        if (!SimCheckpoint::SaveWorldKeyframe(
+                tuningWorld,
+                tuningRng,
+                tuningEntityMap,
+                tuningTick.tickIndex,
+                keyframe))
+        {
+            std::printf(
+                "[SimLab][AILiveTuning] FAIL: tuning keyframe save\n");
+            return false;
+        }
+        CWorld restoredWorld;
+        DeterministicRng restoredRng(1ull);
+        EntityIdMap restoredEntityMap;
+        u64_t restoredTick = 0u;
+        if (!SimCheckpoint::RestoreWorldKeyframe(
+                restoredWorld,
+                restoredRng,
+                restoredEntityMap,
+                restoredTick,
+                keyframe) ||
+            !restoredWorld.HasComponent<ChampionAIComponent>(botA) ||
+            !restoredWorld.GetComponent<ChampionAIComponent>(botA)
+                .tuning.farmPriority.bOverride ||
+            std::fabs(restoredWorld.GetComponent<ChampionAIComponent>(botA)
+                .tuning.farmPriority.fCurrent - 2.5f) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][AILiveTuning] FAIL: tuning keyframe restore\n");
+            return false;
+        }
+
+        TickContext restoredContext = MakeProbeTickContext(
+            restoredTick + 1u,
+            restoredRng,
+            restoredEntityMap,
+            tuningWalkable);
+        GameCommand reset{};
+        reset.kind = eCommandKind::AIDebugControl;
+        reset.targetEntity = botA;
+        reset.itemId = kChampionAIDebugResetTuningItemId;
+        tuningExecutor->ExecuteCommand(restoredWorld, restoredContext, reset);
+        std::vector<GameCommand> restoredCommands;
+        CChampionAISystem::Execute(
+            restoredWorld,
+            restoredContext,
+            restoredCommands);
+        const ChampionAIComponent& resetAI =
+            restoredWorld.GetComponent<ChampionAIComponent>(botA);
+        const ChampionAIProfile& leeProfile =
+            GetChampionAIProfile(eChampion::LEESIN);
+        if (resetAI.tuning.followWaveSearchRange.bOverride ||
+            resetAI.tuning.farmPriority.bOverride ||
+            resetAI.tuning.turretDangerThreshold.bOverride ||
+            std::fabs(resetAI.followWaveSearchRange - 80.f) > 0.001f ||
+            std::fabs(resetAI.fFarmPriority -
+                leeProfile.minionPressureWeight * leeProfile.lastHitWeight) > 0.001f ||
+            std::fabs(resetAI.fTurretDangerThreshold - 0.85f) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][AILiveTuning] FAIL: reset/profile fallback\n");
+            return false;
+        }
+#endif
+
+        const auto ConfigureLaneBot = [](
+            CWorld& world,
+            EntityID bot,
+            f32_t followRange)
+        {
+            ChampionAIComponent ai{};
+            ai.champion = eChampion::LEESIN;
+            ai.team = eTeam::Blue;
+            ai.lane = static_cast<u8_t>(Winters::Map::eLane::Mid);
+            ai.activeLane = ai.lane;
+            ai.safeAnchor = Vec3{};
+            ai.retreatGoal = Vec3{ -10.f, 0.f, 0.f };
+            ai.laneGoal = Vec3{ 40.f, 0.f, 0.f };
+            ai.state = eChampionAIState::WaitForWave;
+            ai.decisionTimer = 0.f;
+            ai.tuning.followWaveSearchRange.fCurrent = followRange;
+            ai.tuning.followWaveSearchRange.bOverride = true;
+            world.AddComponent<ChampionAIComponent>(bot, ai);
+        };
+
+        CWorld minionWorld;
+        DeterministicRng minionRng(2026071902ull);
+        EntityIdMap minionEntityMap;
+        FlatWalkable minionWalkable;
+        const EntityID minionBot = SpawnChampion(
+            minionWorld,
+            minionEntityMap,
+            eChampion::LEESIN,
+            static_cast<u8_t>(eTeam::Blue),
+            0u);
+        minionWorld.GetComponent<TransformComponent>(minionBot).SetPosition(
+            Vec3{});
+        ConfigureLaneBot(minionWorld, minionBot, 80.f);
+        const EntityID enemyMinion = SpawnChampionAITestMinion(
+            minionWorld,
+            minionEntityMap,
+            eTeam::Red,
+            static_cast<u8_t>(Winters::Map::eLane::Mid),
+            Vec3{ 5.f, 0.f, 0.f });
+        TickContext minionTick = MakeProbeTickContext(
+            1ull,
+            minionRng,
+            minionEntityMap,
+            minionWalkable);
+        std::vector<GameCommand> minionCommands;
+        CChampionAISystem::Execute(minionWorld, minionTick, minionCommands);
+        const ChampionAIComponent& minionAI =
+            minionWorld.GetComponent<ChampionAIComponent>(minionBot);
+        if (minionAI.state != eChampionAIState::LaneCombat ||
+            minionAI.targetMinion != enemyMinion ||
+            minionCommands.empty() ||
+            minionAI.debugLastBlockReason ==
+                eChampionAIDecisionBlockReason::NoTarget)
+        {
+            std::printf(
+                "[SimLab][AILiveTuning] FAIL: visible enemy minion did not leave turret wait\n");
+            return false;
+        }
+
+        CWorld waveWorld;
+        DeterministicRng waveRng(2026071903ull);
+        EntityIdMap waveEntityMap;
+        FlatWalkable waveWalkable;
+        const EntityID waveBot = SpawnChampion(
+            waveWorld,
+            waveEntityMap,
+            eChampion::LEESIN,
+            static_cast<u8_t>(eTeam::Blue),
+            0u);
+        waveWorld.GetComponent<TransformComponent>(waveBot).SetPosition(Vec3{});
+        ConfigureLaneBot(waveWorld, waveBot, 10.f);
+        const EntityID alliedWave = SpawnChampionAITestMinion(
+            waveWorld,
+            waveEntityMap,
+            eTeam::Blue,
+            static_cast<u8_t>(Winters::Map::eLane::Mid),
+            Vec3{ 20.f, 0.f, 0.f });
+        TickContext shortRangeTick = MakeProbeTickContext(
+            1ull,
+            waveRng,
+            waveEntityMap,
+            waveWalkable);
+        std::vector<GameCommand> shortRangeCommands;
+        CChampionAISystem::Execute(
+            waveWorld,
+            shortRangeTick,
+            shortRangeCommands);
+        ChampionAIComponent& waveAI =
+            waveWorld.GetComponent<ChampionAIComponent>(waveBot);
+        if (waveAI.alliedWave != NULL_ENTITY ||
+            waveAI.state != eChampionAIState::WaitForWave)
+        {
+            std::printf(
+                "[SimLab][AILiveTuning] FAIL: short follow range saw far wave\n");
+            return false;
+        }
+        waveAI.tuning.followWaveSearchRange.fCurrent = 80.f;
+        waveAI.decisionTimer = 0.f;
+        TickContext longRangeTick = MakeProbeTickContext(
+            2ull,
+            waveRng,
+            waveEntityMap,
+            waveWalkable);
+        std::vector<GameCommand> longRangeCommands;
+        CChampionAISystem::Execute(
+            waveWorld,
+            longRangeTick,
+            longRangeCommands);
+        if (waveAI.alliedWave != alliedWave ||
+            std::fabs(waveAI.fDecisionWaveDistance - 20.f) > 0.001f ||
+            waveAI.state != eChampionAIState::LaneCombat ||
+            longRangeCommands.empty())
+        {
+            std::printf(
+                "[SimLab][AILiveTuning] FAIL: expanded follow range did not join far wave\n");
+            return false;
+        }
+
+        ChampionAIValuation::ValueInput lowFarm{};
+        lowFarm.selfHpRatio = 0.8f;
+        lowFarm.enemyHpRatio = 0.8f;
+        lowFarm.enemyDistance = 3.f;
+        lowFarm.engageRange = 4.f;
+        lowFarm.retreatHpRatio = 0.1f;
+        lowFarm.reengageHpRatio = 0.25f;
+        lowFarm.fightUtilityWeight = 1.f;
+        lowFarm.farmUtilityWeight = 0.f;
+        lowFarm.turretRiskWeight = 1.f;
+        lowFarm.bEnemyChampionTargetable = true;
+        lowFarm.bEnemyMinionInRange = true;
+        ChampionAIValuation::ValueInput highFarm = lowFarm;
+        highFarm.farmUtilityWeight = 3.f;
+        const auto lowFarmScores =
+            ChampionAIValuation::BuildUtilityBreakdown(lowFarm);
+        const auto highFarmScores =
+            ChampionAIValuation::BuildUtilityBreakdown(highFarm);
+        if (!(lowFarmScores.farm.score < lowFarmScores.fight.score) ||
+            !(highFarmScores.farm.score > highFarmScores.fight.score))
+        {
+            std::printf(
+                "[SimLab][AILiveTuning] FAIL: farm priority did not flip ranking\n");
+            return false;
+        }
+
+#if defined(_DEBUG)
+        CWorld forcedWorld;
+        DeterministicRng forcedRng(2026071904ull);
+        EntityIdMap forcedEntityMap;
+        FlatWalkable forcedWalkable;
+        auto forcedExecutor = CDefaultCommandExecutor::Create();
+        const EntityID forcedBot = SpawnChampion(
+            forcedWorld,
+            forcedEntityMap,
+            eChampion::LEESIN,
+            static_cast<u8_t>(eTeam::Blue),
+            0u);
+        forcedWorld.GetComponent<TransformComponent>(forcedBot).SetPosition(Vec3{});
+        ConfigureLaneBot(forcedWorld, forcedBot, 80.f);
+        TickContext forcedTick = MakeProbeTickContext(
+            1ull,
+            forcedRng,
+            forcedEntityMap,
+            forcedWalkable);
+        GameCommand forceMinion{};
+        forceMinion.kind = eCommandKind::AIDebugControl;
+        forceMinion.targetEntity = forcedBot;
+        forceMinion.itemId = static_cast<u16_t>(eChampionAIAction::AttackMinion);
+        forceMinion.slot = kChampionAIDebugForceActionSkillSlot;
+        forcedExecutor->ExecuteCommand(forcedWorld, forcedTick, forceMinion);
+        std::vector<GameCommand> forcedCommands;
+        CChampionAISystem::Execute(forcedWorld, forcedTick, forcedCommands);
+        ChampionAIComponent& forcedAI =
+            forcedWorld.GetComponent<ChampionAIComponent>(forcedBot);
+        if (!forcedCommands.empty() ||
+            forcedAI.debugLastBlockReason !=
+                eChampionAIDecisionBlockReason::NoTarget)
+        {
+            std::printf(
+                "[SimLab][AILiveTuning] FAIL: forced missing target evidence\n");
+            return false;
+        }
+        GameCommand clearForce{};
+        clearForce.kind = eCommandKind::AIDebugControl;
+        clearForce.targetEntity = forcedBot;
+        clearForce.itemId = kChampionAIDebugClearOverrideItemId;
+        forcedExecutor->ExecuteCommand(forcedWorld, forcedTick, clearForce);
+        SpawnChampionAITestMinion(
+            forcedWorld,
+            forcedEntityMap,
+            eTeam::Red,
+            static_cast<u8_t>(Winters::Map::eLane::Mid),
+            Vec3{ 1.f, 0.f, 0.f });
+        forcedAI.state = eChampionAIState::WaitForWave;
+        forcedAI.decisionTimer = 0.f;
+        TickContext successTick = MakeProbeTickContext(
+            3ull,
+            forcedRng,
+            forcedEntityMap,
+            forcedWalkable);
+        forcedCommands.clear();
+        CChampionAISystem::Execute(forcedWorld, successTick, forcedCommands);
+        if (forcedCommands.empty() ||
+            forcedAI.debugLastBlockReason !=
+                eChampionAIDecisionBlockReason::None)
+        {
+            std::printf(
+                "[SimLab][AILiveTuning] FAIL: successful command did not clear failure evidence\n");
+            return false;
+        }
+#endif
+
+        std::printf(
+            "[SimLab][AILiveTuning] PASS: resolver, per-bot override/reset, keyframe, lane unstuck, follow/farm ranking, block evidence\n");
+        return true;
+    }
+
+    bool_t RunAIDebugEvidenceDecoderProbe()
+    {
+        flatbuffers::FlatBufferBuilder builder;
+        const std::vector<u8_t> kinds{ 1u, 2u, 3u, 4u };
+        const std::vector<u8_t> flags{
+            kAiCandidateLegalFlagV1,
+            kAiCandidateLegalFlagV1,
+            static_cast<u8_t>(
+                kAiCandidateLegalFlagV1 | kAiCandidateSelectedFlagV1),
+            0u };
+        const std::vector<u32_t> targets{ 11u, 12u, 13u, 14u };
+        const std::vector<f32_t> scores{ 0.4f, 0.7f, 0.9f, 0.2f };
+        const std::vector<u8_t> termCounts{ 1u, 1u, 1u, 1u };
+        std::vector<u16_t> featureIds(
+            kAiDecisionCandidateCapacityV1 *
+                kAiFeatureContributionCapacityV1,
+            static_cast<u16_t>(AiFeatureIdV1::UtilityScore));
+        std::vector<f32_t> rawValues(featureIds.size(), 0.f);
+        std::vector<f32_t> weights(featureIds.size(), 1.f);
+        std::vector<f32_t> contributions(featureIds.size(), 0.f);
+        for (u8_t candidate = 0u;
+            candidate < kAiDecisionCandidateCapacityV1;
+            ++candidate)
+        {
+            const u32_t offset =
+                candidate * kAiFeatureContributionCapacityV1;
+            rawValues[offset] = scores[candidate];
+            contributions[offset] = scores[candidate];
+        }
+
+        const auto kindsOffset = builder.CreateVector(kinds);
+        const auto flagsOffset = builder.CreateVector(flags);
+        const auto targetsOffset = builder.CreateVector(targets);
+        const auto scoresOffset = builder.CreateVector(scores);
+        const auto termCountsOffset = builder.CreateVector(termCounts);
+        const auto featureIdsOffset = builder.CreateVector(featureIds);
+        const auto rawValuesOffset = builder.CreateVector(rawValues);
+        const auto weightsOffset = builder.CreateVector(weights);
+        const auto contributionsOffset = builder.CreateVector(contributions);
+        Shared::Schema::EntitySnapshotBuilder entity(builder);
+        entity.add_netId(77u);
+        entity.add_aiDebugCandidateTick(42u);
+        entity.add_aiDebugSelectionTick(42u);
+        entity.add_aiDebugCandidateKinds(kindsOffset);
+        entity.add_aiDebugCandidateFlags(flagsOffset);
+        entity.add_aiDebugCandidateTargets(targetsOffset);
+        entity.add_aiDebugCandidateScores(scoresOffset);
+        entity.add_aiDebugCandidateTermCounts(termCountsOffset);
+        entity.add_aiDebugCandidateTermFeatureIds(featureIdsOffset);
+        entity.add_aiDebugCandidateTermRawValues(rawValuesOffset);
+        entity.add_aiDebugCandidateTermWeights(weightsOffset);
+        entity.add_aiDebugCandidateTermContributions(contributionsOffset);
+        builder.Finish(entity.Finish());
+
+        const Shared::Schema::EntitySnapshot* snapshot =
+            flatbuffers::GetRoot<Shared::Schema::EntitySnapshot>(
+                builder.GetBufferPointer());
+        ChampionAIDebugComponent debug{};
+        if (!snapshot ||
+            !Client::DecodeAIDebugUtilityEvidence(*snapshot, 42u, debug) ||
+            debug.utilityCandidateTick != 42u ||
+            debug.utilitySelectionTick != 42u ||
+            debug.utilityDecision.candidateCount !=
+                kAiDecisionCandidateCapacityV1 ||
+            debug.utilityDecision.selectedCandidateKind != 3u ||
+            std::fabs(debug.utilityDecision.candidates[2].score - 0.9f) >
+                0.001f)
+        {
+            std::printf(
+                "[SimLab][AIDebugDecoder] FAIL: valid current evidence decode\n");
+            return false;
+        }
+        if (Client::DecodeAIDebugUtilityEvidence(*snapshot, 43u, debug) ||
+            debug.utilityCandidateTick != 0u ||
+            debug.utilitySelectionTick != 0u ||
+            debug.utilityDecision.candidateCount != 0u)
+        {
+            std::printf(
+                "[SimLab][AIDebugDecoder] FAIL: stale evidence was retained\n");
+            return false;
+        }
+
+        std::printf(
+            "[SimLab][AIDebugDecoder] PASS: current decode and stale clear\n");
         return true;
     }
 
     bool_t RunYoneEReturnProbe()
     {
+        {
+            CWorld threatWorld;
+            DeterministicRng threatRng(2026071804ull);
+            EntityIdMap threatEntityMap;
+            FlatWalkable threatWalkable;
+            const EntityID self = SpawnChampion(
+                threatWorld,
+                threatEntityMap,
+                eChampion::YONE,
+                static_cast<u8_t>(eTeam::Blue),
+                0u);
+            const EntityID riven = SpawnChampion(
+                threatWorld,
+                threatEntityMap,
+                eChampion::RIVEN,
+                static_cast<u8_t>(eTeam::Red),
+                5u);
+            const EntityID annie = SpawnChampion(
+                threatWorld,
+                threatEntityMap,
+                eChampion::ANNIE,
+                static_cast<u8_t>(eTeam::Red),
+                6u);
+            HealthComponent& selfHealth =
+                threatWorld.GetComponent<HealthComponent>(self);
+            selfHealth.fMaximum = 100.f;
+            selfHealth.fCurrent = 100.f;
+
+            auto DisableBasicAttackThreat = [&](EntityID entity)
+            {
+                SkillStateComponent& state =
+                    threatWorld.GetComponent<SkillStateComponent>(entity);
+                state.slots[static_cast<u8_t>(eSkillSlot::BasicAttack)]
+                    .cooldownRemaining = 10.f;
+            };
+            DisableBasicAttackThreat(riven);
+            DisableBasicAttackThreat(annie);
+
+            SkillRankComponent& rivenRanks =
+                threatWorld.GetComponent<SkillRankComponent>(riven);
+            rivenRanks = {};
+            rivenRanks.ranks[static_cast<u8_t>(eSkillSlot::R)] = 1u;
+            SkillStateComponent& rivenSkillState =
+                threatWorld.GetComponent<SkillStateComponent>(riven);
+
+            SkillRankComponent& annieRanks =
+                threatWorld.GetComponent<SkillRankComponent>(annie);
+            annieRanks = {};
+            annieRanks.ranks[static_cast<u8_t>(eSkillSlot::Q)] = 1u;
+            ChampionComponent& annieChampion =
+                threatWorld.GetComponent<ChampionComponent>(annie);
+            annieChampion.mana = 0.f;
+
+            TickContext threatTick = MakeProbeTickContext(
+                1ull,
+                threatRng,
+                threatEntityMap,
+                threatWalkable);
+            const f32_t inactiveSelfStageThreat =
+                CChampionAISystem::EstimateObservedEnemyComboDamageRatio(
+                    threatWorld,
+                    threatTick,
+                    self,
+                    riven,
+                    3.f);
+            const f32_t resourceStarvedThreat =
+                CChampionAISystem::EstimateObservedEnemyComboDamageRatio(
+                    threatWorld,
+                    threatTick,
+                    self,
+                    annie,
+                    3.f);
+
+            rivenSkillState.slots[static_cast<u8_t>(eSkillSlot::R)]
+                .currentStage = 1u;
+            rivenSkillState.slots[static_cast<u8_t>(eSkillSlot::R)]
+                .stageWindow = 2.f;
+            annieChampion.mana = 1000.f;
+            const f32_t armedSelfStageThreat =
+                CChampionAISystem::EstimateObservedEnemyComboDamageRatio(
+                    threatWorld,
+                    threatTick,
+                    self,
+                    riven,
+                    3.f);
+            const f32_t fundedThreat =
+                CChampionAISystem::EstimateObservedEnemyComboDamageRatio(
+                    threatWorld,
+                    threatTick,
+                    self,
+                    annie,
+                    3.f);
+            if (inactiveSelfStageThreat > 0.001f ||
+                resourceStarvedThreat > 0.001f ||
+                armedSelfStageThreat <= 0.001f ||
+                fundedThreat <= 0.001f)
+            {
+                std::printf(
+                    "[SimLab][YoneE] FAIL: threat resource/stage gate inactive=%.3f starved=%.3f armed=%.3f funded=%.3f\n",
+                    inactiveSelfStageThreat,
+                    resourceStarvedThreat,
+                    armedSelfStageThreat,
+                    fundedThreat);
+                return false;
+            }
+        }
+
+        const ChampionAIComboPlan& combo =
+            GetChampionAIComboPlan(eChampion::YONE);
+        constexpr u8_t kExpectedSlots[] =
+        {
+            static_cast<u8_t>(eSkillSlot::E),
+            static_cast<u8_t>(eSkillSlot::Q),
+            static_cast<u8_t>(eSkillSlot::W),
+            static_cast<u8_t>(eSkillSlot::BasicAttack),
+            static_cast<u8_t>(eSkillSlot::BasicAttack),
+            static_cast<u8_t>(eSkillSlot::BasicAttack),
+            static_cast<u8_t>(eSkillSlot::E),
+            static_cast<u8_t>(eSkillSlot::R),
+        };
+        if (combo.stepCount != std::size(kExpectedSlots))
+        {
+            std::printf(
+                "[SimLab][YoneE] FAIL: combo step count=%u expected=%zu\n",
+                combo.stepCount,
+                std::size(kExpectedSlots));
+            return false;
+        }
+        for (u8_t i = 0u; i < combo.stepCount; ++i)
+        {
+            if (combo.steps[i].slot != kExpectedSlots[i])
+            {
+                std::printf(
+                    "[SimLab][YoneE] FAIL: combo step=%u slot=%u expected=%u\n",
+                    i,
+                    combo.steps[i].slot,
+                    kExpectedSlots[i]);
+                return false;
+            }
+        }
+        if (combo.steps[6].itemId != 2u ||
+            combo.steps[6].targetMode != static_cast<u8_t>(
+                eChampionAIComboTargetMode::Self) ||
+            combo.steps[7].slot != static_cast<u8_t>(eSkillSlot::R))
+        {
+            std::printf(
+                "[SimLab][YoneE] FAIL: combo tail is not self-target E2 then R\n");
+            return false;
+        }
+
+        {
+            CWorld aiWorld;
+            DeterministicRng aiRng(2026071803ull);
+            EntityIdMap aiEntityMap;
+            FlatWalkable aiWalkable;
+            auto aiExecutor = CDefaultCommandExecutor::Create();
+            const EntityID aiYone = SpawnChampion(
+                aiWorld,
+                aiEntityMap,
+                eChampion::YONE,
+                static_cast<u8_t>(eTeam::Blue),
+                0u);
+            const EntityID aiTarget = SpawnChampion(
+                aiWorld,
+                aiEntityMap,
+                eChampion::JAX,
+                static_cast<u8_t>(eTeam::Red),
+                5u);
+            aiWorld.GetComponent<TransformComponent>(aiYone).SetPosition(
+                Vec3{});
+            aiWorld.GetComponent<TransformComponent>(aiTarget).SetPosition(
+                Vec3{ 3.f, 0.f, 0.f });
+
+            SkillRankComponent& yoneRanks =
+                aiWorld.GetComponent<SkillRankComponent>(aiYone);
+            yoneRanks = {};
+            yoneRanks.ranks[static_cast<u8_t>(eSkillSlot::Q)] = 1u;
+            yoneRanks.ranks[static_cast<u8_t>(eSkillSlot::W)] = 1u;
+            yoneRanks.ranks[static_cast<u8_t>(eSkillSlot::E)] = 1u;
+            yoneRanks.ranks[static_cast<u8_t>(eSkillSlot::R)] = 1u;
+            yoneRanks.pointsAvailable = 0u;
+            SkillRankComponent& targetRanks =
+                aiWorld.GetComponent<SkillRankComponent>(aiTarget);
+            targetRanks = {};
+            targetRanks.pointsAvailable = 0u;
+
+            HealthComponent& aiYoneHealth =
+                aiWorld.GetComponent<HealthComponent>(aiYone);
+            aiYoneHealth.fMaximum = 10000.f;
+            aiYoneHealth.fCurrent = 10000.f;
+            HealthComponent& aiTargetHealth =
+                aiWorld.GetComponent<HealthComponent>(aiTarget);
+            aiTargetHealth.fMaximum = 10000.f;
+            aiTargetHealth.fCurrent = 10000.f;
+
+            ChampionAIComponent ai{};
+            ai.champion = eChampion::YONE;
+            ai.team = eTeam::Blue;
+            ai.lane = 1u;
+            ai.activeLane = 1u;
+            ai.state = eChampionAIState::LaneCombat;
+            ai.intent = eChampionAIIntent::AttackChampion;
+            ai.decisionTimer = 0.f;
+            ai.safeAnchor = Vec3{};
+            ai.retreatGoal = Vec3{};
+            ai.laneGoal = Vec3{ 20.f, 0.f, 0.f };
+            aiWorld.AddComponent<ChampionAIComponent>(aiYone, ai);
+
+            struct AcceptedAction
+            {
+                eCommandKind kind = eCommandKind::Move;
+                u8_t slot = 0u;
+                u16_t itemId = 0u;
+                u64_t acceptedTick = 0ull;
+            };
+            std::vector<AcceptedAction> acceptedActions;
+            for (u64_t tick = 1ull;
+                tick <= 360ull && acceptedActions.size() < 7u;
+                ++tick)
+            {
+                TickContext aiTick = MakeProbeTickContext(
+                    tick,
+                    aiRng,
+                    aiEntityMap,
+                    aiWalkable);
+                std::vector<GameCommand> commands;
+                CChampionAISystem::Execute(aiWorld, aiTick, commands);
+                for (const GameCommand& command : commands)
+                {
+                    const CommandExecutionResult result =
+                        aiExecutor->ExecuteCommand(
+                            aiWorld,
+                            aiTick,
+                            command);
+                    if (command.issuerEntity == aiYone &&
+                        result.state == eCommandExecutionState::Accepted &&
+                        (command.kind == eCommandKind::CastSkill ||
+                            command.kind == eCommandKind::BasicAttack))
+                    {
+                        acceptedActions.push_back(AcceptedAction{
+                            command.kind,
+                            command.slot,
+                            command.itemId,
+                            tick });
+                    }
+                }
+                TickYoneProbe(aiWorld, aiTick);
+            }
+
+            constexpr AcceptedAction kExpectedActions[] =
+            {
+                { eCommandKind::CastSkill, static_cast<u8_t>(eSkillSlot::E), 0u },
+                { eCommandKind::CastSkill, static_cast<u8_t>(eSkillSlot::Q), 0u },
+                { eCommandKind::CastSkill, static_cast<u8_t>(eSkillSlot::W), 0u },
+                { eCommandKind::BasicAttack, static_cast<u8_t>(eSkillSlot::BasicAttack), 0u },
+                { eCommandKind::BasicAttack, static_cast<u8_t>(eSkillSlot::BasicAttack), 0u },
+                { eCommandKind::CastSkill, static_cast<u8_t>(eSkillSlot::E), 2u },
+                { eCommandKind::CastSkill, static_cast<u8_t>(eSkillSlot::R), 0u },
+            };
+            if (acceptedActions.size() != std::size(kExpectedActions))
+            {
+                std::printf(
+                    "[SimLab][YoneE] FAIL: AI accepted actions=%zu expected=%zu\n",
+                    acceptedActions.size(),
+                    std::size(kExpectedActions));
+                return false;
+            }
+            for (size_t i = 0u; i < std::size(kExpectedActions); ++i)
+            {
+                if (acceptedActions[i].kind != kExpectedActions[i].kind ||
+                    acceptedActions[i].slot != kExpectedActions[i].slot ||
+                    acceptedActions[i].itemId != kExpectedActions[i].itemId)
+                {
+                    std::printf(
+                        "[SimLab][YoneE] FAIL: AI action=%zu kind/slot/item=%u/%u/%u\n",
+                        i,
+                        static_cast<unsigned>(acceptedActions[i].kind),
+                        acceptedActions[i].slot,
+                        acceptedActions[i].itemId);
+                    for (size_t actionIndex = 0u;
+                        actionIndex < acceptedActions.size();
+                        ++actionIndex)
+                    {
+                        const AcceptedAction& actual =
+                            acceptedActions[actionIndex];
+                        std::printf(
+                            "[SimLab][YoneE] actual[%zu]=%u/%u/%u tick=%llu\n",
+                            actionIndex,
+                            static_cast<unsigned>(actual.kind),
+                            actual.slot,
+                            actual.itemId,
+                            static_cast<unsigned long long>(
+                                actual.acceptedTick));
+                    }
+                    return false;
+                }
+            }
+            if (acceptedActions[6].acceptedTick <=
+                    acceptedActions[5].acceptedTick ||
+                acceptedActions[6].acceptedTick >= 300ull)
+            {
+                std::printf(
+                    "[SimLab][YoneE] FAIL: post-return R timing E2=%llu R=%llu\n",
+                    static_cast<unsigned long long>(
+                        acceptedActions[5].acceptedTick),
+                    static_cast<unsigned long long>(
+                        acceptedActions[6].acceptedTick));
+                return false;
+            }
+        }
+
+        {
+            CWorld safetyWorld;
+            DeterministicRng safetyRng(2026071805ull);
+            EntityIdMap safetyEntityMap;
+            FlatWalkable safetyWalkable;
+            auto safetyExecutor = CDefaultCommandExecutor::Create();
+            const EntityID safetyYone = SpawnChampion(
+                safetyWorld,
+                safetyEntityMap,
+                eChampion::YONE,
+                static_cast<u8_t>(eTeam::Blue),
+                0u);
+            const EntityID safetyTarget = SpawnChampion(
+                safetyWorld,
+                safetyEntityMap,
+                eChampion::JAX,
+                static_cast<u8_t>(eTeam::Red),
+                5u);
+            safetyWorld.GetComponent<TransformComponent>(safetyYone).SetPosition(
+                Vec3{});
+            safetyWorld.GetComponent<TransformComponent>(safetyTarget).SetPosition(
+                Vec3{ 3.f, 0.f, 0.f });
+
+            SkillRankComponent& safetyRanks =
+                safetyWorld.GetComponent<SkillRankComponent>(safetyYone);
+            safetyRanks = {};
+            safetyRanks.ranks[static_cast<u8_t>(eSkillSlot::E)] = 1u;
+            safetyRanks.ranks[static_cast<u8_t>(eSkillSlot::R)] = 1u;
+            safetyRanks.pointsAvailable = 0u;
+            safetyWorld.GetComponent<SkillRankComponent>(safetyTarget) = {};
+
+            ChampionAIComponent safetyAI{};
+            safetyAI.champion = eChampion::YONE;
+            safetyAI.team = eTeam::Blue;
+            safetyAI.difficulty = 2u;
+            safetyAI.brainType = eChampionAIBrainType::PlayerLike;
+            safetyAI.lane = static_cast<u8_t>(Winters::Map::eLane::Mid);
+            safetyAI.activeLane = safetyAI.lane;
+            safetyAI.state = eChampionAIState::LaneCombat;
+            safetyAI.intent = eChampionAIIntent::AttackChampion;
+            safetyAI.decisionTimer = 0.f;
+            safetyAI.safeAnchor = Vec3{};
+            safetyAI.retreatGoal = Vec3{};
+            safetyAI.laneGoal = Vec3{ 20.f, 0.f, 0.f };
+            safetyWorld.AddComponent<ChampionAIComponent>(safetyYone, safetyAI);
+
+            bool_t bAcceptedSoulOut = false;
+            bool_t bAcceptedSafetyReturn = false;
+            bool_t bAcceptedUltimate = false;
+            for (u64_t tick = 1ull; tick <= 180ull; ++tick)
+            {
+                TickContext safetyTick = MakeProbeTickContext(
+                    tick,
+                    safetyRng,
+                    safetyEntityMap,
+                    safetyWalkable);
+                std::vector<GameCommand> safetyCommands;
+                CChampionAISystem::Execute(
+                    safetyWorld,
+                    safetyTick,
+                    safetyCommands);
+                for (const GameCommand& command : safetyCommands)
+                {
+                    const CommandExecutionResult result =
+                        safetyExecutor->ExecuteCommand(
+                            safetyWorld,
+                            safetyTick,
+                            command);
+                    if (command.issuerEntity != safetyYone ||
+                        result.state != eCommandExecutionState::Accepted ||
+                        command.kind != eCommandKind::CastSkill)
+                    {
+                        continue;
+                    }
+
+                    if (command.slot == static_cast<u8_t>(eSkillSlot::E) &&
+                        command.itemId == 0u)
+                    {
+                        bAcceptedSoulOut = true;
+                        HealthComponent& targetHealth =
+                            safetyWorld.GetComponent<HealthComponent>(
+                                safetyTarget);
+                        targetHealth.fCurrent = 0.f;
+                        targetHealth.bIsDead = true;
+                    }
+                    else if (command.slot ==
+                            static_cast<u8_t>(eSkillSlot::E) &&
+                        command.itemId == 2u)
+                    {
+                        bAcceptedSafetyReturn = true;
+                    }
+                    else if (command.slot ==
+                        static_cast<u8_t>(eSkillSlot::R))
+                    {
+                        bAcceptedUltimate = true;
+                    }
+                }
+                TickYoneProbe(safetyWorld, safetyTick);
+            }
+
+            const ChampionAIComponent& safetyState =
+                safetyWorld.GetComponent<ChampionAIComponent>(safetyYone);
+            if (!bAcceptedSoulOut ||
+                !bAcceptedSafetyReturn ||
+                bAcceptedUltimate ||
+                safetyState.bYonePostReturnUltimatePending)
+            {
+                std::printf(
+                    "[SimLab][YoneE] FAIL: safety return out=%u return=%u R=%u pending=%u\n",
+                    bAcceptedSoulOut ? 1u : 0u,
+                    bAcceptedSafetyReturn ? 1u : 0u,
+                    bAcceptedUltimate ? 1u : 0u,
+                    safetyState.bYonePostReturnUltimatePending ? 1u : 0u);
+                return false;
+            }
+        }
+
         CWorld world;
         DeterministicRng rng(20260624ull);
         EntityIdMap entityMap;
@@ -5709,7 +8252,44 @@ namespace
             return false;
         }
 
-        TickContext recastTick = MakeProbeTickContext(29ull, rng, entityMap, walkable);
+        auto& targetStat = world.GetComponent<StatComponent>(target);
+        targetStat.baseArmor = 0.f;
+        targetStat.bonusArmor = 0.f;
+        targetStat.armor = 0.f;
+        targetStat.bDirty = false;
+        auto& targetHealth = world.GetComponent<HealthComponent>(target);
+        targetHealth.fMaximum = 1000.f;
+        targetHealth.fCurrent = 1000.f;
+        auto& inventory = world.GetComponent<InventoryComponent>(yone);
+        inventory.itemIds[0] = 3153u;
+        inventory.count = 1u;
+
+        DamageRequest basicAttack{};
+        basicAttack.source = yone;
+        basicAttack.target = target;
+        basicAttack.sourceTeam = eTeam::Blue;
+        basicAttack.type = eDamageType::Physical;
+        basicAttack.flatAmount = 100.f;
+        basicAttack.eSourceKind = eDamageSourceKind::BasicAttack;
+        basicAttack.iSourceSlot = static_cast<u8_t>(eSkillSlot::BasicAttack);
+        basicAttack.flags = DamageFlag_OnHit;
+        EnqueueDamageRequest(world, basicAttack);
+        TickContext damageTick = MakeProbeTickContext(
+            29ull, rng, entityMap, walkable);
+        CDamageQueueSystem::Execute(world, damageTick);
+
+        if (!world.HasComponent<YoneSoulMarkComponent>(target) ||
+            std::fabs(
+                world.GetComponent<YoneSoulMarkComponent>(target)
+                    .storedPostMitigationDamage - 100.f) > 0.001f ||
+            std::fabs(targetHealth.fCurrent - 800.f) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][YoneE] FAIL: item damage entered rank-1 stored damage\n");
+            return false;
+        }
+
+        TickContext recastTick = MakeProbeTickContext(30ull, rng, entityMap, walkable);
         GameCommand eReturn{};
         eReturn.kind = eCommandKind::CastSkill;
         eReturn.issuerEntity = yone;
@@ -5728,7 +8308,7 @@ namespace
             return false;
         }
 
-        TickYoneProbeRange(world, 30ull, 70ull, rng, entityMap, walkable);
+        TickYoneProbeRange(world, 31ull, 71ull, rng, entityMap, walkable);
 
         const auto& stateAfterReturn = world.GetComponent<YoneSimComponent>(yone);
         const Vec3 finalPos = world.GetComponent<TransformComponent>(yone).GetPosition();
@@ -5744,8 +8324,208 @@ namespace
             std::printf("[SimLab][YoneE] FAIL: return did not reach anchor\n");
             return false;
         }
+        if (world.HasComponent<YoneSoulMarkComponent>(target) ||
+            std::fabs(targetHealth.fCurrent - 775.f) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][YoneE] FAIL: rank-1 echo hp=%.3f expected=775 and mark cleared\n",
+                targetHealth.fCurrent);
+            return false;
+        }
 
-        std::printf("[SimLab][YoneE] PASS: stage-2 return reached anchor=(%.2f,%.2f,%.2f)\n",
+        targetHealth.fMaximum = 1000.f;
+        targetHealth.fCurrent = 1000.f;
+        targetHealth.bIsDead = false;
+        targetStat.baseMr = 0.f;
+        targetStat.bonusMr = 0.f;
+        targetStat.mr = 0.f;
+        targetStat.bDirty = false;
+        ShieldComponent rankFiveShield{};
+        rankFiveShield.fCurrent = 50.f;
+        rankFiveShield.fMaximum = 50.f;
+        rankFiveShield.uExpireTick = 1000ull;
+        if (world.HasComponent<ShieldComponent>(target))
+            world.GetComponent<ShieldComponent>(target) = rankFiveShield;
+        else
+            world.AddComponent<ShieldComponent>(target, rankFiveShield);
+
+        YoneSimComponent& crowdControlledTimerState =
+            world.GetComponent<YoneSimComponent>(yone);
+        crowdControlledTimerState.bSoulUnboundActive = true;
+        crowdControlledTimerState.bReturning = false;
+        crowdControlledTimerState.soulTimerSec = 0.01f;
+        crowdControlledTimerState.anchorPosition = anchor;
+        crowdControlledTimerState.sourceERank = 5u;
+
+        DamageRequest magicSkill{};
+        magicSkill.source = yone;
+        magicSkill.target = target;
+        magicSkill.sourceTeam = eTeam::Blue;
+        magicSkill.type = eDamageType::Magic;
+        magicSkill.flatAmount = 100.f;
+        magicSkill.eSourceKind = eDamageSourceKind::Skill;
+        magicSkill.iSourceSlot = static_cast<u8_t>(eSkillSlot::Q);
+        EnqueueDamageRequest(world, magicSkill);
+        TickContext rankFiveDamageTick = MakeProbeTickContext(
+            72ull, rng, entityMap, walkable);
+        CDamageQueueSystem::Execute(world, rankFiveDamageTick);
+        if (!world.HasComponent<YoneSoulMarkComponent>(target) ||
+            std::fabs(
+                world.GetComponent<YoneSoulMarkComponent>(target)
+                    .storedPostMitigationDamage - 50.f) > 0.001f ||
+            std::fabs(targetHealth.fCurrent - 950.f) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][YoneE] FAIL: magic/shield stored damage hp=%.3f\n",
+                targetHealth.fCurrent);
+            return false;
+        }
+
+        TickContext crowdControlledTimerTick = MakeProbeTickContext(
+            73ull, rng, entityMap, walkable);
+        const Vec3 forcedLanding{ 12.f, 0.f, 0.f };
+        if (!GameplayStatus::ApplyAirborne(
+                world,
+                crowdControlledTimerTick,
+                yone,
+                target,
+                eChampion::JAX,
+                eSkillSlot::E,
+                1.f,
+                2.f,
+                &forcedLanding))
+        {
+            std::printf("[SimLab][YoneE] FAIL: airborne setup rejected\n");
+            return false;
+        }
+        YoneGameSim::Tick(world, crowdControlledTimerTick);
+        CDamageQueueSystem::Execute(world, crowdControlledTimerTick);
+        if (!world.GetComponent<YoneSimComponent>(yone).bReturning ||
+            world.HasComponent<ForcedMotionComponent>(yone) ||
+            world.HasComponent<YoneSoulMarkComponent>(target) ||
+            std::fabs(targetHealth.fCurrent - 932.5f) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][YoneE] FAIL: forced return/rank-5 echo hp=%.3f forced=%u\n",
+                targetHealth.fCurrent,
+                world.HasComponent<ForcedMotionComponent>(yone) ? 1u : 0u);
+            return false;
+        }
+        TickYoneProbeRange(world, 74ull, 110ull, rng, entityMap, walkable);
+        if (DistanceSqXZLocal(
+                world.GetComponent<TransformComponent>(yone).GetPosition(),
+                anchor) > 0.0001f)
+        {
+            std::printf(
+                "[SimLab][YoneE] FAIL: stale forced motion displaced return anchor\n");
+            return false;
+        }
+
+        const auto CountStageFourCues = [&]() -> u32_t
+        {
+            u32_t count = 0u;
+            const u32_t effectId = MakeGameplayHookId(
+                eChampion::YONE,
+                GameplayHookVariant::E_CastFrame);
+            world.ForEach<ReplicatedEventComponent>(
+                [&](EntityID, ReplicatedEventComponent& event)
+                {
+                    const u8_t stage = static_cast<u8_t>(
+                        (event.flags >> 12u) & 0x0fu);
+                    if (event.kind == eReplicatedEventKind::EffectTrigger &&
+                        event.effectId == effectId &&
+                        event.targetEntity == target &&
+                        stage == 4u)
+                    {
+                        ++count;
+                    }
+                });
+            return count;
+        };
+
+        YoneSimComponent& targetDeathState =
+            world.GetComponent<YoneSimComponent>(yone);
+        targetDeathState.bSoulUnboundActive = true;
+        targetDeathState.bReturning = false;
+        targetDeathState.soulTimerSec = 4.f;
+        targetDeathState.sourceERank = 1u;
+        YoneSoulMarkComponent targetDeathMark{};
+        targetDeathMark.sourceEntity = yone;
+        targetDeathMark.storedPostMitigationDamage = 100.f;
+        targetDeathMark.remainingSec = 4.f;
+        targetDeathMark.sourceERank = 1u;
+        world.AddComponent<YoneSoulMarkComponent>(target, targetDeathMark);
+        targetHealth.fCurrent = 0.f;
+        targetHealth.bIsDead = true;
+        const u32_t targetDeathCueCountBefore = CountStageFourCues();
+        TickContext targetDeathTick = MakeProbeTickContext(
+            111ull, rng, entityMap, walkable);
+        YoneGameSim::Tick(world, targetDeathTick);
+        CDamageQueueSystem::Execute(world, targetDeathTick);
+        if (world.HasComponent<YoneSoulMarkComponent>(target) ||
+            targetHealth.fCurrent != 0.f ||
+            CountStageFourCues() != targetDeathCueCountBefore + 1u)
+        {
+            std::printf(
+                "[SimLab][YoneE] FAIL: dead target mark detonated or persisted\n");
+            return false;
+        }
+        targetHealth.fCurrent = 932.5f;
+        targetHealth.bIsDead = false;
+
+        YoneSoulMarkComponent cancelMark{};
+        cancelMark.sourceEntity = yone;
+        cancelMark.storedPostMitigationDamage = 100.f;
+        cancelMark.remainingSec = 4.f;
+        cancelMark.sourceERank = 1u;
+        world.AddComponent<YoneSoulMarkComponent>(target, cancelMark);
+        const u32_t cancelCueCountBefore = CountStageFourCues();
+        TickContext cancelTick = MakeProbeTickContext(
+            112ull, rng, entityMap, walkable);
+        YoneGameSim::CancelRuntime(world, yone, &cancelTick);
+        if (world.HasComponent<YoneSoulMarkComponent>(target) ||
+            CountStageFourCues() != cancelCueCountBefore + 1u)
+        {
+            std::printf(
+                "[SimLab][YoneE] FAIL: runtime cancel did not emit one stage-4 cue\n");
+            return false;
+        }
+        world.AddComponent<YoneSimComponent>(yone, YoneSimComponent{});
+
+        YoneSimComponent& deathState =
+            world.GetComponent<YoneSimComponent>(yone);
+        deathState.bSoulUnboundActive = true;
+        deathState.bReturning = false;
+        deathState.soulTimerSec = 4.f;
+        deathState.anchorPosition = anchor;
+        YoneSoulMarkComponent deathMark{};
+        deathMark.sourceEntity = yone;
+        deathMark.storedPostMitigationDamage = 100.f;
+        deathMark.remainingSec = 4.f;
+        deathMark.sourceERank = 1u;
+        world.AddComponent<YoneSoulMarkComponent>(target, deathMark);
+        HealthComponent& yoneHealth =
+            world.GetComponent<HealthComponent>(yone);
+        const f32_t healthBeforeCasterDeath = targetHealth.fCurrent;
+        yoneHealth.fCurrent = 0.f;
+        yoneHealth.bIsDead = true;
+        TickContext deathTick = MakeProbeTickContext(
+            113ull, rng, entityMap, walkable);
+        YoneGameSim::Tick(world, deathTick);
+        const YoneSimComponent& stateAfterDeath =
+            world.GetComponent<YoneSimComponent>(yone);
+        if (stateAfterDeath.bSoulUnboundActive ||
+            stateAfterDeath.bReturning ||
+            stateAfterDeath.soulTimerSec > 0.f ||
+            world.HasComponent<YoneSoulMarkComponent>(target) ||
+            std::fabs(targetHealth.fCurrent - healthBeforeCasterDeath) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][YoneE] FAIL: death did not cancel state/mark without echo\n");
+            return false;
+        }
+
+        std::printf("[SimLab][YoneE] PASS: authored combo, base-cadence E2->R adaptation, safety-return R cancel, resource/stage threat gate, forced return, item/shield exclusion, echo=25/35, target/caster death cleanup, anchor=(%.2f,%.2f,%.2f)\n",
             anchor.x,
             anchor.y,
             anchor.z);
@@ -5794,6 +8574,10 @@ namespace
         auto& viegoSkills = world.GetComponent<SkillStateComponent>(viego);
         viegoSkills.slots[static_cast<u8_t>(eSkillSlot::Q)].cooldownRemaining = 2.f;
         viegoSkills.slots[static_cast<u8_t>(eSkillSlot::Q)].cooldownDuration = 2.f;
+        viegoSkills.slots[static_cast<u8_t>(eSkillSlot::R)].cooldownRemaining = 80.f;
+        viegoSkills.slots[static_cast<u8_t>(eSkillSlot::R)].cooldownDuration = 80.f;
+        viegoSkills.slots[static_cast<u8_t>(eSkillSlot::R)].currentStage = 1u;
+        viegoSkills.slots[static_cast<u8_t>(eSkillSlot::R)].stageWindow = 3.f;
         viegoSkills.slots[static_cast<u8_t>(eSkillSlot::W)].currentStage = 1u;
         viegoSkills.slots[static_cast<u8_t>(eSkillSlot::W)].stageWindow = 1.f;
 
@@ -5896,6 +8680,16 @@ namespace
             consumeAction.movePolicy != eSkillActionMovePolicy::StationaryChannel)
         {
             std::printf("[SimLab][Viego] FAIL: consume pending/action policy mismatch\n");
+            return false;
+        }
+        const SkillSlotRuntime& pendingPossessionR =
+            viegoSkills.slots[static_cast<u8_t>(eSkillSlot::R)];
+        if (pendingPossessionR.cooldownRemaining != 0.f ||
+            pendingPossessionR.cooldownDuration != 0.f ||
+            pendingPossessionR.currentStage != 0u ||
+            pendingPossessionR.stageWindow != 0.f)
+        {
+            std::printf("[SimLab][Viego] FAIL: soul consume did not reset R runtime\n");
             return false;
         }
 
@@ -6568,7 +9362,7 @@ namespace
 		}
 
 		constexpr u64_t kExpectedOrderedContractHash =
-			0x1F416E7039DD7C48ull;
+			0x0C098CDBB67CC155ull;
 		if (orderedContractHash != kExpectedOrderedContractHash)
 		{
 			std::printf(
@@ -6728,6 +9522,584 @@ namespace
         return true;
     }
 
+    bool_t RunIreliaQImpactKillResetProbe()
+    {
+        constexpr u16_t kQSkillId =
+            static_cast<u16_t>((static_cast<u32_t>(eChampion::IRELIA) << 8) | 1u);
+        const u8_t qSlot = static_cast<u8_t>(eSkillSlot::Q);
+
+        const auto CountQDamageEvents = [&](CWorld& world, EntityID source, EntityID target)
+        {
+            u32_t count = 0u;
+            world.ForEach<ReplicatedEventComponent>(
+                std::function<void(EntityID, ReplicatedEventComponent&)>(
+                    [&](EntityID, ReplicatedEventComponent& event)
+                    {
+                        if (event.kind == eReplicatedEventKind::Damage &&
+                            event.sourceEntity == source &&
+                            event.targetEntity == target &&
+                            event.skillId == kQSkillId)
+                        {
+                            ++count;
+                        }
+                    }));
+            return count;
+        };
+
+        const auto SpawnTarget = [](CWorld& world,
+                                    EntityIdMap& entityMap,
+                                    GameplayStateQuery::eGameplayTargetKind kind,
+                                    const Vec3& position)
+        {
+            EntityID target = kind == GameplayStateQuery::eGameplayTargetKind::Champion
+                ? SpawnChampion(
+                    world,
+                    entityMap,
+                    eChampion::ASHE,
+                    static_cast<u8_t>(eTeam::Red),
+                    5u)
+                : SpawnStatusProbeTarget(world, kind, eTeam::Red, position);
+            if (target != NULL_ENTITY)
+                world.GetComponent<TransformComponent>(target).SetPosition(position);
+            return target;
+        };
+
+        const auto RunKillCase = [&](GameplayStateQuery::eGameplayTargetKind kind,
+                                     bool_t bVerifyThreeTickRecast)
+        {
+            CWorld world;
+            DeterministicRng rng(20260718120ull + static_cast<u64_t>(kind));
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            auto executor = CDefaultCommandExecutor::Create();
+            const EntityID irelia = SpawnChampion(
+                world, entityMap, eChampion::IRELIA,
+                static_cast<u8_t>(eTeam::Blue), 0u);
+            const EntityID target = SpawnTarget(
+                world, entityMap, kind, Vec3{ 2.f, 0.f, 0.f });
+            if (irelia == NULL_ENTITY || target == NULL_ENTITY)
+                return false;
+
+            world.GetComponent<TransformComponent>(irelia).SetPosition(Vec3{});
+            auto& health = world.GetComponent<HealthComponent>(target);
+            health.fMaximum = 1.f;
+            health.fCurrent = 1.f;
+            health.bIsDead = false;
+            world.GetComponent<SkillRankComponent>(irelia).ranks[qSlot] = 1u;
+
+            GameCommand q{};
+            q.kind = eCommandKind::CastSkill;
+            q.issuerEntity = irelia;
+            q.targetEntity = target;
+            q.slot = qSlot;
+            q.sequenceNum = 1u;
+
+            u64_t impactTick = 0u;
+            for (u64_t tick = 1u; tick <= 20u; ++tick)
+            {
+                TickContext tc = MakeProbeTickContext(tick, rng, entityMap, walkable);
+                CSkillCooldownSystem::Execute(world, tc);
+                if (tick == 1u &&
+                    executor->ExecuteCommand(world, tc, q).state !=
+                        eCommandExecutionState::Accepted)
+                {
+                    return false;
+                }
+
+                const bool_t bWasDashing =
+                    world.GetComponent<IreliaSimComponent>(irelia).bDashActive;
+                IreliaGameSim::Tick(world, tc);
+                const bool_t bEnded = bWasDashing &&
+                    !world.GetComponent<IreliaSimComponent>(irelia).bDashActive;
+                CDamageQueueSystem::Execute(world, tc);
+                if (!bEnded &&
+                    (health.fCurrent != 1.f ||
+                        CountQDamageEvents(world, irelia, target) != 0u))
+                {
+                    return false;
+                }
+                if (bEnded)
+                {
+                    impactTick = tick;
+                    break;
+                }
+            }
+
+            const auto& qState = world.GetComponent<SkillStateComponent>(irelia).slots[qSlot];
+            const auto& action = world.GetComponent<ActionStateComponent>(irelia);
+            if (impactTick == 0u || !health.bIsDead || health.fCurrent > 0.f ||
+                CountQDamageEvents(world, irelia, target) != 1u ||
+                std::fabs(qState.cooldownRemaining - 0.1f) > 0.0001f ||
+                std::fabs(qState.cooldownDuration - 0.1f) > 0.0001f ||
+                action.lockEndTick > impactTick)
+            {
+                return false;
+            }
+
+            if (!bVerifyThreeTickRecast)
+                return true;
+
+            const EntityID followup = SpawnStatusProbeTarget(
+                world,
+                GameplayStateQuery::eGameplayTargetKind::MinionOrSummon,
+                eTeam::Red,
+                Vec3{ 4.f, 0.f, 0.f });
+            if (followup == NULL_ENTITY)
+                return false;
+
+            for (u64_t offset = 1u; offset <= 3u; ++offset)
+            {
+                TickContext tc = MakeProbeTickContext(
+                    impactTick + offset, rng, entityMap, walkable);
+                CSkillCooldownSystem::Execute(world, tc);
+                GameCommand recast = q;
+                recast.targetEntity = followup;
+                recast.sequenceNum = static_cast<u32_t>(10u + offset);
+                const CommandExecutionResult result =
+                    executor->ExecuteCommand(world, tc, recast);
+                if (offset < 3u)
+                {
+                    if (result.state != eCommandExecutionState::Rejected ||
+                        result.reason != eCommandExecutionReason::Cooldown)
+                    {
+                        return false;
+                    }
+                }
+                else if (result.state != eCommandExecutionState::Accepted)
+                {
+                    return false;
+                }
+            }
+            return true;
+        };
+
+        const auto RunMovingTargetAndActionCase = [&]()
+        {
+            CWorld world;
+            DeterministicRng rng(20260718130ull);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            auto executor = CDefaultCommandExecutor::Create();
+            const EntityID irelia = SpawnChampion(
+                world, entityMap, eChampion::IRELIA,
+                static_cast<u8_t>(eTeam::Blue), 0u);
+            const EntityID target = SpawnChampion(
+                world, entityMap, eChampion::ASHE,
+                static_cast<u8_t>(eTeam::Red), 5u);
+            if (irelia == NULL_ENTITY || target == NULL_ENTITY)
+                return false;
+
+            world.GetComponent<TransformComponent>(irelia).SetPosition(Vec3{});
+            world.GetComponent<TransformComponent>(target).SetPosition(
+                Vec3{ 5.f, 0.f, 0.f });
+            auto& health = world.GetComponent<HealthComponent>(target);
+            health.fMaximum = 10000.f;
+            health.fCurrent = 10000.f;
+            world.GetComponent<SkillRankComponent>(irelia).ranks[qSlot] = 1u;
+
+            GameCommand q{};
+            q.kind = eCommandKind::CastSkill;
+            q.issuerEntity = irelia;
+            q.targetEntity = target;
+            q.slot = qSlot;
+            q.sequenceNum = 40u;
+
+            u64_t impactTick = 0u;
+            f32_t previousCasterX = 0.f;
+            for (u64_t tick = 1u; tick <= 12u; ++tick)
+            {
+                TickContext tc = MakeProbeTickContext(tick, rng, entityMap, walkable);
+                CSkillCooldownSystem::Execute(world, tc);
+                if (tick == 1u &&
+                    executor->ExecuteCommand(world, tc, q).state !=
+                        eCommandExecutionState::Accepted)
+                {
+                    return false;
+                }
+                if (tick > 1u)
+                {
+                    auto& targetTf = world.GetComponent<TransformComponent>(target);
+                    Vec3 moved = targetTf.GetPosition();
+                    moved.x -= 0.35f;
+                    targetTf.SetPosition(moved);
+                }
+
+                const Vec3 before = world.GetComponent<TransformComponent>(irelia)
+                    .GetPosition();
+                const Vec3 targetPos = world.GetComponent<TransformComponent>(target)
+                    .GetPosition();
+                const Vec3 expectedEnd = IreliaGameSim::ResolveQDashEndPos(
+                    before, targetPos, IreliaGameSim::kQStopGapFallback);
+                const bool_t bWasDashing =
+                    world.GetComponent<IreliaSimComponent>(irelia).bDashActive;
+                IreliaGameSim::Tick(world, tc);
+                const auto& qDash = world.GetComponent<IreliaSimComponent>(irelia);
+                const Vec3 after = world.GetComponent<TransformComponent>(irelia)
+                    .GetPosition();
+                if (after.x + 0.0001f < previousCasterX ||
+                    (qDash.bDashActive &&
+                        WintersMath::DistanceSqXZ(qDash.dashEndPos, expectedEnd) > 0.0001f))
+                {
+                    return false;
+                }
+                if (tick == 1u && after.x <= 0.f)
+                    return false;
+                previousCasterX = after.x;
+
+                const bool_t bEnded = bWasDashing && !qDash.bDashActive;
+                CDamageQueueSystem::Execute(world, tc);
+                if (!bEnded && CountQDamageEvents(world, irelia, target) != 0u)
+                    return false;
+                if (bEnded)
+                {
+                    impactTick = tick;
+                    break;
+                }
+            }
+
+            if (impactTick == 0u || impactTick >= 8u ||
+                health.fCurrent >= 10000.f ||
+                CountQDamageEvents(world, irelia, target) != 1u ||
+                world.GetComponent<SkillStateComponent>(irelia)
+                    .slots[qSlot].cooldownRemaining <= 0.1f ||
+                world.GetComponent<ActionStateComponent>(irelia).lockEndTick > impactTick)
+            {
+                return false;
+            }
+
+            TickContext next = MakeProbeTickContext(
+                impactTick + 1u, rng, entityMap, walkable);
+            CSkillCooldownSystem::Execute(world, next);
+            GameCommand attack{};
+            attack.kind = eCommandKind::BasicAttack;
+            attack.issuerEntity = irelia;
+            attack.targetEntity = target;
+            attack.slot = static_cast<u8_t>(eSkillSlot::BasicAttack);
+            attack.sequenceNum = 50u;
+            return executor->ExecuteCommand(world, next, attack).state ==
+                eCommandExecutionState::Accepted;
+        };
+
+        const auto RunNearContactCase = [&]()
+        {
+            CWorld world;
+            DeterministicRng rng(20260718140ull);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            auto executor = CDefaultCommandExecutor::Create();
+            const EntityID irelia = SpawnChampion(
+                world, entityMap, eChampion::IRELIA,
+                static_cast<u8_t>(eTeam::Blue), 0u);
+            const EntityID target = SpawnStatusProbeTarget(
+                world,
+                GameplayStateQuery::eGameplayTargetKind::MinionOrSummon,
+                eTeam::Red,
+                Vec3{ 0.5f, 0.f, 0.f });
+            world.GetComponent<TransformComponent>(irelia).SetPosition(Vec3{});
+            world.GetComponent<SkillRankComponent>(irelia).ranks[qSlot] = 1u;
+            GameCommand q{};
+            q.kind = eCommandKind::CastSkill;
+            q.issuerEntity = irelia;
+            q.targetEntity = target;
+            q.slot = qSlot;
+            q.sequenceNum = 60u;
+            TickContext tc = MakeProbeTickContext(1u, rng, entityMap, walkable);
+            CSkillCooldownSystem::Execute(world, tc);
+            if (executor->ExecuteCommand(world, tc, q).state !=
+                eCommandExecutionState::Accepted)
+            {
+                return false;
+            }
+            IreliaGameSim::Tick(world, tc);
+            CDamageQueueSystem::Execute(world, tc);
+            const Vec3 casterPos = world.GetComponent<TransformComponent>(irelia)
+                .GetPosition();
+            return !world.GetComponent<IreliaSimComponent>(irelia).bDashActive &&
+                std::fabs(casterPos.x) <= 0.0001f &&
+                CountQDamageEvents(world, irelia, target) == 1u;
+        };
+
+        const auto RunWallTransitOrCancelledCase = [&](bool_t bWallTransit)
+        {
+            CWorld world;
+            DeterministicRng rng(bWallTransit ? 20260718150ull : 20260718151ull);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            auto executor = CDefaultCommandExecutor::Create();
+            const EntityID irelia = SpawnChampion(
+                world, entityMap, eChampion::IRELIA,
+                static_cast<u8_t>(eTeam::Blue), 0u);
+            const EntityID target = SpawnStatusProbeTarget(
+                world,
+                GameplayStateQuery::eGameplayTargetKind::MinionOrSummon,
+                eTeam::Red,
+                Vec3{ 2.f, 0.f, 0.f });
+            world.GetComponent<TransformComponent>(irelia).SetPosition(Vec3{});
+            world.GetComponent<SkillRankComponent>(irelia).ranks[qSlot] = 1u;
+            world.AddComponent<IreliaMarkComponent>(
+                target, IreliaMarkComponent{ irelia, 5.f });
+            GameCommand q{};
+            q.kind = eCommandKind::CastSkill;
+            q.issuerEntity = irelia;
+            q.targetEntity = target;
+            q.slot = qSlot;
+            q.sequenceNum = bWallTransit ? 70u : 71u;
+            TickContext tc = MakeProbeTickContext(1u, rng, entityMap, walkable);
+            CSkillCooldownSystem::Execute(world, tc);
+            if (executor->ExecuteCommand(world, tc, q).state !=
+                eCommandExecutionState::Accepted)
+            {
+                return false;
+            }
+            if (bWallTransit)
+            {
+                walkable.bClampMoveSegment = false;
+            }
+            const f32_t hpBefore = world.GetComponent<HealthComponent>(target).fCurrent;
+            Vec3 cancelPositionBeforeResolve{};
+            if (bWallTransit)
+            {
+                for (u64_t tick = 1u; tick <= 10u; ++tick)
+                {
+                    TickContext dashTick = MakeProbeTickContext(
+                        tick, rng, entityMap, walkable);
+                    if (tick > 1u)
+                        CSkillCooldownSystem::Execute(world, dashTick);
+                    IreliaGameSim::Tick(world, dashTick);
+                    CDamageQueueSystem::Execute(world, dashTick);
+                    if (!world.GetComponent<IreliaSimComponent>(irelia).bDashActive)
+                        break;
+                }
+            }
+            else
+            {
+                IreliaGameSim::Tick(world, tc);
+                CDamageQueueSystem::Execute(world, tc);
+                cancelPositionBeforeResolve =
+                    world.GetComponent<TransformComponent>(irelia).GetPosition();
+                if (!world.GetComponent<IreliaSimComponent>(irelia).bDashActive ||
+                    cancelPositionBeforeResolve.x <= 0.f ||
+                    CountQDamageEvents(world, irelia, target) != 0u)
+                {
+                    return false;
+                }
+
+                walkable.bPointWalkable = false;
+                walkable.bOverrideResolvedMoveTarget = true;
+                walkable.overriddenResolvedMoveTarget =
+                    cancelPositionBeforeResolve;
+                walkable.overriddenResolvedMoveTarget.x += 0.05f;
+
+                auto& state = world.HasComponent<GameplayStateComponent>(irelia)
+                    ? world.GetComponent<GameplayStateComponent>(irelia)
+                    : world.AddComponent<GameplayStateComponent>(
+                        irelia, GameplayStateComponent{});
+                state.stateFlags |= kGameplayStateCannotMoveFlag;
+
+                TickContext cancelTick = MakeProbeTickContext(
+                    2u, rng, entityMap, walkable);
+                CSkillCooldownSystem::Execute(world, cancelTick);
+                IreliaGameSim::Tick(world, cancelTick);
+                CDamageQueueSystem::Execute(world, cancelTick);
+            }
+            const auto& qState = world.GetComponent<SkillStateComponent>(irelia).slots[qSlot];
+            if (bWallTransit)
+            {
+                return !world.GetComponent<IreliaSimComponent>(irelia).bDashActive &&
+                    world.GetComponent<HealthComponent>(target).fCurrent < hpBefore &&
+                    CountQDamageEvents(world, irelia, target) == 1u &&
+                    !world.HasComponent<IreliaMarkComponent>(target) &&
+                    qState.cooldownRemaining == 0.f &&
+                    walkable.clampQueryCount == 0u;
+            }
+            const Vec3 cancelPosition =
+                world.GetComponent<TransformComponent>(irelia).GetPosition();
+            return !world.GetComponent<IreliaSimComponent>(irelia).bDashActive &&
+                walkable.resolveQueryCount == 1u &&
+                WintersMath::DistanceSqXZ(
+                    walkable.lastResolveFrom, Vec3{}) <= 0.0001f &&
+                WintersMath::DistanceSqXZ(
+                    walkable.lastResolveRawTarget,
+                    cancelPositionBeforeResolve) <= 0.0001f &&
+                WintersMath::DistanceSqXZ(
+                    cancelPosition,
+                    walkable.overriddenResolvedMoveTarget) <= 0.0001f &&
+                cancelPosition.x > 0.f &&
+                world.GetComponent<HealthComponent>(target).fCurrent == hpBefore &&
+                CountQDamageEvents(world, irelia, target) == 0u &&
+                world.HasComponent<IreliaMarkComponent>(target) &&
+                qState.cooldownRemaining > 0.1f;
+        };
+
+        const auto RunStructureKillNoResetCase = [&]()
+        {
+            CWorld world;
+            DeterministicRng rng(20260718160ull);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            auto executor = CDefaultCommandExecutor::Create();
+            const EntityID irelia = SpawnChampion(
+                world, entityMap, eChampion::IRELIA,
+                static_cast<u8_t>(eTeam::Blue), 0u);
+            const EntityID structure = SpawnStatusProbeTarget(
+                world,
+                GameplayStateQuery::eGameplayTargetKind::Structure,
+                eTeam::Red,
+                Vec3{ 0.5f, 0.f, 0.f });
+            world.GetComponent<TransformComponent>(irelia).SetPosition(Vec3{});
+            world.GetComponent<SkillRankComponent>(irelia).ranks[qSlot] = 1u;
+            auto& health = world.GetComponent<HealthComponent>(structure);
+            health.fMaximum = 1.f;
+            health.fCurrent = 1.f;
+            GameCommand q{};
+            q.kind = eCommandKind::CastSkill;
+            q.issuerEntity = irelia;
+            q.targetEntity = structure;
+            q.slot = qSlot;
+            q.sequenceNum = 80u;
+            TickContext tc = MakeProbeTickContext(1u, rng, entityMap, walkable);
+            CSkillCooldownSystem::Execute(world, tc);
+            if (executor->ExecuteCommand(world, tc, q).state !=
+                eCommandExecutionState::Accepted)
+            {
+                return false;
+            }
+            IreliaGameSim::Tick(world, tc);
+            CDamageQueueSystem::Execute(world, tc);
+            return health.bIsDead &&
+                world.GetComponent<SkillStateComponent>(irelia)
+                    .slots[qSlot].cooldownRemaining > 0.1f;
+        };
+
+        const auto RunUnresolvableLandingRejectCase = [&]()
+        {
+            CWorld world;
+            DeterministicRng rng(20260718165ull);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            walkable.bPointWalkable = false;
+            walkable.bResolveMoveTarget = false;
+            auto executor = CDefaultCommandExecutor::Create();
+            const EntityID irelia = SpawnChampion(
+                world, entityMap, eChampion::IRELIA,
+                static_cast<u8_t>(eTeam::Blue), 0u);
+            const EntityID target = SpawnStatusProbeTarget(
+                world,
+                GameplayStateQuery::eGameplayTargetKind::MinionOrSummon,
+                eTeam::Red,
+                Vec3{ 2.f, 0.f, 0.f });
+            world.GetComponent<TransformComponent>(irelia).SetPosition(Vec3{});
+            world.GetComponent<SkillRankComponent>(irelia).ranks[qSlot] = 1u;
+            GameCommand q{};
+            q.kind = eCommandKind::CastSkill;
+            q.issuerEntity = irelia;
+            q.targetEntity = target;
+            q.slot = qSlot;
+            q.sequenceNum = 85u;
+            TickContext tc = MakeProbeTickContext(1u, rng, entityMap, walkable);
+            CSkillCooldownSystem::Execute(world, tc);
+            const CommandExecutionResult result =
+                executor->ExecuteCommand(world, tc, q);
+            return result.state == eCommandExecutionState::Rejected &&
+                result.reason == eCommandExecutionReason::ChampionRuleBlocked &&
+                (!world.HasComponent<IreliaSimComponent>(irelia) ||
+                    !world.GetComponent<IreliaSimComponent>(irelia)
+                        .bDashActive);
+        };
+
+        const auto RunMarkedAppliedCase = [&](bool_t bInvulnerable)
+        {
+            CWorld world;
+            DeterministicRng rng(bInvulnerable ? 20260718170ull : 20260718171ull);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            auto executor = CDefaultCommandExecutor::Create();
+            const EntityID irelia = SpawnChampion(
+                world, entityMap, eChampion::IRELIA,
+                static_cast<u8_t>(eTeam::Blue), 0u);
+            const EntityID target = SpawnStatusProbeTarget(
+                world,
+                GameplayStateQuery::eGameplayTargetKind::MinionOrSummon,
+                eTeam::Red,
+                Vec3{ 0.5f, 0.f, 0.f });
+            world.GetComponent<TransformComponent>(irelia).SetPosition(Vec3{});
+            world.GetComponent<SkillRankComponent>(irelia).ranks[qSlot] = 1u;
+            world.AddComponent<IreliaMarkComponent>(
+                target, IreliaMarkComponent{ irelia, 5.f });
+            if (bInvulnerable)
+            {
+                auto& state = world.HasComponent<GameplayStateComponent>(target)
+                    ? world.GetComponent<GameplayStateComponent>(target)
+                    : world.AddComponent<GameplayStateComponent>(
+                        target, GameplayStateComponent{});
+                state.stateFlags |= kGameplayStateInvulnerableFlag;
+            }
+            const f32_t hpBefore = world.GetComponent<HealthComponent>(target).fCurrent;
+            GameCommand q{};
+            q.kind = eCommandKind::CastSkill;
+            q.issuerEntity = irelia;
+            q.targetEntity = target;
+            q.slot = qSlot;
+            q.sequenceNum = bInvulnerable ? 90u : 91u;
+            TickContext tc = MakeProbeTickContext(1u, rng, entityMap, walkable);
+            CSkillCooldownSystem::Execute(world, tc);
+            if (executor->ExecuteCommand(world, tc, q).state !=
+                eCommandExecutionState::Accepted)
+            {
+                return false;
+            }
+            IreliaGameSim::Tick(world, tc);
+            CDamageQueueSystem::Execute(world, tc);
+            const auto& qState = world.GetComponent<SkillStateComponent>(irelia)
+                .slots[qSlot];
+            if (bInvulnerable)
+            {
+                return world.GetComponent<HealthComponent>(target).fCurrent == hpBefore &&
+                    world.HasComponent<IreliaMarkComponent>(target) &&
+                    qState.cooldownRemaining > 0.1f &&
+                    CountQDamageEvents(world, irelia, target) == 0u;
+            }
+            return world.GetComponent<HealthComponent>(target).fCurrent < hpBefore &&
+                !world.HasComponent<IreliaMarkComponent>(target) &&
+                qState.cooldownRemaining == 0.f &&
+                qState.cooldownDuration == 0.f &&
+                CountQDamageEvents(world, irelia, target) == 1u;
+        };
+
+        const auto RunCase = [](const char* pName, const auto& callback)
+        {
+            std::printf("[SimLab][IreliaQReset] RUN: %s\n", pName);
+            std::fflush(stdout);
+            return callback();
+        };
+        const bool_t bPass =
+            RunCase("champion kill", [&]() {
+                return RunKillCase(
+                    GameplayStateQuery::eGameplayTargetKind::Champion, true); }) &&
+            RunCase("minion kill", [&]() {
+                return RunKillCase(
+                    GameplayStateQuery::eGameplayTargetKind::MinionOrSummon, false); }) &&
+            RunCase("jungle kill", [&]() {
+                return RunKillCase(
+                    GameplayStateQuery::eGameplayTargetKind::JungleMonster, false); }) &&
+            RunCase("moving target", RunMovingTargetAndActionCase) &&
+            RunCase("near contact", RunNearContactCase) &&
+            RunCase("wall transit", [&]() {
+                return RunWallTransitOrCancelledCase(true); }) &&
+            RunCase("cannot move cancel", [&]() {
+                return RunWallTransitOrCancelledCase(false); }) &&
+            RunCase("structure no reset", RunStructureKillNoResetCase) &&
+            RunCase("unresolvable landing", RunUnresolvableLandingRejectCase) &&
+            RunCase("marked applied", [&]() {
+                return RunMarkedAppliedCase(false); }) &&
+            RunCase("marked invulnerable", [&]() {
+                return RunMarkedAppliedCase(true); });
+        std::printf(
+            "[SimLab][IreliaQReset] %s: contact damage, moving target, action unlock, mobile kill reset, 3-tick recast, exclusions\n",
+            bPass ? "PASS" : "FAIL");
+        return bPass;
+    }
+
     bool_t RunSkillChargeContractProbe()
     {
         const GameplayDefinitionPack& definitions =
@@ -6747,15 +10119,22 @@ namespace
         {
             return std::fabs(lhs - rhs) <= 0.0001f;
         };
+        const f32_t expectedViegoMaxRange = pViegoW
+            ? pViegoW->range.rangeMax * pViegoW->charge.maxRangeScale
+            : 0.f;
+        const f32_t expectedViegoMinRange = pViegoW
+            ? pViegoW->range.rangeMax * pViegoW->charge.minRangeScale
+            : 0.f;
 
         if (!pIreliaW || !pViegoW ||
             !pIreliaW->charge.bEnabled || !pIreliaW->charge.bAutoRelease ||
             !pViegoW->charge.bEnabled || !pViegoW->charge.bAutoRelease ||
             !NearlyEqual(pIreliaW->charge.maxHoldSec, 4.f) ||
             !NearlyEqual(pViegoW->charge.maxHoldSec, 4.f) ||
-            !NearlyEqual(pViegoW->range.rangeMax, 5.f) ||
+            pViegoW->range.rangeMax <= 0.f ||
             !NearlyEqual(pViegoW->charge.minRangeScale, 0.5f) ||
             !NearlyEqual(pViegoW->charge.maxRangeScale, 1.f) ||
+            expectedViegoMinRange <= 0.f ||
             !NearlyEqual(pViegoW->charge.minStunSec, 0.25f) ||
             !NearlyEqual(pViegoW->charge.maxStunSec, 2.f) ||
             !NearlyEqual(ResolveSkillChargeRatio(10u, 110u, 10u), 0.f) ||
@@ -6780,6 +10159,8 @@ namespace
             eChampion::VIEGO,
             static_cast<u8_t>(eTeam::Blue),
             0u);
+        autoReleaseWorld.GetComponent<TransformComponent>(
+            autoReleaseViego).SetPosition(Vec3{});
         autoReleaseWorld.GetComponent<SkillRankComponent>(
             autoReleaseViego).ranks[wSlot] = 1u;
 
@@ -6831,6 +10212,30 @@ namespace
             return false;
         }
 
+        for (u64_t tick = maxReleaseTick + 1u;
+            tick <= maxReleaseTick + 30u;
+            ++tick)
+        {
+            TickContext dashTick = MakeProbeTickContext(
+                tick,
+                autoReleaseRng,
+                autoReleaseEntityMap,
+                walkable);
+            ViegoGameSim::Tick(autoReleaseWorld, dashTick);
+        }
+        const Vec3 chargedDashPosition =
+            autoReleaseWorld.GetComponent<TransformComponent>(
+                autoReleaseViego).GetPosition();
+        if (!NearlyEqual(chargedDashPosition.x, expectedViegoMaxRange) ||
+            !NearlyEqual(chargedDashPosition.z, 0.f))
+        {
+            std::printf(
+                "[SimLab][ChargeContract] FAIL: Viego W max dash landed at (%.3f, %.3f)\n",
+                chargedDashPosition.x,
+                chargedDashPosition.z);
+            return false;
+        }
+
         CWorld cancelWorld;
         DeterministicRng cancelRng(2026071802ull);
         EntityIdMap cancelEntityMap;
@@ -6879,6 +10284,338 @@ namespace
 
         std::printf(
             "[SimLab][ChargeContract] PASS: curves, max-hold release, CC cancellation\n");
+        return true;
+    }
+
+    bool_t RunFioraWAuthorityProbe()
+    {
+        CWorld world;
+        DeterministicRng rng(2026071901ull);
+        EntityIdMap entityMap;
+        FlatWalkable walkable;
+
+        const EntityID fiora = SpawnChampion(
+            world, entityMap, eChampion::FIORA,
+            static_cast<u8_t>(eTeam::Blue), 0u);
+        const EntityID inside = SpawnChampion(
+            world, entityMap, eChampion::GAREN,
+            static_cast<u8_t>(eTeam::Red), 5u);
+        const EntityID lateralOutside = SpawnChampion(
+            world, entityMap, eChampion::GAREN,
+            static_cast<u8_t>(eTeam::Red), 6u);
+        const EntityID rangeOutside = SpawnChampion(
+            world, entityMap, eChampion::GAREN,
+            static_cast<u8_t>(eTeam::Red), 7u);
+        const EntityID behind = SpawnChampion(
+            world, entityMap, eChampion::GAREN,
+            static_cast<u8_t>(eTeam::Red), 8u);
+        if (fiora == NULL_ENTITY || inside == NULL_ENTITY ||
+            lateralOutside == NULL_ENTITY || rangeOutside == NULL_ENTITY ||
+            behind == NULL_ENTITY)
+        {
+            std::printf("[SimLab][FioraW] FAIL: probe spawn failed\n");
+            return false;
+        }
+
+        world.GetComponent<TransformComponent>(fiora).SetPosition(Vec3{});
+        world.GetComponent<TransformComponent>(inside).SetPosition(
+            Vec3{ 4.f, 0.f, 0.f });
+        world.GetComponent<TransformComponent>(lateralOutside).SetPosition(
+            Vec3{ 4.f, 0.f, 0.81f });
+        world.GetComponent<TransformComponent>(rangeOutside).SetPosition(
+            Vec3{ 6.51f, 0.f, 0.f });
+        world.GetComponent<TransformComponent>(behind).SetPosition(
+            Vec3{ -0.01f, 0.f, 0.f });
+
+        for (const EntityID target :
+            { inside, lateralOutside, rangeOutside, behind })
+        {
+            StatComponent& stat = world.GetComponent<StatComponent>(target);
+            stat.baseArmor = 0.f;
+            stat.bonusArmor = 0.f;
+            stat.armor = 0.f;
+            stat.bDirty = false;
+        }
+
+        const f32_t insideHealthBefore =
+            world.GetComponent<HealthComponent>(inside).fCurrent;
+        const f32_t lateralHealthBefore =
+            world.GetComponent<HealthComponent>(lateralOutside).fCurrent;
+        const f32_t rangeHealthBefore =
+            world.GetComponent<HealthComponent>(rangeOutside).fCurrent;
+        const f32_t behindHealthBefore =
+            world.GetComponent<HealthComponent>(behind).fCurrent;
+
+        TickContext castTick = MakeProbeTickContext(
+            1ull, rng, entityMap, walkable);
+        GameCommand command{};
+        command.kind = eCommandKind::CastSkill;
+        command.issuerEntity = fiora;
+        command.slot = static_cast<u8_t>(eSkillSlot::W);
+        command.direction = Vec3{ 1.f, 0.f, 0.f };
+        command.groundPos = Vec3{ 6.5f, 0.f, 0.f };
+        command.issuedAtTick = castTick.tickIndex;
+        command.sequenceNum = 1u;
+
+        SkillDef skillDef{};
+        skillDef.champ = eChampion::FIORA;
+        skillDef.slot = command.slot;
+        skillDef.skillId = static_cast<u16_t>(
+            (static_cast<u32_t>(eChampion::FIORA) << 8u) | command.slot);
+        GameplayHookContext hook{};
+        hook.pWorld = &world;
+        hook.casterEntity = fiora;
+        hook.casterTeam = eTeam::Blue;
+        hook.casterChampion = eChampion::FIORA;
+        hook.skillRank = 1u;
+        hook.pDef = &skillDef;
+        hook.pCommand = &command;
+        hook.pTickCtx = &castTick;
+        if (!CGameplayHookRegistry::Instance().Dispatch(
+                MakeGameplayHookId(
+                    eChampion::FIORA, GameplayHookVariant::W_CastFrame),
+                hook))
+        {
+            std::printf("[SimLab][FioraW] FAIL: W hook was not dispatched\n");
+            return false;
+        }
+
+        const FioraSimComponent& castState =
+            world.GetComponent<FioraSimComponent>(fiora);
+        bool_t bCastGeometryMatched = false;
+        world.ForEach<ReplicatedEventComponent>(
+            [&](EntityID, ReplicatedEventComponent& event)
+            {
+                if (event.kind == eReplicatedEventKind::EffectTrigger &&
+                    event.sourceEntity == fiora &&
+                    event.effectId == MakeGameplayHookId(
+                        eChampion::FIORA,
+                        GameplayHookVariant::W_CastFrame) &&
+                    std::fabs(event.position.x - 6.5f) <= 0.001f &&
+                    std::fabs(event.position.z) <= 0.001f &&
+                    std::fabs(event.direction.x - 1.f) <= 0.001f &&
+                    std::fabs(event.direction.z) <= 0.001f &&
+                    std::fabs(event.effectLength - 6.5f) <= 0.001f &&
+                    std::fabs(event.effectHalfWidth - 0.8f) <= 0.001f)
+                {
+                    bCastGeometryMatched = true;
+                }
+            });
+        if (!bCastGeometryMatched ||
+            std::fabs(castState.riposteRange - 6.5f) > 0.001f ||
+            std::fabs(castState.riposteRadius - 0.8f) > 0.001f ||
+            std::fabs(castState.riposteDirection.x - 1.f) > 0.001f ||
+            std::fabs(castState.riposteDirection.z) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][FioraW] FAIL: F4 geometry did not reach the server cue/state\n");
+            return false;
+        }
+
+        for (u64_t tick = 2ull; tick <= 30ull; ++tick)
+        {
+            TickContext tc = MakeProbeTickContext(
+                tick, rng, entityMap, walkable);
+            FioraGameSim::Tick(world, tc);
+            CDamageQueueSystem::Execute(world, tc);
+        }
+
+        const f32_t insideHealthAfter =
+            world.GetComponent<HealthComponent>(inside).fCurrent;
+        if (!(insideHealthAfter < insideHealthBefore) ||
+            std::fabs(
+                world.GetComponent<HealthComponent>(lateralOutside).fCurrent -
+                lateralHealthBefore) > 0.001f ||
+            std::fabs(
+                world.GetComponent<HealthComponent>(rangeOutside).fCurrent -
+                rangeHealthBefore) > 0.001f ||
+            std::fabs(
+                world.GetComponent<HealthComponent>(behind).fCurrent -
+                behindHealthBefore) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][FioraW] FAIL: directional strip hit/miss contract drifted\n");
+            return false;
+        }
+
+        std::printf(
+            "[SimLab][FioraW] PASS: mouse direction, 6.5x1.6 cue, exact directional-strip damage\n");
+        return true;
+    }
+
+    bool_t RunSylasQWAuthorityProbe()
+    {
+        CWorld world;
+        DeterministicRng rng(2026071902ull);
+        EntityIdMap entityMap;
+        FlatWalkable walkable;
+
+        const EntityID sylas = SpawnChampion(
+            world, entityMap, eChampion::SYLAS,
+            static_cast<u8_t>(eTeam::Blue), 0u);
+        const EntityID qInside = SpawnChampion(
+            world, entityMap, eChampion::GAREN,
+            static_cast<u8_t>(eTeam::Red), 5u);
+        const EntityID qOutside = SpawnChampion(
+            world, entityMap, eChampion::GAREN,
+            static_cast<u8_t>(eTeam::Red), 6u);
+        if (sylas == NULL_ENTITY || qInside == NULL_ENTITY ||
+            qOutside == NULL_ENTITY)
+        {
+            std::printf("[SimLab][SylasQW] FAIL: probe spawn failed\n");
+            return false;
+        }
+
+        world.GetComponent<TransformComponent>(sylas).SetPosition(Vec3{});
+        world.GetComponent<TransformComponent>(qInside).SetPosition(
+            Vec3{ 3.f, 0.f, 0.f });
+        world.GetComponent<TransformComponent>(qOutside).SetPosition(
+            Vec3{ 4.66f, 0.f, 0.f });
+        for (const EntityID target : { qInside, qOutside })
+        {
+            StatComponent& stat = world.GetComponent<StatComponent>(target);
+            stat.baseMr = 0.f;
+            stat.bonusMr = 0.f;
+            stat.mr = 0.f;
+            stat.bDirty = false;
+        }
+
+        const f32_t insideBefore =
+            world.GetComponent<HealthComponent>(qInside).fCurrent;
+        const f32_t outsideBefore =
+            world.GetComponent<HealthComponent>(qOutside).fCurrent;
+        TickContext castTick = MakeProbeTickContext(
+            1ull, rng, entityMap, walkable);
+        GameCommand qCommand{};
+        qCommand.kind = eCommandKind::CastSkill;
+        qCommand.issuerEntity = sylas;
+        qCommand.slot = static_cast<u8_t>(eSkillSlot::Q);
+        qCommand.groundPos = Vec3{ 3.f, 0.f, 0.f };
+        qCommand.direction = Vec3{ 1.f, 0.f, 0.f };
+        qCommand.issuedAtTick = castTick.tickIndex;
+        qCommand.sequenceNum = 1u;
+
+        SkillDef qDef{};
+        qDef.champ = eChampion::SYLAS;
+        qDef.slot = qCommand.slot;
+        qDef.skillId = static_cast<u16_t>(
+            (static_cast<u32_t>(eChampion::SYLAS) << 8u) | qCommand.slot);
+        GameplayHookContext qHook{};
+        qHook.pWorld = &world;
+        qHook.casterEntity = sylas;
+        qHook.casterTeam = eTeam::Blue;
+        qHook.casterChampion = eChampion::SYLAS;
+        qHook.skillRank = 1u;
+        qHook.pDef = &qDef;
+        qHook.pCommand = &qCommand;
+        qHook.pTickCtx = &castTick;
+        if (!CGameplayHookRegistry::Instance().Dispatch(
+                MakeGameplayHookId(
+                    eChampion::SYLAS, GameplayHookVariant::Q_CastFrame),
+                qHook) ||
+            !world.HasComponent<SylasQExplosionComponent>(sylas))
+        {
+            std::printf("[SimLab][SylasQW] FAIL: delayed Q was not armed\n");
+            return false;
+        }
+
+        const u64_t detonateTick =
+            world.GetComponent<SylasQExplosionComponent>(sylas).uDetonateTick;
+        if (detonateTick != 16ull)
+        {
+            std::printf(
+                "[SimLab][SylasQW] FAIL: Q delay tick=%llu expected=16\n",
+                static_cast<unsigned long long>(detonateTick));
+            return false;
+        }
+
+        TickContext beforeExplosion = MakeProbeTickContext(
+            detonateTick - 1ull, rng, entityMap, walkable);
+        SylasGameSim::Tick(world, beforeExplosion);
+        CDamageQueueSystem::Execute(world, beforeExplosion);
+        if (std::fabs(
+                world.GetComponent<HealthComponent>(qInside).fCurrent -
+                insideBefore) > 0.001f)
+        {
+            std::printf("[SimLab][SylasQW] FAIL: Q damaged before its cue tick\n");
+            return false;
+        }
+
+        TickContext explosionTick = MakeProbeTickContext(
+            detonateTick, rng, entityMap, walkable);
+        SylasGameSim::Tick(world, explosionTick);
+        CDamageQueueSystem::Execute(world, explosionTick);
+        if (!(world.GetComponent<HealthComponent>(qInside).fCurrent < insideBefore) ||
+            std::fabs(
+                world.GetComponent<HealthComponent>(qOutside).fCurrent -
+                outsideBefore) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][SylasQW] FAIL: Q cue-radius damage timing drifted\n");
+            return false;
+        }
+
+        HealthComponent& sylasHealth =
+            world.GetComponent<HealthComponent>(sylas);
+        sylasHealth.fCurrent = sylasHealth.fMaximum - 200.f;
+        world.GetComponent<ChampionComponent>(sylas).hp = sylasHealth.fCurrent;
+        HealthComponent& wTargetHealth =
+            world.GetComponent<HealthComponent>(qInside);
+        wTargetHealth.fCurrent = wTargetHealth.fMaximum;
+        world.GetComponent<ChampionComponent>(qInside).hp = wTargetHealth.fCurrent;
+        const f32_t sylasHealthBefore = sylasHealth.fCurrent;
+        const f32_t wTargetBefore = wTargetHealth.fCurrent;
+
+        TickContext wTick = MakeProbeTickContext(
+            detonateTick + 1ull, rng, entityMap, walkable);
+        GameCommand wCommand{};
+        wCommand.kind = eCommandKind::CastSkill;
+        wCommand.issuerEntity = sylas;
+        wCommand.targetEntity = qInside;
+        wCommand.slot = static_cast<u8_t>(eSkillSlot::W);
+        wCommand.issuedAtTick = wTick.tickIndex;
+        wCommand.sequenceNum = 2u;
+        SkillDef wDef{};
+        wDef.champ = eChampion::SYLAS;
+        wDef.slot = wCommand.slot;
+        wDef.skillId = static_cast<u16_t>(
+            (static_cast<u32_t>(eChampion::SYLAS) << 8u) | wCommand.slot);
+        GameplayHookContext wHook{};
+        wHook.pWorld = &world;
+        wHook.casterEntity = sylas;
+        wHook.casterTeam = eTeam::Blue;
+        wHook.casterChampion = eChampion::SYLAS;
+        wHook.skillRank = 1u;
+        wHook.pDef = &wDef;
+        wHook.pCommand = &wCommand;
+        wHook.pTickCtx = &wTick;
+        if (!CGameplayHookRegistry::Instance().Dispatch(
+                MakeGameplayHookId(
+                    eChampion::SYLAS, GameplayHookVariant::W_CastFrame),
+                wHook))
+        {
+            std::printf("[SimLab][SylasQW] FAIL: W hook was not dispatched\n");
+            return false;
+        }
+        CDamageQueueSystem::Execute(world, wTick);
+
+        const f32_t finalDamage = wTargetBefore - wTargetHealth.fCurrent;
+        const f32_t actualHeal = sylasHealth.fCurrent - sylasHealthBefore;
+        if (finalDamage <= 0.f ||
+            std::fabs(actualHeal - finalDamage * 0.5f) > 0.001f ||
+            std::fabs(
+                world.GetComponent<ChampionComponent>(sylas).hp -
+                sylasHealth.fCurrent) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][SylasQW] FAIL: W actual-damage heal ratio drifted damage=%.3f heal=%.3f\n",
+                finalDamage,
+                actualHeal);
+            return false;
+        }
+
+        std::printf(
+            "[SimLab][SylasQW] PASS: delayed Q cue/damage radius and W final-damage healing\n");
         return true;
     }
 
@@ -6972,8 +10709,40 @@ namespace
             return false;
         }
 
+        flatbuffers::FlatBufferBuilder respawnBuilder;
+        Shared::Schema::EntitySnapshotBuilder entityBuilder(respawnBuilder);
+        entityBuilder.add_netId(91u);
+        entityBuilder.add_respawnRemainingSec(12.5f);
+        entityBuilder.add_respawnDurationSec(25.f);
+        std::vector<flatbuffers::Offset<Shared::Schema::EntitySnapshot>> entities;
+        entities.push_back(entityBuilder.Finish());
+        const auto entitiesOffset = respawnBuilder.CreateVector(entities);
+        Shared::Schema::SnapshotBuilder respawnSnapshotBuilder(respawnBuilder);
+        respawnSnapshotBuilder.add_serverTick(10u);
+        respawnSnapshotBuilder.add_entities(entitiesOffset);
+        respawnBuilder.Finish(respawnSnapshotBuilder.Finish());
+        flatbuffers::Verifier respawnVerifier(
+            respawnBuilder.GetBufferPointer(),
+            respawnBuilder.GetSize());
+        const Shared::Schema::Snapshot* pRespawn =
+            Shared::Schema::GetSnapshot(respawnBuilder.GetBufferPointer());
+        const Shared::Schema::EntitySnapshot* pRespawnEntity =
+            pRespawn && pRespawn->entities() && pRespawn->entities()->size() == 1u
+            ? pRespawn->entities()->Get(0)
+            : nullptr;
+        if (!Shared::Schema::VerifySnapshotBuffer(respawnVerifier) ||
+            !pRespawnEntity ||
+            pRespawnEntity->netId() != 91u ||
+            std::fabs(pRespawnEntity->respawnRemainingSec() - 12.5f) > 0.001f ||
+            std::fabs(pRespawnEntity->respawnDurationSec() - 25.f) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][CommandResultWire] FAIL: respawn fields round-trip mismatch\n");
+            return false;
+        }
+
         std::printf(
-            "[SimLab][CommandResultWire] PASS: legacy defaults and multi-slot feedback round-trip\n");
+            "[SimLab][CommandResultWire] PASS: legacy defaults, feedback, respawn round-trip\n");
         return true;
     }
 
@@ -7389,8 +11158,883 @@ namespace
             }
         }
 
+        struct HealthPurchaseCase
+        {
+            f32_t missingHealth = 0.f;
+            bool_t bDead = false;
+            const char* pLabel = nullptr;
+        };
+
+        static constexpr HealthPurchaseCase kHealthCases[] =
+        {
+            { 0.f, false, "full" },
+            { 125.f, false, "wounded" },
+            { 0.f, true, "dead" },
+        };
+
+        for (u32_t caseIndex = 0u;
+            caseIndex < static_cast<u32_t>(
+                sizeof(kHealthCases) / sizeof(kHealthCases[0]));
+            ++caseIndex)
+        {
+            const HealthPurchaseCase& testCase = kHealthCases[caseIndex];
+            CWorld world;
+            DeterministicRng rng(0x306500u + caseIndex);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            auto executor = CDefaultCommandExecutor::Create();
+            const EntityID championEntity = SpawnChampion(
+                world,
+                entityMap,
+                eChampion::ASHE,
+                static_cast<u8_t>(eTeam::Blue),
+                0u);
+
+            CStatSystem::Execute(
+                world,
+                ServerData::GetLoLGameplayDefinitionPack());
+            auto& health =
+                world.GetComponent<HealthComponent>(championEntity);
+            auto& champion =
+                world.GetComponent<ChampionComponent>(championEntity);
+            const f32_t baselineMaximum = health.fMaximum;
+            health.fCurrent =
+                baselineMaximum - testCase.missingHealth;
+            health.bIsDead = false;
+            champion.hp = health.fCurrent;
+            champion.maxHp = health.fMaximum;
+
+            world.GetComponent<GoldComponent>(championEntity).amount = 10000u;
+            GameCommand buyItem{};
+            buyItem.kind = eCommandKind::BuyItem;
+            buyItem.issuerEntity = championEntity;
+            buyItem.itemId = 3065u;
+            buyItem.sequenceNum = caseIndex + 1u;
+            TickContext tc = MakeProbeTickContext(
+                caseIndex + 1u,
+                rng,
+                entityMap,
+                walkable);
+            executor->ExecuteCommand(world, tc, buyItem);
+            const InventoryComponent& inventory =
+                world.GetComponent<InventoryComponent>(championEntity);
+            const StatComponent& dirtyStat =
+                world.GetComponent<StatComponent>(championEntity);
+            if (inventory.count != 1u ||
+                inventory.itemIds[0] != buyItem.itemId ||
+                !dirtyStat.bDirty)
+            {
+                std::printf(
+                    "[SimLab][ItemHealth] FAIL: purchase path label=%s count=%u slot0=%u dirty=%u\n",
+                    testCase.pLabel,
+                    static_cast<u32_t>(inventory.count),
+                    static_cast<u32_t>(inventory.itemIds[0]),
+                    dirtyStat.bDirty ? 1u : 0u);
+                return false;
+            }
+
+            if (testCase.bDead)
+            {
+                health.fCurrent = 0.f;
+                health.bIsDead = true;
+                champion.hp = 0.f;
+            }
+
+            CStatSystem::Execute(
+                world,
+                ServerData::GetLoLGameplayDefinitionPack());
+            constexpr f32_t kExpectedHealthDelta = 400.f;
+            const f32_t expectedMaximum =
+                baselineMaximum + kExpectedHealthDelta;
+            const f32_t expectedCurrent = testCase.bDead
+                ? 0.f
+                : expectedMaximum - testCase.missingHealth;
+            const StatComponent& stat =
+                world.GetComponent<StatComponent>(championEntity);
+            if (std::fabs(stat.hpMax - expectedMaximum) > 0.001f ||
+                std::fabs(health.fMaximum - expectedMaximum) > 0.001f ||
+                std::fabs(health.fCurrent - expectedCurrent) > 0.001f ||
+                health.bIsDead != testCase.bDead ||
+                std::fabs(champion.maxHp - health.fMaximum) > 0.001f ||
+                std::fabs(champion.hp - health.fCurrent) > 0.001f)
+            {
+                std::printf(
+                    "[SimLab][ItemHealth] FAIL: label=%s statMax=%.3f hp=%.3f/%.3f champion=%.3f/%.3f dead=%u\n",
+                    testCase.pLabel,
+                    stat.hpMax,
+                    health.fCurrent,
+                    health.fMaximum,
+                    champion.hp,
+                    champion.maxHp,
+                    health.bIsDead ? 1u : 0u);
+                return false;
+            }
+        }
+
         std::printf(
-            "[SimLab][ItemCoreStats] PASS: purchase path + core stat matrix + move scaling\n");
+            "[SimLab][ItemCoreStats] PASS: purchase path + core stat matrix + move scaling + health invariants\n");
+        return true;
+    }
+
+    bool_t RunSkillCooldownDefinitionReloadProbe()
+    {
+        CWorld world;
+        DeterministicRng rng(2026071901ull);
+        EntityIdMap entityMap;
+        FlatWalkable walkable;
+        const EntityID irelia = SpawnChampion(
+            world,
+            entityMap,
+            eChampion::IRELIA,
+            static_cast<u8_t>(eTeam::Blue),
+            0u);
+        if (irelia == NULL_ENTITY)
+            return false;
+
+        const GameplayDefinitionPack& previousPack =
+            ServerData::GetLoLGameplayDefinitionPack();
+        GameplayDefinitionPack reloadedPack = previousPack;
+        std::vector<SkillGameplayDef> reloadedSkills(
+            previousPack.skills,
+            previousPack.skills + previousPack.skillCount);
+        reloadedPack.skills = reloadedSkills.data();
+
+        const ChampionGameplayDef* pIrelia =
+            reloadedPack.FindChampion(eChampion::IRELIA);
+        SkillGameplayDef* pReloadedQ = nullptr;
+        if (pIrelia)
+        {
+            for (SkillGameplayDef& skill : reloadedSkills)
+            {
+                if (skill.id.value == pIrelia->skillLoadout[
+                    static_cast<u8_t>(eSkillSlot::Q)].value)
+                {
+                    pReloadedQ = &skill;
+                    break;
+                }
+            }
+        }
+        if (!pReloadedQ)
+            return false;
+
+        constexpr u8_t kProbeRank = 3u;
+        pReloadedQ->cooldown.cooldownSecByRank[kProbeRank - 1u] = 4.f;
+        world.GetComponent<SkillRankComponent>(irelia).ranks[
+            static_cast<u8_t>(eSkillSlot::Q)] = kProbeRank;
+
+        PracticeSkillEffectOverrideComponent overrides{};
+        overrides.count = 1u;
+        overrides.revision = 1u;
+        overrides.entries[0].slot = static_cast<u8_t>(eSkillSlot::Q);
+        overrides.entries[0].paramId = static_cast<u8_t>(
+            eSkillEffectParamId::CooldownSecOverride);
+        overrides.entries[0].value = 10.f;
+        world.AddComponent<PracticeSkillEffectOverrideComponent>(irelia, overrides);
+
+        TickContext previousTick = MakeProbeTickContext(
+            1ull, rng, entityMap, walkable);
+        previousTick.pDefinitions = &previousPack;
+        const f32_t previousCooldown =
+            GameplayDefinitionQuery::ResolveSkillCooldown(
+                world,
+                irelia,
+                previousTick,
+                eChampion::IRELIA,
+                static_cast<u8_t>(eSkillSlot::Q));
+
+        world.RemoveComponent<PracticeSkillEffectOverrideComponent>(irelia);
+        TickContext reloadedTick = previousTick;
+        reloadedTick.pDefinitions = &reloadedPack;
+        const f32_t reloadedCooldown =
+            GameplayDefinitionQuery::ResolveSkillCooldown(
+                world,
+                irelia,
+                reloadedTick,
+                eChampion::IRELIA,
+                static_cast<u8_t>(eSkillSlot::Q));
+
+        SkillSlotRuntime& active = world.GetComponent<SkillStateComponent>(irelia)
+            .slots[static_cast<u8_t>(eSkillSlot::Q)];
+        active.cooldownRemaining = 6.f;
+        active.cooldownDuration = 8.f;
+        CSkillCooldownSystem::RemapDefinitionCooldown(
+            active, previousCooldown, reloadedCooldown);
+        if (std::fabs(previousCooldown - 10.f) > 0.0001f ||
+            std::fabs(reloadedCooldown - 4.f) > 0.0001f ||
+            std::fabs(active.cooldownDuration - 3.2f) > 0.0001f ||
+            std::fabs(active.cooldownRemaining - 2.4f) > 0.0001f)
+        {
+            std::printf(
+                "[SimLab][CooldownReload] FAIL: old=%.3f new=%.3f duration=%.3f remaining=%.3f\n",
+                previousCooldown,
+                reloadedCooldown,
+                active.cooldownDuration,
+                active.cooldownRemaining);
+            return false;
+        }
+
+        SkillSlotRuntime ready{};
+        CSkillCooldownSystem::RemapDefinitionCooldown(ready, 10.f, 4.f);
+        SkillSlotRuntime invalid{};
+        invalid.cooldownRemaining =
+            (std::numeric_limits<f32_t>::quiet_NaN)();
+        invalid.cooldownDuration = 8.f;
+        CSkillCooldownSystem::RemapDefinitionCooldown(invalid, 10.f, 4.f);
+        SkillSlotRuntime negative{};
+        negative.cooldownRemaining = 1.f;
+        negative.cooldownDuration = 2.f;
+        CSkillCooldownSystem::RemapDefinitionCooldown(negative, -10.f, -4.f);
+        if (ready.cooldownRemaining != 0.f || ready.cooldownDuration != 0.f ||
+            invalid.cooldownRemaining != 0.f || invalid.cooldownDuration != 0.f ||
+            negative.cooldownRemaining != 0.f || negative.cooldownDuration != 0.f)
+        {
+            std::printf(
+                "[SimLab][CooldownReload] FAIL: ready/invalid bounds were not normalized\n");
+            return false;
+        }
+
+        std::printf(
+            "[SimLab][CooldownReload] PASS: rank/override order + progress/haste preservation\n");
+        return true;
+    }
+
+    bool_t RunRankedVariantDamageProbe()
+    {
+        struct VariantCase
+        {
+            eChampion champion;
+            u8_t slot;
+            eSkillEffectParamId param;
+            u8_t rankCount;
+            std::array<f32_t, kSkillRankValueMax> expected;
+            const char* pName;
+        };
+
+        const std::array<VariantCase, 5> cases = {{
+            { eChampion::YASUO, static_cast<u8_t>(eSkillSlot::Q),
+                eSkillEffectParamId::TornadoDamage, 5u,
+                { 100.f, 120.f, 140.f, 160.f, 180.f }, "Yasuo Q3" },
+            { eChampion::YASUO, static_cast<u8_t>(eSkillSlot::Q),
+                eSkillEffectParamId::DashAreaDamage, 5u,
+                { 70.f, 90.f, 110.f, 130.f, 150.f }, "Yasuo EQ" },
+            { eChampion::LEESIN, static_cast<u8_t>(eSkillSlot::Q),
+                eSkillEffectParamId::BaseDamage, 5u,
+                { 95.f, 95.f, 95.f, 95.f, 95.f }, "Lee Sin Q2" },
+            { eChampion::KALISTA, static_cast<u8_t>(eSkillSlot::E),
+                eSkillEffectParamId::DamagePerSpear, 5u,
+                { 30.f, 30.f, 30.f, 30.f, 30.f }, "Kalista E spear" },
+            { eChampion::EZREAL, static_cast<u8_t>(eSkillSlot::R),
+                eSkillEffectParamId::NonEpicBaseDamage, 3u,
+                { 150.f, 225.f, 300.f, 0.f, 0.f }, "Ezreal R non-epic" },
+        }};
+
+        const GameplayDefinitionPack& pack =
+            ServerData::GetLoLGameplayDefinitionPack();
+        CWorld world;
+        DeterministicRng rng(2026072001ull);
+        EntityIdMap entityMap;
+        FlatWalkable walkable;
+        TickContext tc = MakeProbeTickContext(1ull, rng, entityMap, walkable);
+
+        u32_t netId = 1u;
+        for (const VariantCase& test : cases)
+        {
+            const ChampionGameplayDef* pChampion = pack.FindChampion(test.champion);
+            const SkillGameplayDef* pSkill = pChampion
+                ? pack.FindSkill(pChampion->skillLoadout[test.slot])
+                : nullptr;
+            const SkillEffectParam* pParam = pSkill
+                ? FindSkillEffectParam(pSkill->effect, test.param)
+                : nullptr;
+            const EntityID caster = SpawnChampion(
+                world, entityMap, test.champion,
+                static_cast<u8_t>(eTeam::Blue), netId++);
+            if (!pParam || pParam->rankCount != test.rankCount)
+            {
+                std::printf(
+                    "[SimLab][RankedVariant] FAIL: %s missing/rankCount=%u\n",
+                    test.pName,
+                    pParam ? static_cast<unsigned>(pParam->rankCount) : 0u);
+                return false;
+            }
+
+            for (u8_t rank = 1u; rank <= test.rankCount; ++rank)
+            {
+                const f32_t raw = pParam->valueByRank[rank - 1u];
+                const f32_t resolved =
+                    GameplayDefinitionQuery::ResolveSkillEffectParamRanked(
+                        world, caster, tc, test.champion, test.slot, rank,
+                        test.param, -1.f);
+                const f32_t expected = test.expected[rank - 1u];
+                if (std::fabs(raw - expected) > 0.001f ||
+                    std::fabs(resolved - expected) > 0.001f)
+                {
+                    std::printf(
+                        "[SimLab][RankedVariant] FAIL: %s rank=%u expected=%.3f raw=%.3f resolved=%.3f\n",
+                        test.pName, static_cast<unsigned>(rank),
+                        expected, raw, resolved);
+                    return false;
+                }
+            }
+        }
+
+        const EntityID yasuo = SpawnChampion(
+            world, entityMap, eChampion::YASUO,
+            static_cast<u8_t>(eTeam::Blue), netId++);
+        constexpr std::array<f32_t, 5> kYasuoQFlat = {
+            60.f, 80.f, 100.f, 120.f, 140.f
+        };
+        for (u8_t rank = 1u; rank <= 5u; ++rank)
+        {
+            const f32_t resolved = GameplayDefinitionQuery::ResolveSkillFlatDamage(
+                world, yasuo, tc, eChampion::YASUO,
+                static_cast<u8_t>(eSkillSlot::Q), rank, -1.f);
+            if (std::fabs(resolved - kYasuoQFlat[rank - 1u]) > 0.001f)
+            {
+                std::printf(
+                    "[SimLab][RankedVariant] FAIL: Yasuo Q1/Q2 rank=%u expected=%.3f actual=%.3f\n",
+                    static_cast<unsigned>(rank), kYasuoQFlat[rank - 1u], resolved);
+                return false;
+            }
+        }
+
+        const f32_t radiusRankOne =
+            GameplayDefinitionQuery::ResolveSkillEffectParamRanked(
+                world, yasuo, tc, eChampion::YASUO,
+                static_cast<u8_t>(eSkillSlot::Q), 1u,
+                eSkillEffectParamId::Radius, -1.f);
+        const f32_t radiusRankFive =
+            GameplayDefinitionQuery::ResolveSkillEffectParamRanked(
+                world, yasuo, tc, eChampion::YASUO,
+                static_cast<u8_t>(eSkillSlot::Q), 5u,
+                eSkillEffectParamId::Radius, -1.f);
+        if (radiusRankOne < 0.f || std::fabs(radiusRankOne - radiusRankFive) > 0.001f)
+        {
+            std::printf(
+                "[SimLab][RankedVariant] FAIL: scalar param rank clamp first=%.3f fifth=%.3f\n",
+                radiusRankOne, radiusRankFive);
+            return false;
+        }
+
+        std::printf(
+            "[SimLab][RankedVariant] PASS: 5 variant arrays + Yasuo Q1/Q2 + scalar clamp\n");
+        return true;
+    }
+
+    bool_t RunChampionDamageAuthorityMatrixProbe()
+    {
+        const GameplayDefinitionPack& pack =
+            ServerData::GetLoLGameplayDefinitionPack();
+        constexpr f32_t kSourceBaseAd = 80.f;
+        constexpr f32_t kSourceBonusAd = 20.f;
+        constexpr f32_t kSourceTotalAd = 100.f;
+        constexpr f32_t kSourceAp = 50.f;
+        constexpr f32_t kTargetMaxHp = 1000000.f;
+        constexpr f32_t kTargetCurrentHp = 900000.f;
+        constexpr f32_t kCustomFlatSentinel = 37.f;
+        u32_t rankCaseCount = 0u;
+
+        const auto IsCustomFlat = [](eChampion champion, u8_t slot)
+        {
+            return
+                (champion == eChampion::YASUO &&
+                    slot == static_cast<u8_t>(eSkillSlot::Q)) ||
+                (champion == eChampion::KALISTA &&
+                    slot == static_cast<u8_t>(eSkillSlot::E)) ||
+                (champion == eChampion::LEESIN &&
+                    slot == static_cast<u8_t>(eSkillSlot::Q)) ||
+                (champion == eChampion::EZREAL &&
+                    slot == static_cast<u8_t>(eSkillSlot::R));
+        };
+        const auto ResolveRawDamage = [](
+            const DamageRequest& request,
+            const StatComponent& sourceStat,
+            f32_t targetMaxHp,
+            f32_t targetCurrentHp)
+        {
+            return request.flatAmount +
+                request.adRatioOverride * sourceStat.ad +
+                request.bonusAdRatioOverride * sourceStat.bonusAd +
+                request.apRatioOverride * sourceStat.ap +
+                request.targetMaxHpRatioOverride * targetMaxHp +
+                request.targetMissingHpRatioOverride *
+                    (targetMaxHp - targetCurrentHp);
+        };
+        const auto BuildPackOracle = [](
+            const DamageFormulaDef& formula,
+            EntityID source,
+            EntityID target,
+            eTeam sourceTeam,
+            eChampion champion,
+            u8_t slot,
+            u8_t rank,
+            eDamageSourceKind sourceKind)
+        {
+            DamageRequest oracle{};
+            oracle.source = source;
+            oracle.target = target;
+            oracle.sourceTeam = sourceTeam;
+            oracle.type = formula.type;
+            oracle.flatAmount = ResolveDamageFormulaRankedValue(
+                formula, formula.flatByRank, rank);
+            oracle.adRatioOverride = ResolveDamageFormulaRankedValue(
+                formula, formula.totalAdRatioByRank, rank);
+            oracle.bonusAdRatioOverride = ResolveDamageFormulaRankedValue(
+                formula, formula.bonusAdRatioByRank, rank);
+            oracle.apRatioOverride = ResolveDamageFormulaRankedValue(
+                formula, formula.apRatioByRank, rank);
+            oracle.targetMaxHpRatioOverride = ResolveDamageFormulaRankedValue(
+                formula, formula.targetMaxHpRatioByRank, rank);
+            oracle.targetMissingHpRatioOverride = ResolveDamageFormulaRankedValue(
+                formula, formula.targetMissingHpRatioByRank, rank);
+            oracle.skillId = static_cast<u16_t>(
+                (static_cast<u32_t>(champion) << 8u) | slot);
+            oracle.rank = rank > 0u ? rank : 1u;
+            oracle.iSourceSlot = slot;
+            oracle.eSourceKind = sourceKind;
+            oracle.flags = formula.flags;
+            return oracle;
+        };
+        const auto RequestsMatchFormula = [](
+            const DamageRequest& actual,
+            const DamageRequest& expected)
+        {
+            constexpr f32_t kTolerance = 0.0001f;
+            return actual.source == expected.source &&
+                actual.target == expected.target &&
+                actual.sourceTeam == expected.sourceTeam &&
+                actual.type == expected.type &&
+                std::fabs(actual.flatAmount - expected.flatAmount) <= kTolerance &&
+                std::fabs(actual.adRatioOverride - expected.adRatioOverride) <= kTolerance &&
+                std::fabs(actual.bonusAdRatioOverride - expected.bonusAdRatioOverride) <= kTolerance &&
+                std::fabs(actual.apRatioOverride - expected.apRatioOverride) <= kTolerance &&
+                std::fabs(actual.targetMaxHpRatioOverride - expected.targetMaxHpRatioOverride) <= kTolerance &&
+                std::fabs(actual.targetMissingHpRatioOverride - expected.targetMissingHpRatioOverride) <= kTolerance &&
+                actual.skillId == expected.skillId &&
+                actual.rank == expected.rank &&
+                actual.iSourceSlot == expected.iSourceSlot &&
+                actual.eSourceKind == expected.eSourceKind &&
+                actual.flags == expected.flags;
+        };
+
+        for (std::size_t championIndex = 0u;
+            championIndex < pack.championCount;
+            ++championIndex)
+        {
+            const ChampionGameplayDef& champion = pack.champions[championIndex];
+            for (u8_t slot = 0u; slot < kChampionSkillSlotCount; ++slot)
+            {
+                const SkillGameplayDef* pSkill =
+                    pack.FindSkill(champion.skillLoadout[slot]);
+                if (!pSkill || !pSkill->effect.damage.bValid)
+                {
+                    std::printf(
+                        "[SimLab][DamageAuthority] FAIL: champion=%u slot=%u missing formula\n",
+                        static_cast<unsigned>(champion.legacyChampion),
+                        static_cast<unsigned>(slot));
+                    return false;
+                }
+
+                const u8_t rankCount = pSkill->effect.damage.rankCount;
+                for (u8_t rank = 1u; rank <= rankCount; ++rank)
+                {
+                    CWorld world;
+                    DeterministicRng rng(
+                        2026071901ull + rankCaseCount);
+                    EntityIdMap entityMap;
+                    FlatWalkable walkable;
+                    const EntityID source = SpawnChampion(
+                        world,
+                        entityMap,
+                        champion.legacyChampion,
+                        static_cast<u8_t>(eTeam::Blue),
+                        0u);
+                    const EntityID target = SpawnChampion(
+                        world,
+                        entityMap,
+                        eChampion::GAREN,
+                        static_cast<u8_t>(eTeam::Red),
+                        5u);
+                    TickContext tc = MakeProbeTickContext(
+                        1ull,
+                        rng,
+                        entityMap,
+                        walkable);
+
+                    StatComponent& sourceStat =
+                        world.GetComponent<StatComponent>(source);
+                    sourceStat.baseAd = kSourceBaseAd;
+                    sourceStat.bonusAd = kSourceBonusAd;
+                    sourceStat.ad = kSourceTotalAd;
+                    sourceStat.ap = kSourceAp;
+                    sourceStat.critChance = 0.f;
+                    sourceStat.lifesteal = 0.f;
+                    sourceStat.bDirty = false;
+                    if (world.HasComponent<InventoryComponent>(source))
+                        world.GetComponent<InventoryComponent>(source) = {};
+                    if (world.HasComponent<FioraSimComponent>(source))
+                        world.GetComponent<FioraSimComponent>(source) = {};
+                    StatComponent& targetStat =
+                        world.GetComponent<StatComponent>(target);
+                    targetStat.baseArmor = 0.f;
+                    targetStat.bonusArmor = 0.f;
+                    targetStat.armor = 0.f;
+                    targetStat.baseMr = 0.f;
+                    targetStat.bonusMr = 0.f;
+                    targetStat.mr = 0.f;
+                    targetStat.bDirty = false;
+                    HealthComponent& targetHealth =
+                        world.GetComponent<HealthComponent>(target);
+                    targetHealth.fMaximum = kTargetMaxHp;
+                    targetHealth.fCurrent = kTargetCurrentHp;
+                    targetHealth.bIsDead = false;
+                    ChampionComponent& targetChampion =
+                        world.GetComponent<ChampionComponent>(target);
+                    targetChampion.maxHp = kTargetMaxHp;
+                    targetChampion.hp = kTargetCurrentHp;
+
+                    const eDamageSourceKind sourceKind = slot ==
+                        static_cast<u8_t>(eSkillSlot::BasicAttack)
+                        ? eDamageSourceKind::BasicAttack
+                        : eDamageSourceKind::Skill;
+                    const DamageRequest oracle = BuildPackOracle(
+                        pSkill->effect.damage,
+                        source,
+                        target,
+                        eTeam::Blue,
+                        champion.legacyChampion,
+                        slot,
+                        rank,
+                        sourceKind);
+                    DamageRequest built{};
+                    if (!GameplayDefinitionQuery::BuildSkillDamageRequest(
+                            world,
+                            source,
+                            target,
+                            tc,
+                            champion.legacyChampion,
+                            slot,
+                            rank,
+                            eTeam::Blue,
+                            sourceKind,
+                            built) ||
+                        !RequestsMatchFormula(built, oracle))
+                    {
+                        std::printf(
+                            "[SimLab][DamageAuthority] FAIL: champion=%u slot=%u rank=%u build-vs-pack\n",
+                            static_cast<unsigned>(champion.legacyChampion),
+                            static_cast<unsigned>(slot),
+                            static_cast<unsigned>(rank));
+                        return false;
+                    }
+
+                    DamageRequest submitted = built;
+                    DamageRequest expected = oracle;
+                    if (slot != static_cast<u8_t>(eSkillSlot::BasicAttack))
+                    {
+                        submitted.flatAmount = 0.f;
+                        submitted.adRatioOverride = 0.f;
+                        submitted.bonusAdRatioOverride = 0.f;
+                        submitted.apRatioOverride = 0.f;
+                        submitted.targetMaxHpRatioOverride = 0.f;
+                        submitted.targetMissingHpRatioOverride = 0.f;
+                        if (IsCustomFlat(champion.legacyChampion, slot))
+                        {
+                            submitted.flatAmount = kCustomFlatSentinel;
+                            expected.flatAmount = kCustomFlatSentinel;
+                        }
+                    }
+
+                    const f32_t expectedRaw = (std::max)(
+                        0.f,
+                        ResolveRawDamage(
+                            expected,
+                            sourceStat,
+                            kTargetMaxHp,
+                            kTargetCurrentHp));
+                    if (expectedRaw >= kTargetCurrentHp)
+                    {
+                        std::printf(
+                            "[SimLab][DamageAuthority] FAIL: champion=%u slot=%u rank=%u nonlethal fixture overflow=%.3f\n",
+                            static_cast<unsigned>(champion.legacyChampion),
+                            static_cast<unsigned>(slot),
+                            static_cast<unsigned>(rank),
+                            expectedRaw);
+                        return false;
+                    }
+                    EnqueueDamageRequest(world, submitted);
+                    CDamageQueueSystem::Execute(world, tc);
+                    const f32_t actualApplied = kTargetCurrentHp -
+                        world.GetComponent<HealthComponent>(target).fCurrent;
+                    const f32_t tolerance = (std::max)(
+                        0.05f,
+                        expectedRaw * 0.00001f);
+                    if (std::fabs(actualApplied - expectedRaw) > tolerance)
+                    {
+                        std::printf(
+                            "[SimLab][DamageAuthority] FAIL: champion=%u slot=%u rank=%u expected=%.3f actual=%.3f\n",
+                            static_cast<unsigned>(champion.legacyChampion),
+                            static_cast<unsigned>(slot),
+                            static_cast<unsigned>(rank),
+                            expectedRaw,
+                            actualApplied);
+                        return false;
+                    }
+                    ++rankCaseCount;
+                }
+            }
+        }
+
+        struct OverrideCase
+        {
+            eSkillEffectParamId param = eSkillEffectParamId::None;
+            f32_t value = 0.f;
+        };
+        const OverrideCase overrideCases[] = {
+            { eSkillEffectParamId::TotalAdRatio, 0.11f },
+            { eSkillEffectParamId::BonusAdRatio, 0.13f },
+            { eSkillEffectParamId::ApRatio, 0.17f },
+            { eSkillEffectParamId::TargetMaxHpRatio, 0.19f },
+            { eSkillEffectParamId::MissingHealthDamageRatio, 0.23f },
+        };
+        const auto ResolveOverrideField = [](
+            const DamageRequest& request,
+            eSkillEffectParamId param)
+        {
+            switch (param)
+            {
+            case eSkillEffectParamId::TotalAdRatio:
+                return request.adRatioOverride;
+            case eSkillEffectParamId::BonusAdRatio:
+                return request.bonusAdRatioOverride;
+            case eSkillEffectParamId::ApRatio:
+                return request.apRatioOverride;
+            case eSkillEffectParamId::TargetMaxHpRatio:
+                return request.targetMaxHpRatioOverride;
+            case eSkillEffectParamId::MissingHealthDamageRatio:
+                return request.targetMissingHpRatioOverride;
+            default:
+                return -1.f;
+            }
+        };
+
+        for (u8_t overrideIndex = 0u; overrideIndex < 5u; ++overrideIndex)
+        {
+            CWorld world;
+            DeterministicRng rng(2026071902ull + overrideIndex);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            const EntityID source = SpawnChampion(
+                world, entityMap, eChampion::EZREAL,
+                static_cast<u8_t>(eTeam::Blue), 0u);
+            const EntityID target = SpawnChampion(
+                world, entityMap, eChampion::GAREN,
+                static_cast<u8_t>(eTeam::Red), 5u);
+            TickContext tc = MakeProbeTickContext(1ull, rng, entityMap, walkable);
+            auto& sourceStat = world.GetComponent<StatComponent>(source);
+            sourceStat.baseAd = kSourceBaseAd;
+            sourceStat.bonusAd = kSourceBonusAd;
+            sourceStat.ad = kSourceTotalAd;
+            sourceStat.ap = kSourceAp;
+            sourceStat.critChance = 0.f;
+            sourceStat.lifesteal = 0.f;
+            sourceStat.bDirty = false;
+            if (world.HasComponent<InventoryComponent>(source))
+                world.GetComponent<InventoryComponent>(source) = {};
+            auto& targetStat = world.GetComponent<StatComponent>(target);
+            targetStat.baseArmor = 0.f;
+            targetStat.bonusArmor = 0.f;
+            targetStat.armor = 0.f;
+            targetStat.baseMr = 0.f;
+            targetStat.bonusMr = 0.f;
+            targetStat.mr = 0.f;
+            targetStat.bDirty = false;
+            auto& targetHealth = world.GetComponent<HealthComponent>(target);
+            targetHealth.fMaximum = kTargetMaxHp;
+            targetHealth.fCurrent = kTargetCurrentHp;
+            targetHealth.bIsDead = false;
+            auto& targetChampion = world.GetComponent<ChampionComponent>(target);
+            targetChampion.maxHp = kTargetMaxHp;
+            targetChampion.hp = kTargetCurrentHp;
+
+            auto& overrides =
+                world.AddComponent<PracticeSkillEffectOverrideComponent>(
+                    source,
+                    PracticeSkillEffectOverrideComponent{});
+            overrides.entries[0].slot = static_cast<u8_t>(eSkillSlot::Q);
+            overrides.entries[0].paramId = static_cast<u8_t>(
+                overrideCases[overrideIndex].param);
+            overrides.entries[0].value = overrideCases[overrideIndex].value;
+            overrides.count = 1u;
+
+            const ChampionGameplayDef* pEzreal =
+                pack.FindChampion(eChampion::EZREAL);
+            const SkillGameplayDef* pEzrealQ = pEzreal
+                ? pack.FindSkill(
+                    pEzreal->skillLoadout[static_cast<u8_t>(eSkillSlot::Q)])
+                : nullptr;
+            if (!pEzrealQ || !pEzrealQ->effect.damage.bValid)
+            {
+                std::printf(
+                    "[SimLab][DamageAuthority] FAIL: Ezreal Q oracle missing\n");
+                return false;
+            }
+            DamageRequest expected = BuildPackOracle(
+                pEzrealQ->effect.damage,
+                source,
+                target,
+                eTeam::Blue,
+                eChampion::EZREAL,
+                static_cast<u8_t>(eSkillSlot::Q),
+                3u,
+                eDamageSourceKind::Skill);
+            switch (overrideCases[overrideIndex].param)
+            {
+            case eSkillEffectParamId::TotalAdRatio:
+                expected.adRatioOverride = overrideCases[overrideIndex].value;
+                break;
+            case eSkillEffectParamId::BonusAdRatio:
+                expected.bonusAdRatioOverride = overrideCases[overrideIndex].value;
+                break;
+            case eSkillEffectParamId::ApRatio:
+                expected.apRatioOverride = overrideCases[overrideIndex].value;
+                break;
+            case eSkillEffectParamId::TargetMaxHpRatio:
+                expected.targetMaxHpRatioOverride = overrideCases[overrideIndex].value;
+                break;
+            case eSkillEffectParamId::MissingHealthDamageRatio:
+                expected.targetMissingHpRatioOverride = overrideCases[overrideIndex].value;
+                break;
+            default:
+                return false;
+            }
+
+            DamageRequest built{};
+            if (!GameplayDefinitionQuery::BuildSkillDamageRequest(
+                    world,
+                    source,
+                    target,
+                    tc,
+                    eChampion::EZREAL,
+                    static_cast<u8_t>(eSkillSlot::Q),
+                    3u,
+                    eTeam::Blue,
+                    eDamageSourceKind::Skill,
+                    built) ||
+                !RequestsMatchFormula(built, expected) ||
+                std::fabs(ResolveOverrideField(
+                    built,
+                    overrideCases[overrideIndex].param) -
+                    overrideCases[overrideIndex].value) > 0.0001f)
+            {
+                std::printf(
+                    "[SimLab][DamageAuthority] FAIL: live override build index=%u\n",
+                    static_cast<unsigned>(overrideIndex));
+                return false;
+            }
+            DamageRequest submitted = built;
+            submitted.adRatioOverride = 0.f;
+            submitted.bonusAdRatioOverride = 0.f;
+            submitted.apRatioOverride = 0.f;
+            submitted.targetMaxHpRatioOverride = 0.f;
+            submitted.targetMissingHpRatioOverride = 0.f;
+            const f32_t expectedApplied = ResolveRawDamage(
+                expected,
+                sourceStat,
+                kTargetMaxHp,
+                kTargetCurrentHp);
+            if (expectedApplied >= kTargetCurrentHp)
+            {
+                std::printf(
+                    "[SimLab][DamageAuthority] FAIL: live override nonlethal fixture index=%u damage=%.3f\n",
+                    static_cast<unsigned>(overrideIndex),
+                    expectedApplied);
+                return false;
+            }
+            EnqueueDamageRequest(world, submitted);
+            CDamageQueueSystem::Execute(world, tc);
+            const f32_t actualApplied = kTargetCurrentHp -
+                world.GetComponent<HealthComponent>(target).fCurrent;
+            if (std::fabs(actualApplied - expectedApplied) > 0.05f)
+            {
+                std::printf(
+                    "[SimLab][DamageAuthority] FAIL: live override index=%u expected=%.3f actual=%.3f\n",
+                    static_cast<unsigned>(overrideIndex),
+                    expectedApplied,
+                    actualApplied);
+                return false;
+            }
+        }
+
+        {
+            CWorld world;
+            DeterministicRng rng(2026071903ull);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            const EntityID kindred = SpawnChampion(
+                world, entityMap, eChampion::KINDRED,
+                static_cast<u8_t>(eTeam::Blue), 0u);
+            const EntityID target = SpawnChampion(
+                world, entityMap, eChampion::GAREN,
+                static_cast<u8_t>(eTeam::Red), 5u);
+            world.GetComponent<TransformComponent>(kindred).SetPosition({ 0.f, 0.f, 0.f });
+            world.GetComponent<TransformComponent>(target).SetPosition({ 0.f, 0.f, 0.f });
+            TickContext tc = MakeProbeTickContext(1ull, rng, entityMap, walkable);
+            GameCommand wCommand{};
+            wCommand.groundPos = { 0.f, 0.f, 0.f };
+            GameplayHookContext wHook{};
+            wHook.pWorld = &world;
+            wHook.casterEntity = kindred;
+            wHook.casterTeam = eTeam::Blue;
+            wHook.casterChampion = eChampion::KINDRED;
+            wHook.skillRank = 4u;
+            wHook.pCommand = &wCommand;
+            wHook.pTickCtx = &tc;
+            KindredGameSim::RegisterHooks();
+            if (!CGameplayHookRegistry::Instance().Dispatch(
+                    MakeGameplayHookId(
+                        eChampion::KINDRED,
+                        GameplayHookVariant::W_CastFrame),
+                    wHook))
+            {
+                std::printf(
+                    "[SimLab][DamageAuthority] FAIL: Kindred W hook dispatch\n");
+                return false;
+            }
+            auto& state = world.GetComponent<KindredSimComponent>(kindred);
+            if (state.uWCastRank != 4u || state.fWRemainingSec <= 0.f)
+            {
+                std::printf(
+                    "[SimLab][DamageAuthority] FAIL: Kindred W cast-rank capture\n");
+                return false;
+            }
+            state.fWTickAccumulatorSec = 0.f;
+            world.GetComponent<SkillRankComponent>(kindred)
+                .ranks[static_cast<u8_t>(eSkillSlot::W)] = 1u;
+            KindredGameSim::Tick(world, tc);
+            bool_t foundRankFourRequest = false;
+            world.ForEach<DamageRequestComponent>(
+                [&](EntityID, DamageRequestComponent& request)
+                {
+                    foundRankFourRequest = foundRankFourRequest ||
+                        (request.source == kindred &&
+                            request.target == target &&
+                            request.iSourceSlot ==
+                                static_cast<u8_t>(eSkillSlot::W) &&
+                            request.rank == 4u &&
+                            request.eSourceKind == eDamageSourceKind::Skill);
+                });
+            if (!foundRankFourRequest)
+            {
+                std::printf(
+                    "[SimLab][DamageAuthority] FAIL: Kindred W cast-rank route\n");
+                return false;
+            }
+        }
+
+        std::printf(
+            "[SimLab][DamageAuthority] PASS: 17 champions / 85 skills / %u rank cases + live overrides + Kindred cast rank\n",
+            rankCaseCount);
         return true;
     }
 
@@ -7461,8 +12105,17 @@ namespace
             world, entityMap, eChampion::GAREN,
             static_cast<u8_t>(eTeam::Red), 5u);
         TickContext tc = MakeProbeTickContext(1ull, rng, entityMap, walkable);
+        const ChampionGameplayDef* pEzreal = pack.FindChampion(eChampion::EZREAL);
+        const SkillGameplayDef* pEzrealQ = pEzreal
+            ? pack.FindSkill(
+                pEzreal->skillLoadout[static_cast<u8_t>(eSkillSlot::Q)])
+            : nullptr;
+        const DamageFormulaDef* pEzrealQDamage = pEzrealQ
+            ? &pEzrealQ->effect.damage
+            : nullptr;
         DamageRequest request{};
-        if (!GameplayDefinitionQuery::BuildSkillDamageRequest(
+        if (!pEzrealQDamage ||
+            !GameplayDefinitionQuery::BuildSkillDamageRequest(
                 world,
                 source,
                 target,
@@ -7473,19 +12126,189 @@ namespace
                 eTeam::Blue,
                 eDamageSourceKind::Skill,
                 request) ||
-            std::fabs(request.flatAmount - 70.f) > 0.001f ||
-            std::fabs(request.adRatioOverride - 1.3f) > 0.001f ||
-            std::fabs(request.apRatioOverride - 0.4f) > 0.001f ||
-            request.type != eDamageType::Physical ||
-            (request.flags & DamageFlag_OnHit) == 0u)
+            std::fabs(request.flatAmount - ResolveDamageFormulaRankedValue(
+                *pEzrealQDamage, pEzrealQDamage->flatByRank, 3u)) > 0.001f ||
+            std::fabs(request.adRatioOverride - ResolveDamageFormulaRankedValue(
+                *pEzrealQDamage, pEzrealQDamage->totalAdRatioByRank, 3u)) > 0.001f ||
+            std::fabs(request.apRatioOverride - ResolveDamageFormulaRankedValue(
+                *pEzrealQDamage, pEzrealQDamage->apRatioByRank, 3u)) > 0.001f ||
+            request.type != pEzrealQDamage->type ||
+            request.flags != pEzrealQDamage->flags)
         {
             std::printf(
-                "[SimLab][FormulaData] FAIL: Ezreal Q rank-3 request was not built from the pack\n");
+                "[SimLab][FormulaData] FAIL: Ezreal Q rank-3 request drifted from current pack\n");
             return false;
         }
 
+        const auto VerifyScaledSkillDamage = [](
+            eChampion sourceChampion,
+            u8_t slot,
+            u8_t rank,
+            f32_t skillDamageScale,
+            f32_t sourceAd,
+            f32_t sourceAp,
+            f32_t targetMaxHp,
+            f32_t targetCurrentHp)
+        {
+            CWorld damageWorld;
+            DeterministicRng damageRng(
+                2026071803ull + static_cast<u64_t>(sourceChampion));
+            EntityIdMap damageEntityMap;
+            FlatWalkable damageWalkable;
+            const EntityID damageSource = SpawnChampion(
+                damageWorld,
+                damageEntityMap,
+                sourceChampion,
+                static_cast<u8_t>(eTeam::Blue),
+                0u);
+            const EntityID damageTarget = SpawnChampion(
+                damageWorld,
+                damageEntityMap,
+                eChampion::GAREN,
+                static_cast<u8_t>(eTeam::Red),
+                5u);
+
+            auto& sourceStat =
+                damageWorld.GetComponent<StatComponent>(damageSource);
+            sourceStat.baseAd = sourceAd;
+            sourceStat.bonusAd = 0.f;
+            sourceStat.ad = sourceAd;
+            sourceStat.ap = sourceAp;
+            sourceStat.critChance = 0.f;
+            sourceStat.bDirty = false;
+
+            auto& targetStat =
+                damageWorld.GetComponent<StatComponent>(damageTarget);
+            targetStat.baseArmor = 0.f;
+            targetStat.bonusArmor = 0.f;
+            targetStat.armor = 0.f;
+            targetStat.baseMr = 0.f;
+            targetStat.bonusMr = 0.f;
+            targetStat.mr = 0.f;
+            targetStat.bDirty = false;
+
+            auto& targetHealth =
+                damageWorld.GetComponent<HealthComponent>(damageTarget);
+            targetHealth.fMaximum = targetMaxHp;
+            targetHealth.fCurrent = targetCurrentHp;
+            targetHealth.bIsDead = false;
+            auto& targetChampion =
+                damageWorld.GetComponent<ChampionComponent>(damageTarget);
+            targetChampion.maxHp = targetMaxHp;
+            targetChampion.hp = targetCurrentHp;
+
+            TickContext damageTick = MakeProbeTickContext(
+                1ull,
+                damageRng,
+                damageEntityMap,
+                damageWalkable);
+            DamageRequest damageRequest{};
+            if (!GameplayDefinitionQuery::BuildSkillDamageRequest(
+                    damageWorld,
+                    damageSource,
+                    damageTarget,
+                    damageTick,
+                    sourceChampion,
+                    slot,
+                    rank,
+                    eTeam::Blue,
+                    eDamageSourceKind::Skill,
+                    damageRequest))
+            {
+                return false;
+            }
+            damageRequest.skillDamageScale = skillDamageScale;
+            const f32_t expectedDamage = skillDamageScale * (
+                damageRequest.flatAmount +
+                damageRequest.adRatioOverride * sourceStat.ad +
+                damageRequest.bonusAdRatioOverride * sourceStat.bonusAd +
+                damageRequest.apRatioOverride * sourceStat.ap +
+                damageRequest.targetMaxHpRatioOverride * targetMaxHp +
+                damageRequest.targetMissingHpRatioOverride *
+                    (targetMaxHp - targetCurrentHp));
+            const EntityID requestEntity = damageWorld.CreateEntity();
+            damageWorld.AddComponent<DamageRequestComponent>(
+                requestEntity,
+                damageRequest);
+            CDamageQueueSystem::Execute(damageWorld, damageTick);
+            const f32_t actualDamage = targetCurrentHp -
+                damageWorld.GetComponent<HealthComponent>(damageTarget).fCurrent;
+            return std::fabs(actualDamage - expectedDamage) <= 0.001f;
+        };
+
+        if (!VerifyScaledSkillDamage(
+                eChampion::IRELIA,
+                static_cast<u8_t>(eSkillSlot::W),
+                1u,
+                3.f,
+                100.f,
+                100.f,
+                2000.f,
+                2000.f) ||
+            !VerifyScaledSkillDamage(
+                eChampion::VIEGO,
+                static_cast<u8_t>(eSkillSlot::R),
+                1u,
+                0.5f,
+                100.f,
+                0.f,
+                2000.f,
+                1000.f))
+        {
+            std::printf(
+                "[SimLab][FormulaData] FAIL: scaled skill formula execution drifted\n");
+            return false;
+        }
+
+        const SpawnLoadoutPolicyDef& respawnPolicy =
+            ServerData::GetLoLSpawnObjectDefinitionPack().spawnLoadout;
+        f32_t practiceRespawnSeconds[
+            SpawnLoadoutPolicyDef::kRespawnLevelCount]{};
+        practiceRespawnSeconds[17] = 5.f;
+        const auto RespawnNear = [](f32_t lhs, f32_t rhs)
+        {
+            return std::fabs(lhs - rhs) <= 0.0001f;
+        };
+        if (!RespawnNear(respawnPolicy.ResolveRespawnDelaySec(0u, 0.f), 10.f) ||
+            !RespawnNear(respawnPolicy.ResolveRespawnDelaySec(255u, 0.f), 52.5f) ||
+            !RespawnNear(respawnPolicy.ResolveRespawnDelaySec(
+                18u, 0.f, false, practiceRespawnSeconds), 52.5f) ||
+            !RespawnNear(respawnPolicy.ResolveRespawnDelaySec(
+                18u, 0.f, true, practiceRespawnSeconds), 5.f) ||
+            !RespawnNear(
+                SpawnLoadoutPolicyDef::ResolveRespawnTimeIncreaseFactor(900.f),
+                0.f) ||
+            !RespawnNear(
+                SpawnLoadoutPolicyDef::ResolveRespawnTimeIncreaseFactor(930.f),
+                0.00425f) ||
+            !RespawnNear(
+                SpawnLoadoutPolicyDef::ResolveRespawnTimeIncreaseFactor(1800.f),
+                0.1275f) ||
+            !RespawnNear(
+                SpawnLoadoutPolicyDef::ResolveRespawnTimeIncreaseFactor(1830.f),
+                0.1305f) ||
+            !RespawnNear(
+                SpawnLoadoutPolicyDef::ResolveRespawnTimeIncreaseFactor(2700.f),
+                0.2175f) ||
+            !RespawnNear(
+                SpawnLoadoutPolicyDef::ResolveRespawnTimeIncreaseFactor(2730.f),
+                0.232f) ||
+            !RespawnNear(
+                SpawnLoadoutPolicyDef::ResolveRespawnTimeIncreaseFactor(3300.f),
+                0.5f) ||
+            !RespawnNear(respawnPolicy.ResolveRespawnDelaySec(18u, 3300.f), 78.75f))
+        {
+            std::printf(
+                "[SimLab][FormulaData] FAIL: respawn level/time/practice contract drifted\n");
+            return false;
+        }
+
+        if (!RunRankedVariantDamageProbe() ||
+            !RunChampionDamageAuthorityMatrixProbe())
+            return false;
+
         std::printf(
-            "[SimLab][FormulaData] PASS: 17 champions, 85 skills, ranked costs/cooldowns/damage\n");
+            "[SimLab][FormulaData] PASS: ranked data, scaled damage execution, respawn contract\n");
         return true;
     }
 
@@ -8373,23 +13196,23 @@ namespace
 
         static constexpr BasicAttackWindupExpectation kExpected[] =
         {
-            { eChampion::IRELIA, 0.16f },
+            { eChampion::IRELIA, 0.2f },
             { eChampion::YASUO, 0.175f },
-            { eChampion::KALISTA, 0.2f },
-            { eChampion::GAREN, 0.2f },
-            { eChampion::ZED, 0.2f },
-            { eChampion::RIVEN, 0.2f },
-            { eChampion::EZREAL, 0.2f },
-            { eChampion::FIORA, 0.2f },
-            { eChampion::JAX, 0.2f },
-            { eChampion::LEESIN, 0.133333f },
-            { eChampion::KINDRED, 0.133333f },
-            { eChampion::MASTERYI, 0.133333f },
-            { eChampion::ANNIE, 0.2f },
-            { eChampion::ASHE, 0.166667f },
-            { eChampion::VIEGO, 0.2f },
-            { eChampion::YONE, 0.196078f },
-            { eChampion::SYLAS, 0.133333f },
+            { eChampion::KALISTA, 0.25f },
+            { eChampion::GAREN, 0.25f },
+            { eChampion::ZED, 0.25f },
+            { eChampion::RIVEN, 0.25f },
+            { eChampion::EZREAL, 0.25f },
+            { eChampion::FIORA, 0.25f },
+            { eChampion::JAX, 0.25f },
+            { eChampion::LEESIN, 0.166667f },
+            { eChampion::KINDRED, 0.166667f },
+            { eChampion::MASTERYI, 0.166667f },
+            { eChampion::ANNIE, 0.25f },
+            { eChampion::ASHE, 0.208333f },
+            { eChampion::VIEGO, 0.25f },
+            { eChampion::YONE, 0.245098f },
+            { eChampion::SYLAS, 0.166667f },
         };
 
         for (const BasicAttackWindupExpectation& expected : kExpected)
@@ -8434,11 +13257,113 @@ namespace
         return true;
     }
 
+    bool_t RunAttackChaseResolvedTargetProbe()
+    {
+        CWorld world;
+        DeterministicRng rng(2026071903ull);
+        EntityIdMap entityMap;
+        FlatWalkable walkable;
+        auto executor = CDefaultCommandExecutor::Create();
+
+        const EntityID kalista = SpawnChampion(
+            world, entityMap, eChampion::KALISTA,
+            static_cast<u8_t>(eTeam::Blue), 0u);
+        const EntityID target = SpawnChampion(
+            world, entityMap, eChampion::GAREN,
+            static_cast<u8_t>(eTeam::Red), 5u);
+        const Vec3 targetPosition{ 12.f, 0.f, 0.f };
+        const Vec3 resolvedMoveTarget{ 10.f, 0.f, 0.f };
+        world.GetComponent<TransformComponent>(kalista).SetPosition(Vec3{});
+        world.GetComponent<TransformComponent>(target).SetPosition(targetPosition);
+        walkable.bOverridePathTarget = true;
+        walkable.overriddenPathTarget = resolvedMoveTarget;
+
+        GameCommand attack{};
+        attack.kind = eCommandKind::BasicAttack;
+        attack.issuerEntity = kalista;
+        attack.targetEntity = target;
+        attack.sequenceNum = 77u;
+        attack.direction = Vec3{ 1.f, 0.f, 0.f };
+        TickContext tick1 = MakeProbeTickContext(1ull, rng, entityMap, walkable);
+        const CommandExecutionResult result =
+            executor->ExecuteCommand(world, tick1, attack);
+        if (result.state != eCommandExecutionState::Accepted ||
+            !world.HasComponent<AttackChaseComponent>(kalista) ||
+            !world.HasComponent<MoveTargetComponent>(kalista))
+        {
+            std::printf("[SimLab][AttackChaseResolved] FAIL: chase was not created\n");
+            return false;
+        }
+
+        const AttackChaseComponent& chase =
+            world.GetComponent<AttackChaseComponent>(kalista);
+        const MoveTargetComponent& initialMove =
+            world.GetComponent<MoveTargetComponent>(kalista);
+        const f32_t expected = AttackChaseGeometry::ResolveMoveArriveRadius(
+            chase.effectiveRange,
+            targetPosition,
+            resolvedMoveTarget);
+        const auto Near = [](f32_t lhs, f32_t rhs)
+        {
+            return std::fabs(lhs - rhs) <= 0.0001f;
+        };
+        if (!Near(initialMove.target.x, resolvedMoveTarget.x) ||
+            !Near(initialMove.arriveRadius, expected))
+        {
+            std::printf(
+                "[SimLab][AttackChaseResolved] FAIL: start target=%.3f radius=%.3f/%.3f\n",
+                initialMove.target.x,
+                initialMove.arriveRadius,
+                expected);
+            return false;
+        }
+
+        const Vec3 worstCaseArrival{
+            resolvedMoveTarget.x - expected,
+            resolvedMoveTarget.y,
+            resolvedMoveTarget.z
+        };
+        const f32_t worstCaseRawDistance = std::sqrt(
+            WintersMath::DistanceSqXZ(worstCaseArrival, targetPosition));
+        if (worstCaseRawDistance > chase.effectiveRange - 0.049f)
+        {
+            std::printf(
+                "[SimLab][AttackChaseResolved] FAIL: raw target remains out of range %.3f/%.3f\n",
+                worstCaseRawDistance,
+                chase.effectiveRange);
+            return false;
+        }
+
+        world.GetComponent<AttackChaseComponent>(kalista).repathTimer = 0.f;
+        std::vector<GameCommand> pendingCommands;
+        TickContext tick2 = MakeProbeTickContext(2ull, rng, entityMap, walkable);
+        CAttackChaseSystem::Execute(world, tick2, pendingCommands);
+        const MoveTargetComponent& repathMove =
+            world.GetComponent<MoveTargetComponent>(kalista);
+        if (!pendingCommands.empty() ||
+            !Near(repathMove.target.x, resolvedMoveTarget.x) ||
+            !Near(repathMove.arriveRadius, expected))
+        {
+            std::printf(
+                "[SimLab][AttackChaseResolved] FAIL: repath commands=%zu target=%.3f radius=%.3f/%.3f\n",
+                pendingCommands.size(),
+                repathMove.target.x,
+                repathMove.arriveRadius,
+                expected);
+            return false;
+        }
+
+        std::printf(
+            "[SimLab][AttackChaseResolved] PASS: offset=2.000 radius=%.3f\n",
+            expected);
+        return true;
+    }
+
     bool_t RunAttackSpeedLabMatrixProbe()
     {
         static constexpr f32_t kTargetAttackSpeeds[] =
         {
-            0.8f, 1.0f, 1.5f, 2.0f, 2.5f,
+            0.8f, 1.0f, 1.5f, 2.0f, 2.5f, 3.003f,
         };
 
         const auto NearlyEqual = [](f32_t lhs, f32_t rhs)
@@ -8460,6 +13385,79 @@ namespace
         const ChampionBasicAttackTimingDefaults attackTiming =
             GetDefaultChampionBasicAttackTiming(eChampion::IRELIA);
         u32_t sequence = 1u;
+
+        // Level-6 item/growth formula control. Product rune/passive behavior is
+        // intentionally outside this stat aggregation probe.
+        {
+            CWorld itemWorld;
+            DeterministicRng itemRng(2026071801ull);
+            EntityIdMap itemEntityMap;
+            FlatWalkable itemWalkable;
+            auto itemExecutor = CDefaultCommandExecutor::Create();
+            const EntityID itemIrelia = SpawnChampion(
+                itemWorld,
+                itemEntityMap,
+                eChampion::IRELIA,
+                static_cast<u8_t>(eTeam::Blue),
+                0u);
+            itemWorld.GetComponent<GoldComponent>(itemIrelia).amount = 10000u;
+
+            static constexpr u16_t kItems[] = { 3078u, 3153u };
+            static constexpr u32_t kExpectedGold[] = { 6667u, 3467u };
+            for (u32_t itemIndex = 0u; itemIndex < 2u; ++itemIndex)
+            {
+                GameCommand buy{};
+                buy.kind = eCommandKind::BuyItem;
+                buy.issuerEntity = itemIrelia;
+                buy.itemId = kItems[itemIndex];
+                buy.sequenceNum = itemIndex + 1u;
+                TickContext itemTick = MakeProbeTickContext(
+                    itemIndex + 1u,
+                    itemRng,
+                    itemEntityMap,
+                    itemWalkable);
+                itemExecutor->ExecuteCommand(itemWorld, itemTick, buy);
+
+                const InventoryComponent& inventory =
+                    itemWorld.GetComponent<InventoryComponent>(itemIrelia);
+                const GoldComponent& gold =
+                    itemWorld.GetComponent<GoldComponent>(itemIrelia);
+                const StatComponent& pendingStat =
+                    itemWorld.GetComponent<StatComponent>(itemIrelia);
+                if (inventory.count != itemIndex + 1u ||
+                    inventory.itemIds[itemIndex] != kItems[itemIndex] ||
+                    gold.amount != kExpectedGold[itemIndex] ||
+                    !pendingStat.bDirty)
+                {
+                    std::printf(
+                        "[SimLab][AttackSpeedLab] FAIL: Irelia core item %u count=%u slot=%u gold=%u dirty=%u\n",
+                        static_cast<u32_t>(kItems[itemIndex]),
+                        static_cast<u32_t>(inventory.count),
+                        static_cast<u32_t>(inventory.itemIds[itemIndex]),
+                        gold.amount,
+                        pendingStat.bDirty ? 1u : 0u);
+                    return false;
+                }
+            }
+
+            CStatSystem::Execute(
+                itemWorld,
+                ServerData::GetLoLGameplayDefinitionPack());
+            const StatComponent& itemStat =
+                itemWorld.GetComponent<StatComponent>(itemIrelia);
+            if (!NearlyEqual(itemStat.bonusAttackSpeed, 0.55f) ||
+                !NearlyEqual(itemStat.attackSpeed, 1.08158f))
+            {
+                std::printf(
+                    "[SimLab][AttackSpeedLab] FAIL: Irelia Trinity+BORK level6 bonus=%.6f/0.550000 effective=%.6f/1.081580\n",
+                    itemStat.bonusAttackSpeed,
+                    itemStat.attackSpeed);
+                return false;
+            }
+            std::printf(
+                "[SimLab][AttackSpeedLab] Irelia level6 Trinity+BORK attackSpeed=%.6f\n",
+                itemStat.attackSpeed);
+        }
 
         for (const f32_t targetAttackSpeed : kTargetAttackSpeeds)
         {
@@ -8598,6 +13596,92 @@ namespace
                 return false;
             }
 
+            const u64_t expectedCadenceTicks = static_cast<u64_t>(std::ceil(
+                static_cast<f64_t>(expectedCooldown - 0.000001f) *
+                static_cast<f64_t>(DeterministicTime::kTicksPerSecond)));
+            constexpr u64_t kSustainTicks =
+                10u * DeterministicTime::kTicksPerSecond;
+            u32_t acceptedAttackCount = 1u;
+            for (u64_t elapsedTick = 1u;
+                elapsedTick <= kSustainTicks;
+                ++elapsedTick)
+            {
+                TickContext cadenceTick = MakeProbeTickContext(
+                    attackTick.tickIndex + elapsedTick,
+                    rng,
+                    entityMap,
+                    walkable);
+                CSkillCooldownSystem::Execute(world, cadenceTick);
+                CCombatActionSystem::Execute(world, cadenceTick);
+                std::vector<GameCommand> pendingCommands;
+                CAttackChaseSystem::Execute(
+                    world,
+                    cadenceTick,
+                    pendingCommands);
+
+                const bool_t bExpectedAttack =
+                    elapsedTick % expectedCadenceTicks == 0u;
+                if (pendingCommands.size() != (bExpectedAttack ? 1u : 0u))
+                {
+                    std::printf(
+                        "[SimLab][AttackSpeedLab] FAIL: chase emission target=%.3f tick=%llu cadence=%llu commands=%zu expected=%u\n",
+                        targetAttackSpeed,
+                        static_cast<unsigned long long>(elapsedTick),
+                        static_cast<unsigned long long>(expectedCadenceTicks),
+                        pendingCommands.size(),
+                        bExpectedAttack ? 1u : 0u);
+                    return false;
+                }
+
+                if (bExpectedAttack)
+                {
+                    const GameCommand& repeatAttack = pendingCommands[0];
+                    const CommandExecutionResult repeatResult =
+                        executor->ExecuteCommand(world, cadenceTick, repeatAttack);
+                    const CombatActionComponent* pRepeatAction =
+                        world.TryGetComponent<CombatActionComponent>(attacker);
+                    const SkillSlotRuntime& repeatSlot = world
+                        .GetComponent<SkillStateComponent>(attacker)
+                        .slots[0];
+                    if (repeatResult.state != eCommandExecutionState::Accepted ||
+                        repeatAttack.sequenceNum != attack.sequenceNum ||
+                        !pRepeatAction ||
+                        pRepeatAction->uStartTick != cadenceTick.tickIndex ||
+                        pRepeatAction->uSequenceNum != attack.sequenceNum ||
+                        !NearlyEqual(repeatSlot.cooldownRemaining, expectedCooldown) ||
+                        !NearlyEqual(repeatSlot.cooldownDuration, expectedCooldown))
+                    {
+                        std::printf(
+                            "[SimLab][AttackSpeedLab] FAIL: repeat start target=%.3f tick=%llu state=%u seq=%u actionTick=%llu actionSeq=%u cooldown=%.9f/%.9f\n",
+                            targetAttackSpeed,
+                            static_cast<unsigned long long>(elapsedTick),
+                            static_cast<u32_t>(repeatResult.state),
+                            repeatAttack.sequenceNum,
+                            pRepeatAction
+                                ? static_cast<unsigned long long>(pRepeatAction->uStartTick)
+                                : 0ull,
+                            pRepeatAction ? pRepeatAction->uSequenceNum : 0u,
+                            repeatSlot.cooldownRemaining,
+                            expectedCooldown);
+                        return false;
+                    }
+                    ++acceptedAttackCount;
+                }
+            }
+
+            const u32_t expectedAttackCount = 1u + static_cast<u32_t>(
+                kSustainTicks / expectedCadenceTicks);
+            if (acceptedAttackCount != expectedAttackCount)
+            {
+                std::printf(
+                    "[SimLab][AttackSpeedLab] FAIL: sustained count target=%.3f attacks=%u/%u cadenceTicks=%llu\n",
+                    targetAttackSpeed,
+                    acceptedAttackCount,
+                    expectedAttackCount,
+                    static_cast<unsigned long long>(expectedCadenceTicks));
+                return false;
+            }
+
             world.RemoveComponent<PracticeChampionStatOverrideComponent>(attacker);
             world.GetComponent<StatComponent>(attacker).bDirty = true;
             CStatSystem::Execute(
@@ -8618,16 +13702,18 @@ namespace
             }
 
             std::printf(
-                "[SimLab][AttackSpeedLab] target=%.3f cooldown=%.3f actionTicks=%llu windupTicks=%llu\n",
+                "[SimLab][AttackSpeedLab] target=%.3f cooldown=%.3f cadenceTicks=%llu attacks10s=%u actionTicks=%llu windupTicks=%llu\n",
                 targetAttackSpeed,
                 expectedCooldown,
+                static_cast<unsigned long long>(expectedCadenceTicks),
+                acceptedAttackCount,
                 static_cast<unsigned long long>(actualActionTicks),
                 static_cast<unsigned long long>(actualWindupTicks));
             ++sequence;
         }
 
         std::printf(
-            "[SimLab][AttackSpeedLab] PASS: effective 0.8..2.5, authoritative cadence/action/windup, clear restore\n");
+            "[SimLab][AttackSpeedLab] PASS: effective 0.8..3.003, 10-second chase cadence/action/windup, clear restore\n");
         return true;
     }
 
@@ -12158,22 +17244,714 @@ namespace
                 kChampionAIShadowCandidateCountV1));
         return true;
     }
+    bool_t RunObjectiveBuffsProbe()
+    {
+        const auto NearlyEqual = [](f32_t lhs, f32_t rhs)
+        {
+            return std::fabs(lhs - rhs) <= 0.01f;
+        };
+        CWorld world;
+        EntityIdMap entityMap;
+        const GameplayDefinitionPack& definitions =
+            ServerData::GetLoLGameplayDefinitionPack();
+        const EconomyGameplayDef* generatedEconomy = definitions.FindEconomy();
+        const ObjectiveGameplayDef fallbackObjectives{};
+        const JungleCampGameDef* generatedDragon =
+            ServerData::GetLoLSpawnObjectDefinitionPack().FindJungleCamp(1u);
+        if (!generatedEconomy ||
+            !generatedDragon ||
+            !NearlyEqual(generatedDragon->attackRange, 5.f) ||
+            !NearlyEqual(
+                generatedEconomy->objectives.baronMinionAttackDamageMultiplier, 1.2f) ||
+            !NearlyEqual(
+                generatedEconomy->objectives.elderAttackDamageMultiplier, 1.2f) ||
+            !NearlyEqual(
+                generatedEconomy->objectives.blueManaRegenMaxPercentPerSec, 10.f) ||
+            !NearlyEqual(generatedEconomy->objectives.redHealthRegenPerSec, 30.f) ||
+            !NearlyEqual(fallbackObjectives.baronMinionAttackDamageMultiplier, 1.2f) ||
+            !NearlyEqual(fallbackObjectives.elderAttackDamageMultiplier, 1.2f) ||
+            !NearlyEqual(
+                fallbackObjectives.blueManaRegenMaxPercentPerSec, 10.f) ||
+            !NearlyEqual(fallbackObjectives.redHealthRegenPerSec, 30.f))
+        {
+            std::printf("[SimLab][Objectives] FAIL: generated/fallback tuning contract\n");
+            return false;
+        }
+        TickContext tc{};
+        tc.tickIndex = 100u;
+        tc.fDt = DeterministicTime::kFixedDt;
+        tc.pDefinitions = &definitions;
+
+        const eChampion roster[5] = {
+            eChampion::RIVEN, eChampion::ASHE, eChampion::JAX,
+            eChampion::LEESIN, eChampion::KINDRED
+        };
+        EntityID allies[5]{};
+        u32_t goldBefore[5]{};
+        u8_t levelBefore[5]{};
+        for (u8_t index = 0u; index < 5u; ++index)
+        {
+            allies[index] = SpawnChampion(world, entityMap, roster[index], 0u, index);
+            goldBefore[index] = world.GetComponent<GoldComponent>(allies[index]).amount;
+            levelBefore[index] = world.GetComponent<ExperienceComponent>(allies[index]).level;
+        }
+        auto& deadAllyHealth = world.GetComponent<HealthComponent>(allies[4]);
+        deadAllyHealth.fCurrent = 0.f;
+        deadAllyHealth.bIsDead = true;
+
+        const EntityID elder = world.CreateEntity();
+        JungleComponent elderJungle{};
+        elderJungle.subKind = 1u;
+        world.AddComponent<JungleComponent>(elder, elderJungle);
+        world.AddComponent<HealthComponent>(elder, HealthComponent{});
+        CExperienceSystem::GrantKillRewards(world, tc, allies[0], elder);
+
+        for (u8_t index = 0u; index < 5u; ++index)
+        {
+            if (world.GetComponent<GoldComponent>(allies[index]).amount != goldBefore[index] + 2000u ||
+                world.GetComponent<ExperienceComponent>(allies[index]).level != levelBefore[index] + 3u)
+            {
+                std::printf("[SimLab][Objectives] FAIL: team reward mismatch index=%u\n", index);
+                return false;
+            }
+            const bool_t bHasElder = CBuffSystem::HasObjectiveBuff(
+                world, allies[index], eObjectiveBuffKind::Elder);
+            if (bHasElder != (index != 4u))
+            {
+                std::printf("[SimLab][Objectives] FAIL: living-only Elder buff mismatch index=%u\n", index);
+                return false;
+            }
+        }
+
+        auto& attackerBuffs = world.GetComponent<ObjectiveBuffComponent>(allies[0]);
+        attackerBuffs.expireTicks[static_cast<u8_t>(eObjectiveBuffKind::Elder)] = 0u;
+        world.GetComponent<StatComponent>(allies[0]).bDirty = true;
+        CStatSystem::Execute(world, definitions);
+        const f32_t baseAd = world.GetComponent<StatComponent>(allies[0]).ad;
+        CBuffSystem::AddOrRefreshObjectiveBuff(
+            world, allies[0], eObjectiveBuffKind::Elder, tc);
+        CStatSystem::Execute(world, definitions);
+        if (!NearlyEqual(world.GetComponent<StatComponent>(allies[0]).ad, baseAd * 1.2f))
+        {
+            std::printf("[SimLab][Objectives] FAIL: Elder total AD multiplier\n");
+            return false;
+        }
+
+        const EntityID target = SpawnChampion(
+            world, entityMap, eChampion::GAREN, 1u, 5u);
+        auto& targetHealth = world.GetComponent<HealthComponent>(target);
+        targetHealth.fMaximum = 100.f;
+        targetHealth.fCurrent = 21.f;
+        DamageRequest hit{};
+        hit.source = allies[0];
+        hit.target = target;
+        hit.sourceTeam = eTeam::Blue;
+        hit.type = eDamageType::True;
+        hit.flatAmount = 2.f;
+        hit.eSourceKind = eDamageSourceKind::Skill;
+        EnqueueDamageRequest(world, hit);
+        CDamageQueueSystem::Execute(world, tc);
+        if (!targetHealth.bIsDead || targetHealth.fCurrent != 0.f ||
+            !world.HasComponent<ObjectiveBurnComponent>(target))
+        {
+            std::printf("[SimLab][Objectives] FAIL: Elder burn/execute contract\n");
+            return false;
+        }
+
+        CBuffSystem::ClearObjectiveState(world);
+        CBuffSystem::AddOrRefreshObjectiveBuff(
+            world, allies[0], eObjectiveBuffKind::Baron, tc);
+        const EntityID minionEntity = world.CreateEntity();
+        TransformComponent minionTransform{};
+        minionTransform.SetPosition(
+            world.GetComponent<TransformComponent>(allies[0]).GetPosition());
+        world.AddComponent<TransformComponent>(minionEntity, minionTransform);
+        MinionComponent minion{};
+        minion.team = eTeam::Blue;
+        minion.roleType = 0u;
+        minion.hp = 100.f;
+        minion.maxHp = 100.f;
+        world.AddComponent<MinionComponent>(minionEntity, minion);
+        MinionStateComponent minionState{};
+        minionState.type = 0u;
+        minionState.team = eTeam::Blue;
+        minionState.attackDamage = 10.f;
+        world.AddComponent<MinionStateComponent>(minionEntity, minionState);
+        HealthComponent minionHealth{};
+        minionHealth.fCurrent = 100.f;
+        minionHealth.fMaximum = 100.f;
+        world.AddComponent<HealthComponent>(minionEntity, minionHealth);
+        CBuffSystem::TickObjectiveEffects(world, tc);
+        if (!world.HasComponent<BaronEmpoweredMinionComponent>(minionEntity) ||
+            !NearlyEqual(world.GetComponent<HealthComponent>(minionEntity).fMaximum, 300.f) ||
+            !NearlyEqual(world.GetComponent<MinionStateComponent>(minionEntity).attackDamage, 12.f) ||
+            !NearlyEqual(world.GetComponent<BaronEmpoweredMinionComponent>(minionEntity).scaleMultiplier, 2.f))
+        {
+            std::printf("[SimLab][Objectives] FAIL: Baron minion aura apply\n");
+            return false;
+        }
+        world.GetComponent<TransformComponent>(allies[0]).SetPosition({ 100.f, 0.f, 100.f });
+        ++tc.tickIndex;
+        CBuffSystem::TickObjectiveEffects(world, tc);
+        if (world.HasComponent<BaronEmpoweredMinionComponent>(minionEntity) ||
+            !NearlyEqual(world.GetComponent<HealthComponent>(minionEntity).fMaximum, 100.f) ||
+            !NearlyEqual(world.GetComponent<MinionStateComponent>(minionEntity).attackDamage, 10.f))
+        {
+            std::printf("[SimLab][Objectives] FAIL: Baron minion aura restore\n");
+            return false;
+        }
+
+        CBuffSystem::ClearObjectiveState(world);
+        ManaComponent mana{};
+        mana.fCurrent = 0.f;
+        mana.fMaximum = 800.f;
+        world.AddComponent<ManaComponent>(allies[0], mana);
+        auto& regenHealth = world.GetComponent<HealthComponent>(allies[0]);
+        regenHealth.fCurrent = 50.f;
+        regenHealth.fMaximum = 100.f;
+        CBuffSystem::AddOrRefreshObjectiveBuff(world, allies[0], eObjectiveBuffKind::Blue, tc);
+        CBuffSystem::AddOrRefreshObjectiveBuff(world, allies[0], eObjectiveBuffKind::Red, tc);
+        tc.fDt = 1.f;
+        CBuffSystem::TickObjectiveEffects(world, tc);
+        if (!NearlyEqual(
+                world.GetComponent<ManaComponent>(allies[0]).fCurrent,
+                80.f) ||
+            !NearlyEqual(regenHealth.fCurrent, 80.f))
+        {
+            std::printf("[SimLab][Objectives] FAIL: Blue/Red regeneration\n");
+            return false;
+        }
+
+        const EntityID blue = world.CreateEntity();
+        JungleComponent blueJungle{};
+        blueJungle.subKind = 2u;
+        world.AddComponent<JungleComponent>(blue, blueJungle);
+        world.AddComponent<HealthComponent>(blue, HealthComponent{});
+        const u32_t beforeBlueGold = world.GetComponent<GoldComponent>(allies[0]).amount;
+        const f32_t beforeBlueXp = world.GetComponent<ExperienceComponent>(allies[0]).total;
+        CExperienceSystem::GrantKillRewards(world, tc, allies[0], blue);
+        if (world.GetComponent<GoldComponent>(allies[0]).amount != beforeBlueGold + 80u ||
+            !NearlyEqual(world.GetComponent<ExperienceComponent>(allies[0]).total, beforeBlueXp + 240.f) ||
+            !CBuffSystem::HasObjectiveBuff(world, allies[0], eObjectiveBuffKind::Blue))
+        {
+            std::printf("[SimLab][Objectives] FAIL: regular jungle reward/Blue buff\n");
+            return false;
+        }
+
+        const EntityID baron = world.CreateEntity();
+        TransformComponent baronTransform{};
+        baronTransform.SetPosition({ 2.f, 0.f, 2.f });
+        world.AddComponent<TransformComponent>(baron, baronTransform);
+        JungleComponent baronJungle{};
+        baronJungle.subKind = 0u;
+        world.AddComponent<JungleComponent>(baron, baronJungle);
+        HealthComponent baronHealth{};
+        baronHealth.fCurrent = 1000.f;
+        baronHealth.fMaximum = 1000.f;
+        world.AddComponent<HealthComponent>(baron, baronHealth);
+        StatComponent baronStat{};
+        baronStat.attackRange = 3.f;
+        baronStat.ad = 30.f;
+        world.AddComponent<StatComponent>(baron, baronStat);
+        world.AddComponent<SkillStateComponent>(baron, SkillStateComponent{});
+        JungleAIComponent baronAI{};
+        baronAI.bHasAnchor = true;
+        baronAI.bStationary = true;
+        baronAI.anchorX = 0.f;
+        baronAI.anchorZ = 0.f;
+        baronAI.aggroRange = 20.f;
+        world.AddComponent<JungleAIComponent>(baron, baronAI);
+        AttackChaseComponent seededChase{};
+        seededChase.bActive = true;
+        seededChase.target = allies[1];
+        world.AddComponent<AttackChaseComponent>(baron, seededChase);
+        MoveTargetComponent seededMove{};
+        seededMove.bHasTarget = true;
+        seededMove.target = { 10.f, 0.f, 0.f };
+        world.AddComponent<MoveTargetComponent>(baron, seededMove);
+        world.GetComponent<TransformComponent>(allies[1]).SetPosition(
+            { 1.f, 0.f, 0.f });
+
+        std::vector<GameCommand> jungleCommands;
+        tc.fDt = DeterministicTime::kFixedDt;
+        CJungleAISystem::Execute(world, tc, jungleCommands);
+        const Vec3 anchored =
+            world.GetComponent<TransformComponent>(baron).GetPosition();
+        if (!jungleCommands.empty() ||
+            world.HasComponent<AttackChaseComponent>(baron) ||
+            world.GetComponent<MoveTargetComponent>(baron).bHasTarget ||
+            std::fabs(anchored.x) > 0.0001f ||
+            std::fabs(anchored.z) > 0.0001f ||
+            world.GetComponent<JungleAIComponent>(baron).bAggro)
+        {
+            std::printf("[SimLab][Objectives] FAIL: stationary Baron pre-aggro/anchor\n");
+            return false;
+        }
+
+        DamageRequest baronHit{};
+        baronHit.source = allies[1];
+        baronHit.target = baron;
+        baronHit.sourceTeam = eTeam::Blue;
+        baronHit.type = eDamageType::True;
+        baronHit.flatAmount = 1.f;
+        baronHit.eSourceKind = eDamageSourceKind::BasicAttack;
+        EnqueueDamageRequest(world, baronHit);
+        CDamageQueueSystem::Execute(world, tc);
+        ++tc.tickIndex;
+        jungleCommands.clear();
+        CJungleAISystem::Execute(world, tc, jungleCommands);
+        if (jungleCommands.size() != 1u ||
+            jungleCommands[0].kind != eCommandKind::BasicAttack ||
+            jungleCommands[0].issuerEntity != baron ||
+            jungleCommands[0].targetEntity != allies[1])
+        {
+            std::printf("[SimLab][Objectives] FAIL: stationary Baron retaliation\n");
+            return false;
+        }
+
+        world.GetComponent<TransformComponent>(allies[1]).SetPosition(
+            { 50.f, 0.f, 0.f });
+        world.GetComponent<JungleAIComponent>(baron).target = allies[1];
+        jungleCommands.clear();
+        ++tc.tickIndex;
+        CJungleAISystem::Execute(world, tc, jungleCommands);
+        const Vec3 held = world.GetComponent<TransformComponent>(baron).GetPosition();
+        if (!jungleCommands.empty() ||
+            std::fabs(held.x) > 0.0001f ||
+            std::fabs(held.z) > 0.0001f)
+        {
+            std::printf("[SimLab][Objectives] FAIL: stationary Baron out-of-range hold\n");
+            return false;
+        }
+
+        std::printf(
+            "[SimLab][Objectives] PASS: rewards/buffs, stationary retaliation Baron, 80g/240xp\n");
+        return true;
+    }
+    bool_t RunLeeSinGameplayClosureProbe()
+    {
+        constexpr u8_t kQ = static_cast<u8_t>(eSkillSlot::Q);
+        constexpr u8_t kE = static_cast<u8_t>(eSkillSlot::E);
+        constexpr u8_t kR = static_cast<u8_t>(eSkillSlot::R);
+        const ChampionAIComboPlan& combo =
+            GetChampionAIComboPlan(eChampion::LEESIN);
+        if (combo.stepCount < 3u ||
+            combo.steps[0].slot != kQ || combo.steps[0].itemId == 2u ||
+            combo.steps[1].slot != kQ || combo.steps[1].itemId != 2u ||
+            combo.steps[2].slot != static_cast<u8_t>(eSkillSlot::BasicAttack))
+        {
+            std::printf("[SimLab][LeeClosure] FAIL: Q1/Q2/BA combo contract\n");
+            return false;
+        }
+
+        const auto CheckAIComboCommand = [&](u8_t comboStep)
+        {
+            CWorld world;
+            DeterministicRng rng(2026072000ull + comboStep);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            const EntityID lee = SpawnChampion(
+                world, entityMap, eChampion::LEESIN,
+                static_cast<u8_t>(eTeam::Blue), 0u);
+            const EntityID enemy = SpawnChampion(
+                world, entityMap, eChampion::EZREAL,
+                static_cast<u8_t>(eTeam::Red), 5u);
+            world.GetComponent<TransformComponent>(lee).SetPosition(Vec3{});
+            world.GetComponent<TransformComponent>(enemy).SetPosition(
+                Vec3{ 1.f, 0.f, 0.f });
+            world.GetComponent<SkillRankComponent>(lee).ranks[kQ] = 1u;
+            world.GetComponent<GoldComponent>(lee).amount = 0u;
+
+            ChampionAIComponent ai{};
+            ai.champion = eChampion::LEESIN;
+            ai.team = eTeam::Blue;
+            ai.state = eChampionAIState::LaneCombat;
+            ai.intent = eChampionAIIntent::AttackChampion;
+            ai.lockedChampion = enemy;
+            ai.comboTarget = enemy;
+            ai.comboStep = comboStep;
+            ai.decisionTimer = 0.f;
+            ai.championScanRange = 20.f;
+            ai.fSkillCastCooldownTimer = 0.f;
+            world.AddComponent<ChampionAIComponent>(lee, ai);
+
+            if (comboStep == 1u)
+            {
+                auto& slot = world.GetComponent<SkillStateComponent>(lee).slots[kQ];
+                slot.currentStage = 1u;
+                slot.stageWindow = 3.f;
+                LeeSinQMarkComponent mark{};
+                mark.sourceEntity = lee;
+                mark.fRemainingSec = 3.f;
+                world.AddComponent<LeeSinQMarkComponent>(enemy, mark);
+            }
+            const f32_t hpBefore =
+                world.GetComponent<HealthComponent>(enemy).fCurrent;
+            const f32_t markBefore = comboStep == 1u
+                ? world.GetComponent<LeeSinQMarkComponent>(enemy).fRemainingSec
+                : 0.f;
+            TickContext tc = MakeProbeTickContext(
+                1ull, rng, entityMap, walkable);
+            std::vector<GameCommand> commands;
+            CChampionAISystem::Execute(world, tc, commands);
+            if (commands.size() != 1u)
+                return false;
+
+            const GameCommand& command = commands.front();
+            const bool_t bExpectedCommand = comboStep < 2u
+                ? command.kind == eCommandKind::CastSkill &&
+                    command.slot == kQ &&
+                    command.itemId == combo.steps[comboStep].itemId
+                : command.kind == eCommandKind::BasicAttack &&
+                    command.targetEntity == enemy;
+            const bool_t bAIKeptGameplayTruth =
+                std::fabs(world.GetComponent<HealthComponent>(enemy).fCurrent -
+                    hpBefore) <= 0.0001f &&
+                DeterministicEntityIterator<SkillProjectileComponent>::CollectSorted(
+                    world).empty() &&
+                DeterministicEntityIterator<DamageRequestComponent>::CollectSorted(
+                    world).empty() &&
+                !world.HasComponent<LeeSinDashComponent>(lee) &&
+                (comboStep != 1u ||
+                    (world.HasComponent<LeeSinQMarkComponent>(enemy) &&
+                     std::fabs(world.GetComponent<LeeSinQMarkComponent>(enemy)
+                         .fRemainingSec - markBefore) <= 0.0001f));
+            return bExpectedCommand && bAIKeptGameplayTruth;
+        };
+
+        if (!CheckAIComboCommand(0u) ||
+            !CheckAIComboCommand(1u) ||
+            !CheckAIComboCommand(2u))
+        {
+            std::printf("[SimLab][LeeClosure] FAIL: AI producer contract\n");
+            return false;
+        }
+
+        {
+            CWorld world;
+            DeterministicRng rng(2026072010ull);
+            EntityIdMap entityMap;
+            FlatWalkable walkable;
+            auto executor = CDefaultCommandExecutor::Create();
+            const EntityID lee = SpawnChampion(
+                world, entityMap, eChampion::LEESIN,
+                static_cast<u8_t>(eTeam::Blue), 0u);
+            const EntityID survivor = SpawnChampion(
+                world, entityMap, eChampion::EZREAL,
+                static_cast<u8_t>(eTeam::Red), 5u);
+            const EntityID deadBeforeE2 = SpawnChampion(
+                world, entityMap, eChampion::JAX,
+                static_cast<u8_t>(eTeam::Red), 6u);
+            world.GetComponent<TransformComponent>(lee).SetPosition(Vec3{});
+            world.GetComponent<TransformComponent>(survivor).SetPosition(
+                Vec3{ 1.f, 0.f, 0.f });
+            world.GetComponent<TransformComponent>(deadBeforeE2).SetPosition(
+                Vec3{ 2.f, 0.f, 0.f });
+            world.GetComponent<SkillRankComponent>(lee).ranks[kE] = 1u;
+
+            GameCommand e1{};
+            e1.kind = eCommandKind::CastSkill;
+            e1.issuerEntity = lee;
+            e1.sequenceNum = 1u;
+            e1.slot = kE;
+            e1.itemId = 1u;
+            TickContext e1Tick = MakeProbeTickContext(
+                1ull, rng, entityMap, walkable);
+            if (executor->ExecuteCommand(world, e1Tick, e1).state !=
+                    eCommandExecutionState::Accepted ||
+                !world.HasComponent<LeeSinTempestMarkComponent>(survivor) ||
+                !world.HasComponent<LeeSinTempestMarkComponent>(deadBeforeE2) ||
+                DeterministicEntityIterator<DamageRequestComponent>::CollectSorted(
+                    world).size() != 2u)
+            {
+                std::printf("[SimLab][LeeClosure] FAIL: E1 queue/mark\n");
+                return false;
+            }
+            const f32_t survivorHpBefore =
+                world.GetComponent<HealthComponent>(survivor).fCurrent;
+            CDamageQueueSystem::Execute(world, e1Tick);
+            if (world.GetComponent<HealthComponent>(survivor).fCurrent >=
+                survivorHpBefore)
+            {
+                return false;
+            }
+            auto& deadHealth = world.GetComponent<HealthComponent>(deadBeforeE2);
+            deadHealth.fCurrent = 0.f;
+            deadHealth.bIsDead = true;
+
+            GameCommand e2 = e1;
+            e2.sequenceNum = 2u;
+            e2.itemId = 2u;
+            TickContext e2Tick = MakeProbeTickContext(
+                40ull, rng, entityMap, walkable);
+            if (executor->ExecuteCommand(world, e2Tick, e2).state !=
+                    eCommandExecutionState::Accepted ||
+                CountStatusEffects(
+                    world, survivor, eStatusEffectId::GenericSlow, lee) != 1u ||
+                CountStatusEffects(
+                    world, deadBeforeE2, eStatusEffectId::GenericSlow, lee) != 0u ||
+                world.HasComponent<LeeSinTempestMarkComponent>(survivor))
+            {
+                std::printf("[SimLab][LeeClosure] FAIL: E2 surviving-mark slow\n");
+                return false;
+            }
+        }
+
+        struct LandingWalkable final : IWalkableQuery
+        {
+            bool_t bClamp = false;
+            Vec3 vClamped{};
+            bool_t IsWalkableXZ(const Vec3&) const override { return true; }
+            bool_t SegmentWalkableXZ(const Vec3&, const Vec3&, f32_t) const override
+            {
+                return true;
+            }
+            bool_t TryClampMoveSegmentXZ(
+                const Vec3&, const Vec3& desired, f32_t, Vec3& out) const override
+            {
+                out = bClamp ? vClamped : desired;
+                return true;
+            }
+            bool_t TryResolveMoveTarget(
+                const Vec3&, const Vec3& raw, Vec3& out) const override
+            {
+                out = raw;
+                return true;
+            }
+            bool_t TryBuildMovePath(
+                const Vec3&, const Vec3& raw, Vec3*, u16_t, u16_t& count,
+                Vec3& out) const override
+            {
+                count = 0u;
+                out = raw;
+                return true;
+            }
+            bool_t TrySampleHeight(f32_t, f32_t, f32_t& y) const override
+            {
+                y = 0.f;
+                return true;
+            }
+        };
+
+        const auto CheckRLanding = [&](LandingWalkable& walkable, f32_t expectedX)
+        {
+            CWorld world;
+            DeterministicRng rng(2026072020ull);
+            EntityIdMap entityMap;
+            auto executor = CDefaultCommandExecutor::Create();
+            const EntityID lee = SpawnChampion(
+                world, entityMap, eChampion::LEESIN,
+                static_cast<u8_t>(eTeam::Blue), 0u);
+            const EntityID target = SpawnChampion(
+                world, entityMap, eChampion::EZREAL,
+                static_cast<u8_t>(eTeam::Red), 5u);
+            world.GetComponent<TransformComponent>(lee).SetPosition(Vec3{});
+            world.GetComponent<TransformComponent>(target).SetPosition(
+                Vec3{ 1.f, 0.f, 0.f });
+            world.GetComponent<SkillRankComponent>(lee).ranks[kR] = 1u;
+            GameCommand r{};
+            r.kind = eCommandKind::CastSkill;
+            r.issuerEntity = lee;
+            r.sequenceNum = 1u;
+            r.slot = kR;
+            r.targetEntity = target;
+            TickContext tc = MakeProbeTickContext(
+                1ull, rng, entityMap, walkable);
+            if (executor->ExecuteCommand(world, tc, r).state !=
+                    eCommandExecutionState::Accepted ||
+                !world.HasComponent<ForcedMotionComponent>(target))
+            {
+                return false;
+            }
+            const Vec3 landing =
+                world.GetComponent<ForcedMotionComponent>(target).end;
+            return std::fabs(landing.x - expectedX) <= 0.0001f &&
+                std::fabs(landing.z) <= 0.0001f;
+        };
+
+        LandingWalkable openLanding{};
+        LandingWalkable clampedLanding{};
+        clampedLanding.bClamp = true;
+        clampedLanding.vClamped = Vec3{ 3.f, 0.f, 0.f };
+        if (!CheckRLanding(openLanding, 11.f) ||
+            !CheckRLanding(clampedLanding, 3.f))
+        {
+            std::printf("[SimLab][LeeClosure] FAIL: R landing clamp\n");
+            return false;
+        }
+
+        struct TransitBlockingWalkable final : IWalkableQuery
+        {
+            bool_t IsWalkableXZ(const Vec3&) const override { return true; }
+            bool_t SegmentWalkableXZ(const Vec3&, const Vec3&, f32_t) const override
+            {
+                return false;
+            }
+            bool_t TryClampMoveSegmentXZ(
+                const Vec3& from, const Vec3&, f32_t, Vec3& out) const override
+            {
+                out = from;
+                return false;
+            }
+            bool_t TryResolveMoveTarget(
+                const Vec3&, const Vec3& raw, Vec3& out) const override
+            {
+                out = raw;
+                return true;
+            }
+            bool_t TryBuildMovePath(
+                const Vec3&, const Vec3&, Vec3*, u16_t, u16_t& count,
+                Vec3&) const override
+            {
+                count = 0u;
+                return false;
+            }
+            bool_t TrySampleHeight(f32_t, f32_t, f32_t& y) const override
+            {
+                y = 0.f;
+                return true;
+            }
+        } transitWalkable;
+
+        CWorld dashWorld;
+        const EntityID wDash = dashWorld.CreateEntity();
+        const EntityID q2Dash = dashWorld.CreateEntity();
+        dashWorld.AddComponent<TransformComponent>(wDash, TransformComponent{});
+        dashWorld.AddComponent<TransformComponent>(q2Dash, TransformComponent{});
+        LeeSinDashComponent wState{};
+        wState.vStart = Vec3{};
+        wState.vEnd = Vec3{ 4.f, 0.f, 0.f };
+        wState.fDurationSec = 0.18f;
+        wState.bIgnoreTerrainDuringTransit = false;
+        LeeSinDashComponent q2State = wState;
+        q2State.bIgnoreTerrainDuringTransit = true;
+        dashWorld.AddComponent<LeeSinDashComponent>(wDash, wState);
+        dashWorld.AddComponent<LeeSinDashComponent>(q2Dash, q2State);
+        TickContext dashTick{};
+        dashTick.fDt = 0.09f;
+        dashTick.pWalkable = &transitWalkable;
+        LeeSinGameSim::Tick(dashWorld, dashTick);
+        const Vec3 wAfter =
+            dashWorld.GetComponent<TransformComponent>(wDash).GetPosition();
+        const Vec3 qAfter =
+            dashWorld.GetComponent<TransformComponent>(q2Dash).GetPosition();
+        if (WintersMath::DistanceSqXZ(Vec3{}, wAfter) > 0.0001f ||
+            dashWorld.HasComponent<LeeSinDashComponent>(wDash) ||
+            WintersMath::DistanceSqXZ(Vec3{}, qAfter) <= 0.0001f ||
+            !dashWorld.HasComponent<LeeSinDashComponent>(q2Dash))
+        {
+            std::printf("[SimLab][LeeClosure] FAIL: W/Q2 first transit tick\n");
+            return false;
+        }
+        LeeSinGameSim::Tick(dashWorld, dashTick);
+        const Vec3 qArrival =
+            dashWorld.GetComponent<TransformComponent>(q2Dash).GetPosition();
+        if (dashWorld.HasComponent<LeeSinDashComponent>(q2Dash) ||
+            std::fabs(qArrival.x - 4.f) > 0.0001f)
+        {
+            std::printf("[SimLab][LeeClosure] FAIL: Q2 arrival snap\n");
+            return false;
+        }
+
+        std::printf(
+            "[SimLab][LeeClosure] PASS: AI producer Q1/Q2/BA, E1/E2, R, W/Q2 terrain\n");
+        return true;
+    }
 }
 
 int main(int argc, char** argv)
 {
+	if (argc > 1 && std::strcmp(argv[1], "--leesin-closure-only") == 0)
+	{
+		RegisterAllChampionHooks();
+		const bool_t bPass = RunLeeSinGameplayClosureProbe();
+		std::printf("[SimLab] %s\n", bPass ? "PASS" : "FAIL");
+		return bPass ? 0 : 1;
+	}
+	if (argc > 1 && std::strcmp(argv[1], "--objective-buffs-only") == 0)
+	{
+		std::printf("[SimLab] objective buff probes only\n");
+		RegisterAllChampionHooks();
+		const bool_t bPass = RunObjectiveBuffsProbe();
+		std::printf("[SimLab] %s\n", bPass ? "PASS" : "FAIL");
+		return bPass ? 0 : 1;
+	}
+    if (argc > 1 && std::strcmp(argv[1], "--victory-economy-only") == 0)
+    {
+        std::printf("[SimLab] victory economy/ping probes only\n");
+        RegisterAllChampionHooks();
+        const bool_t bPass = RunVictoryEconomyAndPingProbe();
+        std::printf("[SimLab] %s\n", bPass ? "PASS" : "FAIL");
+        return bPass ? 0 : 1;
+    }
+
+    if (argc > 1 && std::strcmp(argv[1], "--ai-live-tuning-only") == 0)
+    {
+        std::printf("[SimLab] AI live tuning/evidence probes only\n");
+        RegisterAllChampionHooks();
+        const bool_t bPass = RunMeleeBasicAttackRangeContractProbe() &&
+            RunChampionAITargetArbitrationProbe() &&
+            RunChampionAILiveTuningContractProbe() &&
+            RunAIDebugEvidenceDecoderProbe();
+        std::printf("[SimLab] %s\n", bPass ? "PASS" : "FAIL");
+        return bPass ? 0 : 1;
+    }
+
+    if (argc > 1 && std::strcmp(argv[1], "--f4-balance-only") == 0)
+    {
+        std::printf("[SimLab] F4 balance/respawn contract probes only\n");
+        RegisterAllChampionHooks();
+        const bool_t bFormulaPass = RunGameplayFormulaDataDrivenProbe();
+        const bool_t bWirePass = RunCommandResultSnapshotCompatibilityProbe();
+        const bool_t bMinionPass = RunPracticeMinionAttackDamagePolicyProbe();
+        const bool_t bCooldownReloadPass =
+            RunSkillCooldownDefinitionReloadProbe();
+        const bool_t bPass = bFormulaPass && bWirePass && bMinionPass &&
+            bCooldownReloadPass;
+        std::printf("[SimLab] %s\n", bPass ? "PASS" : "FAIL");
+        return bPass ? 0 : 1;
+    }
+
+    if (argc > 1 && std::strcmp(argv[1], "--fiora-w-only") == 0)
+    {
+        std::printf("[SimLab] Fiora W authority/geometry probe only\n");
+        RegisterAllChampionHooks();
+        const bool_t bPass = RunFioraWAuthorityProbe();
+        std::printf("[SimLab] %s\n", bPass ? "PASS" : "FAIL");
+        return bPass ? 0 : 1;
+    }
+
+    if (argc > 1 && std::strcmp(argv[1], "--sylas-qw-only") == 0)
+    {
+        std::printf("[SimLab] Sylas Q/W authority probe only\n");
+        RegisterAllChampionHooks();
+        const bool_t bPass = RunSylasQWAuthorityProbe();
+        std::printf("[SimLab] %s\n", bPass ? "PASS" : "FAIL");
+        return bPass ? 0 : 1;
+    }
+
+    if (argc > 1 && std::strcmp(argv[1], "--irelia-q-only") == 0)
+    {
+        std::printf("[SimLab] Irelia Q contact/kill-reset probes only\n");
+        RegisterAllChampionHooks();
+        const bool_t bPass = RunIreliaQImpactKillResetProbe();
+        std::printf("[SimLab] %s\n", bPass ? "PASS" : "FAIL");
+        return bPass ? 0 : 1;
+    }
+
     if (argc > 1 && std::strcmp(argv[1], "--stage-input-only") == 0)
     {
         std::printf("[SimLab] data-driven stage/input regression probes only\n");
         RegisterAllChampionHooks();
         const bool_t bContractPass = RunDataDrivenSkillContractProbe();
         const bool_t bIreliaPass = RunIreliaWReleaseRegressionProbe();
+        const bool_t bIreliaQPass = RunIreliaQImpactKillResetProbe();
         const bool_t bChargePass = RunSkillChargeContractProbe();
         const bool_t bViegoRLandingPass = RunViegoRLandingCenterProbe();
         const bool_t bCommandResultWirePass =
             RunCommandResultSnapshotCompatibilityProbe();
         const bool_t bActionPolicyPass = RunActionMovePolicyProbe();
-        const bool_t bPass = bContractPass && bIreliaPass && bChargePass &&
+        const bool_t bPass = bContractPass && bIreliaPass && bIreliaQPass && bChargePass &&
             bViegoRLandingPass && bCommandResultWirePass && bActionPolicyPass;
         std::printf("[SimLab] %s\n", bPass ? "PASS" : "FAIL");
         return bPass ? 0 : 1;
@@ -12424,6 +18202,7 @@ int main(int argc, char** argv)
     {
         RegisterAllChampionHooks();
         const bool_t bPass = RunBasicAttackGameFeelContractProbe() &&
+            RunAttackChaseResolvedTargetProbe() &&
             RunAttackSpeedLabMatrixProbe();
         std::printf("[SimLab] %s\n", bPass ? "PASS" : "FAIL");
         return bPass ? 0 : 1;
@@ -12441,6 +18220,13 @@ int main(int argc, char** argv)
     {
         RegisterAllChampionHooks();
         const bool_t bPass = RunServerAuthoritativeShieldProbe();
+        std::printf("[SimLab] %s\n", bPass ? "PASS" : "FAIL");
+        return bPass ? 0 : 1;
+    }
+
+    if (argc > 1 && std::strcmp(argv[1], "--jungle-respawn-only") == 0)
+    {
+        const bool_t bPass = RunJungleRespawnLifecycleProbe();
         std::printf("[SimLab] %s\n", bPass ? "PASS" : "FAIL");
         return bPass ? 0 : 1;
     }
@@ -12482,6 +18268,20 @@ int main(int argc, char** argv)
         RunChampionAIObservationFowProbe();
     const bool_t bChampionAIMidDefenseDeterminismProbePass =
         RunChampionAIMidDefenseDeterminismProbe();
+    const bool_t bChampionAIAggressionTraceProbePass =
+        RunChampionAIAggressionTraceProbe();
+    const bool_t bChampionAILiveTuningContractProbePass =
+        RunChampionAILiveTuningContractProbe();
+    const bool_t bAIDebugEvidenceDecoderProbePass =
+        RunAIDebugEvidenceDecoderProbe();
+    const bool_t bMinionSoftSeparationPolicyProbePass =
+        RunMinionSoftSeparationPolicyProbe();
+    const bool_t bLeeSinGameplayClosureProbePass =
+        RunLeeSinGameplayClosureProbe();
+    const bool_t bPracticeMinionAttackDamagePolicyProbePass =
+        RunPracticeMinionAttackDamagePolicyProbe();
+    const bool_t bVictoryEconomyAndPingProbePass =
+        RunVictoryEconomyAndPingProbe();
     const bool_t bYoneEReturnProbePass = RunYoneEReturnProbe();
     const bool_t bViegoPossessionProbePass = RunViegoPossessionProbe();
     const bool_t bViegoRLandingCenterProbePass =
@@ -12490,8 +18290,14 @@ int main(int argc, char** argv)
         RunDataDrivenSkillContractProbe();
     const bool_t bIreliaWReleaseRegressionProbePass =
         RunIreliaWReleaseRegressionProbe();
+    const bool_t bIreliaQImpactKillResetProbePass =
+        RunIreliaQImpactKillResetProbe();
     const bool_t bSkillChargeContractProbePass =
         RunSkillChargeContractProbe();
+    const bool_t bFioraWAuthorityProbePass =
+        RunFioraWAuthorityProbe();
+    const bool_t bSylasQWAuthorityProbePass =
+        RunSylasQWAuthorityProbe();
     const bool_t bCommandResultSnapshotCompatibilityProbePass =
         RunCommandResultSnapshotCompatibilityProbe();
     const bool_t bActionMovePolicyProbePass = RunActionMovePolicyProbe();
@@ -12501,6 +18307,8 @@ int main(int argc, char** argv)
         RunItemMoveSpeedScaleProbe();
     const bool_t bBasicAttackGameFeelContractProbePass =
         RunBasicAttackGameFeelContractProbe();
+    const bool_t bAttackChaseResolvedTargetProbePass =
+        RunAttackChaseResolvedTargetProbe();
     const bool_t bAttackSpeedLabMatrixProbePass =
         RunAttackSpeedLabMatrixProbe();
     const bool_t bAuthoredNavGridProbePass = RunAuthoredNavGridProbe();
@@ -12546,12 +18354,22 @@ int main(int argc, char** argv)
         bEzrealProjectileAuthorityProbePass &&
         bChampionAIObservationFowProbePass &&
         bChampionAIMidDefenseDeterminismProbePass &&
+        bChampionAIAggressionTraceProbePass &&
+        bChampionAILiveTuningContractProbePass &&
+        bAIDebugEvidenceDecoderProbePass &&
+        bMinionSoftSeparationPolicyProbePass &&
+        bLeeSinGameplayClosureProbePass &&
+        bPracticeMinionAttackDamagePolicyProbePass &&
+        bVictoryEconomyAndPingProbePass &&
         bYoneEReturnProbePass &&
         bViegoPossessionProbePass &&
         bViegoRLandingCenterProbePass &&
         bDataDrivenSkillContractProbePass &&
         bIreliaWReleaseRegressionProbePass &&
+        bIreliaQImpactKillResetProbePass &&
         bSkillChargeContractProbePass &&
+        bFioraWAuthorityProbePass &&
+        bSylasQWAuthorityProbePass &&
         bCommandResultSnapshotCompatibilityProbePass &&
         bActionMovePolicyProbePass &&
         bPracticeDefinitionOverlayProbePass &&
@@ -12563,6 +18381,7 @@ int main(int argc, char** argv)
         bActiveItemInventoryProbePass &&
         bSkillRankGateProbePass &&
         bBasicAttackGameFeelContractProbePass &&
+        bAttackChaseResolvedTargetProbePass &&
         bAttackSpeedLabMatrixProbePass &&
         bAuthoredNavGridProbePass &&
         bKeyframeTransactionalFailureProbePass &&

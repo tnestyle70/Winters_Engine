@@ -60,7 +60,9 @@
     </ClCompile>
     <PreBuildEvent>
       <Command>call $(MSBuildThisFileDirectory)..\..\..\UpdateLib.bat
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirectory)..\..\..\Tools\Harness\Check-SharedBoundary.ps1"</Command>
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirectory)..\..\..\Tools\Harness\Check-SharedBoundary.ps1"
+if %errorlevel% neq 0 exit /b %errorlevel%
+python "$(MSBuildThisFileDirectory)..\..\..\Tools\BuildSystem\generate_projects.py" --check</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -80,14 +82,16 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirect
     </ClCompile>
     <PreBuildEvent>
       <Command>call $(MSBuildThisFileDirectory)..\..\..\UpdateLib.bat
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirectory)..\..\..\Tools\Harness\Check-SharedBoundary.ps1"</Command>
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirectory)..\..\..\Tools\Harness\Check-SharedBoundary.ps1"
+if %errorlevel% neq 0 exit /b %errorlevel%
+python "$(MSBuildThisFileDirectory)..\..\..\Tools\BuildSystem\generate_projects.py" --check</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\Champions\Annie\AnnieGameSim.cpp" />
     <ClCompile Include="..\Champions\Ashe\AsheGameSim.cpp" />
-    <ClCompile Include="..\Champions\Fiora\FioraGameSim.cpp" />
     <ClCompile Include="..\Champions\Ezreal\EzrealGameSim.cpp" />
+    <ClCompile Include="..\Champions\Fiora\FioraGameSim.cpp" />
     <ClCompile Include="..\Champions\Garen\GarenGameSim.cpp" />
     <ClCompile Include="..\Champions\Irelia\IreliaGameSim.cpp" />
     <ClCompile Include="..\Champions\Jax\JaxGameSim.cpp" />
@@ -108,15 +112,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirect
     <ClCompile Include="..\Definitions\ItemRegistry.cpp" />
     <ClCompile Include="..\Definitions\MapSpawnPoints.cpp" />
     <ClCompile Include="..\Definitions\SpawnObjectDefinitionPack.cpp" />
-    <ClCompile Include="..\Spawn\ChampionGameplayAssembly.cpp" />
     <ClCompile Include="..\Generated\ChampionGameData.generated.cpp" />
     <ClCompile Include="..\Registries\Reward\RewardRegistry.cpp" />
+    <ClCompile Include="..\Spawn\ChampionGameplayAssembly.cpp" />
     <ClCompile Include="..\Systems\AreaAura\AreaAuraSystem.cpp" />
     <ClCompile Include="..\Systems\AttackChase\AttackChaseSystem.cpp" />
     <ClCompile Include="..\Systems\Buff\BuffSystem.cpp" />
     <ClCompile Include="..\Systems\ChampionAI\ChampionAIBrain.cpp" />
-    <ClCompile Include="..\Systems\ChampionAI\ChampionAIPolicy.cpp" />
     <ClCompile Include="..\Systems\ChampionAI\ChampionAIItemBuild.cpp" />
+    <ClCompile Include="..\Systems\ChampionAI\ChampionAIPolicy.cpp" />
     <ClCompile Include="..\Systems\ChampionAI\ChampionAISystem.cpp" />
     <ClCompile Include="..\Systems\ChampionAI\ChampionAIValuation.cpp" />
     <ClCompile Include="..\Systems\Combat\CombatActionSystem.cpp" />
@@ -124,15 +128,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirect
     <ClCompile Include="..\Systems\CommandExecutor\CommandExecutor.cpp" />
     <ClCompile Include="..\Systems\Damage\DamagePipeline.cpp" />
     <ClCompile Include="..\Systems\Damage\DamageQueueSystem.cpp" />
-    <ClCompile Include="..\Systems\Item\ItemEffectSystem.cpp" />
     <ClCompile Include="..\Systems\Death\DeathSystem.cpp" />
     <ClCompile Include="..\Systems\Experience\ExperienceSystem.cpp" />
     <ClCompile Include="..\Systems\GameplayHookRegistry\GameplayHookRegistry.cpp" />
     <ClCompile Include="..\Systems\GameplayStateQuery\GameplayStateQuery.cpp" />
+    <ClCompile Include="..\Systems\Gold\GoldIncomeSystem.cpp" />
+    <ClCompile Include="..\Systems\Item\ItemEffectSystem.cpp" />
     <ClCompile Include="..\Systems\JungleAI\JungleAISystem.cpp" />
     <ClCompile Include="..\Systems\Move\MoveSystem.cpp" />
     <ClCompile Include="..\Systems\Recall\RecallSystem.cpp" />
-    <ClCompile Include="..\Systems\Gold\GoldIncomeSystem.cpp" />
     <ClCompile Include="..\Systems\ReplicatedEventSerializer\ReplicatedEventSerializer.cpp" />
     <ClCompile Include="..\Systems\Rune\RuneSystem.cpp" />
     <ClCompile Include="..\Systems\Shield\ShieldSystem.cpp" />
@@ -141,8 +145,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirect
     <ClCompile Include="..\Systems\SpellbookFormOverride\SpellbookFormOverrideSystem.cpp" />
     <ClCompile Include="..\Systems\Stat\StatSystem.cpp" />
     <ClCompile Include="..\Systems\StatusEffect\StatusEffectSystem.cpp" />
-    <ClCompile Include="..\Systems\Turret\TurretAISystem.cpp" />
     <ClCompile Include="..\Systems\Turret\StructureProjectileSystem.cpp" />
+    <ClCompile Include="..\Systems\Turret\TurretAISystem.cpp" />
     <ClCompile Include="..\Systems\WaypointPatrol\WaypointPatrolSystem.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -183,8 +187,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirect
     <ClInclude Include="..\Components\GoldComponent.h" />
     <ClInclude Include="..\Components\HealthComponent.h" />
     <ClInclude Include="..\Components\InventoryComponent.h" />
-    <ClInclude Include="..\Components\ItemRuntimeComponent.h" />
     <ClInclude Include="..\Components\IreliaSimComponent.h" />
+    <ClInclude Include="..\Components\ItemRuntimeComponent.h" />
     <ClInclude Include="..\Components\JaxSimComponent.h" />
     <ClInclude Include="..\Components\JungleAIComponent.h" />
     <ClInclude Include="..\Components\KalistaBondComponent.h" />
@@ -212,6 +216,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirect
     <ClInclude Include="..\Components\RuneComponent.h" />
     <ClInclude Include="..\Components\ShadowCloneComponent.h" />
     <ClInclude Include="..\Components\ShieldComponent.h" />
+    <ClInclude Include="..\Components\SkillChargeStateComponent.h" />
     <ClInclude Include="..\Components\SkillLoadoutComponent.h" />
     <ClInclude Include="..\Components\SkillProjectileComponent.h" />
     <ClInclude Include="..\Components\SkillRankComponent.h" />
@@ -261,6 +266,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirect
     <ClInclude Include="..\Definitions\MapDataFormats.h" />
     <ClInclude Include="..\Definitions\MapSpawnPoints.h" />
     <ClInclude Include="..\Definitions\MinionCombatDef.h" />
+    <ClInclude Include="..\Definitions\PracticeMinionAttackDamagePolicy.h" />
+    <ClInclude Include="..\Definitions\RuneGameplayDef.h" />
     <ClInclude Include="..\Definitions\SkillAtomData.h" />
     <ClInclude Include="..\Definitions\SkillCommand.h" />
     <ClInclude Include="..\Definitions\SkillDef.h" />
@@ -274,9 +281,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirect
     <ClInclude Include="..\Definitions\StructureGameDef.h" />
     <ClInclude Include="..\Definitions\SummonerSpellGameData.h" />
     <ClInclude Include="..\Definitions\SummonerSpellGameplayDef.h" />
+    <ClInclude Include="..\Definitions\TeamPingDef.h" />
     <ClInclude Include="..\Definitions\WardDefinitions.h" />
     <ClInclude Include="..\Feedback\GameplayFeedback.h" />
     <ClInclude Include="..\Feedback\GameplayFeedbackQueue.h" />
+    <ClInclude Include="..\Generated\ChampionAIPolicyData.generated.inl" />
     <ClInclude Include="..\Generated\ChampionGameData.generated.h" />
     <ClInclude Include="..\Registries\Reward\RewardRegistry.h" />
     <ClInclude Include="..\Replication\EntityIdMap.h" />
@@ -295,19 +304,19 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirect
     <ClInclude Include="..\Systems\Combat\CombatActionSystem.h" />
     <ClInclude Include="..\Systems\Combat\CombatFormula.h" />
     <ClInclude Include="..\Systems\CommandExecutor\ICommandExecutor.h" />
-    <ClInclude Include="..\Components\SkillChargeStateComponent.h" />
     <ClInclude Include="..\Systems\Damage\Damage.h" />
     <ClInclude Include="..\Systems\Damage\DamagePipeline.h" />
     <ClInclude Include="..\Systems\Damage\DamageQueueSystem.h" />
-    <ClInclude Include="..\Systems\Item\ItemEffectSystem.h" />
     <ClInclude Include="..\Systems\Death\DeathSystem.h" />
     <ClInclude Include="..\Systems\DeterministicEntityIterator\DeterministicEntityIterator.h" />
     <ClInclude Include="..\Systems\Experience\ExperienceSystem.h" />
     <ClInclude Include="..\Systems\GameplayHookRegistry\GameplayHookRegistry.h" />
     <ClInclude Include="..\Systems\GameplayStateQuery\GameplayStateQuery.h" />
     <ClInclude Include="..\Systems\Gold\GoldIncomeSystem.h" />
+    <ClInclude Include="..\Systems\Item\ItemEffectSystem.h" />
     <ClInclude Include="..\Systems\JungleAI\JungleAISystem.h" />
     <ClInclude Include="..\Systems\Move\DashArrival.h" />
+    <ClInclude Include="..\Systems\Move\MinionSoftSeparationPolicy.h" />
     <ClInclude Include="..\Systems\Move\MoveSystem.h" />
     <ClInclude Include="..\Systems\PendingHit\PendingHitSystem.h" />
     <ClInclude Include="..\Systems\Recall\RecallSystem.h" />

@@ -145,6 +145,39 @@ namespace
         }
     }
 
+    bool_t IsSupportedRHIBufferTransitionState(eRHIResourceState state)
+    {
+        switch (state)
+        {
+        case eRHIResourceState::Common:
+        case eRHIResourceState::VertexConstant:
+        case eRHIResourceState::IndexBuffer:
+        case eRHIResourceState::ShaderResource:
+        case eRHIResourceState::CopyDest:
+        case eRHIResourceState::CopySource:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    bool_t IsShaderResourceOnlyTextureUsage(u32_t usageFlags)
+    {
+        return usageFlags == static_cast<u32_t>(eRHITextureUsage::ShaderResource);
+    }
+
+    bool_t IsSupportedRHITextureTransitionState(eRHIResourceState state)
+    {
+        switch (state)
+        {
+        case eRHIResourceState::ShaderResource:
+        case eRHIResourceState::CopyDest:
+            return true;
+        default:
+            return false;
+        }
+    }
+
     u32_t BytesPerPixelOf(eRHIFormat format)
     {
         switch (format)
@@ -530,8 +563,13 @@ public:
     {
     }
 
-    void Begin() override {}
+    void Begin() override { m_Diagnostics = {}; }
     void End() override {}
+
+    RHICommandListDiagnostics GetDiagnostics() const override
+    {
+        return m_Diagnostics;
+    }
 
     void BeginRenderPass(RHIRenderPassHandle) override {}
     void EndRenderPass() override {}
@@ -714,8 +752,32 @@ public:
         }
     }
 
-    void TransitionResource(RHIBufferHandle, eRHIResourceState) override {}
-    void TransitionResource(RHITextureHandle, eRHIResourceState) override {}
+    bool_t TransitionResource(
+        RHIBufferHandle handle,
+        eRHIResourceState newState) override
+    {
+        return m_Owner.m_bFrameRecording &&
+            IsSupportedRHIBufferTransitionState(newState) &&
+            m_Owner.m_pTables &&
+            m_Owner.m_pTables->bufferTable.Lookup(handle) != nullptr;
+    }
+
+    bool_t TransitionResource(
+        RHITextureHandle handle,
+        eRHIResourceState newState) override
+    {
+        if (!m_Owner.m_bFrameRecording ||
+            !IsSupportedRHITextureTransitionState(newState) ||
+            !m_Owner.m_pTables)
+        {
+            return false;
+        }
+
+        CDX11TextureObject* pTexture =
+            m_Owner.m_pTables->textureTable.Lookup(handle);
+        return pTexture &&
+            IsShaderResourceOnlyTextureUsage(pTexture->desc.usageFlags);
+    }
 
     void* GetNativeHandle(eNativeHandleType type) const override
     {
@@ -728,6 +790,7 @@ public:
 private:
     CDX11Device& m_Owner;
     CDX11PipelineState* m_pCurrentPipeline = nullptr;
+    RHICommandListDiagnostics m_Diagnostics{};
 };
 
 CDX11Device::CDX11Device()
@@ -791,7 +854,17 @@ bool CDX11Device::Initialize(const DeviceDesc& desc)
     // GPU 패스 마커 (RenderDoc/PIX 라벨). 실패해도 무해 — null 유지.
     m_pContext.As(&m_pAnnotation);
 
+    InitializeCapabilities();
+
     return true;
+}
+
+void CDX11Device::InitializeCapabilities()
+{
+    m_Capabilities = {};
+    m_Capabilities.backend = eRHIBackend::DX11;
+    m_Capabilities.featureTier = eRHIFeatureTier::LegacyDX11;
+    m_Capabilities.frameResourceSlotCount = 1;
 }
 
 bool CDX11Device::CreateDeviceAndSwapChain(const DeviceDesc& desc)
@@ -1087,10 +1160,12 @@ void CDX11Device::BeginFrame(float32 r, float32 g, float32 b, float32 a)
         D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL,
         1.f, 0
     );
+    m_bFrameRecording = true;
 }
 
 void CDX11Device::EndFrame()
 {
+    m_bFrameRecording = false;
 #ifdef WINTERS_PROFILING
     if (m_bGpuTimingReady)
     {
@@ -1131,6 +1206,37 @@ void CDX11Device::EndFrame()
     if (m_bGpuTimingReady)
         ReadGpuTimingResults();
 #endif
+}
+
+bool_t CDX11Device::WaitIdle()
+{
+    if (!m_pDevice || !m_pContext)
+        return false;
+
+    D3D11_QUERY_DESC queryDesc{};
+    queryDesc.Query = D3D11_QUERY_EVENT;
+
+    Microsoft::WRL::ComPtr<ID3D11Query> pEventQuery;
+    if (FAILED(m_pDevice->CreateQuery(&queryDesc, pEventQuery.GetAddressOf())))
+        return false;
+
+    m_pContext->End(pEventQuery.Get());
+    m_pContext->Flush();
+
+    for (;;)
+    {
+        BOOL completed = FALSE;
+        const HRESULT result = m_pContext->GetData(
+            pEventQuery.Get(),
+            &completed,
+            sizeof(completed),
+            0);
+        if (result == S_OK && completed)
+            return true;
+        if (FAILED(result))
+            return false;
+        SwitchToThread();
+    }
 }
 
 RHIPipelineHandle CDX11Device::CreatePipeline(const RHIPipelineDesc& desc)
@@ -1320,8 +1426,14 @@ RHITextureHandle CDX11Device::CreateTexture(
     const void* pInitialData,
     u32_t rowPitchBytes)
 {
-    if (!m_pDevice || !m_pTables || desc.width == 0 || desc.height == 0)
+    if (!m_pDevice || !m_pTables ||
+        desc.width == 0 || desc.height == 0 || desc.depth != 1 ||
+        !IsShaderResourceOnlyTextureUsage(desc.usageFlags))
+    {
+        OutputDebugStringA(
+            "[CDX11Device] CreateTexture rejected: only ShaderResource 2D usage is implemented\n");
         return {};
+    }
 
     const DXGI_FORMAT format = ToDXGIFormat(desc.format);
     if (format == DXGI_FORMAT_UNKNOWN)

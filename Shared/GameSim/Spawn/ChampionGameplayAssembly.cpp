@@ -18,6 +18,7 @@
 #include "Shared/GameSim/Components/SkillStateComponent.h"
 #include "Shared/GameSim/Components/StatComponent.h"
 #include "Shared/GameSim/Systems/Experience/ExperienceSystem.h"
+#include "Shared/GameSim/Systems/ChampionAI/ChampionAIPolicy.h"
 #include "Shared/GameSim/Systems/SkillRank/SkillRankSystem.h"
 #include "Shared/GameSim/Systems/Stat/StatSystem.h"
 
@@ -28,42 +29,25 @@
 
 namespace
 {
-    void AssignDefaultBotSkillRanks(SkillRankComponent& ranks, u8_t championLevel)
+    void AssignDefaultBotSkillRanks(
+        SkillRankComponent& ranks,
+        eChampion champion,
+        u8_t championLevel)
     {
         ranks = SkillRankComponent{};
         CSkillRankSystem::SyncPointsForLevel(ranks, championLevel);
-
-        static constexpr u8_t kLevelOrder[] =
+        const ChampionAIProfile& profile = GetChampionAIProfile(champion);
+        while (ranks.pointsAvailable > 0u)
         {
-            static_cast<u8_t>(eSkillSlot::Q),
-            static_cast<u8_t>(eSkillSlot::W),
-            static_cast<u8_t>(eSkillSlot::E),
-            static_cast<u8_t>(eSkillSlot::Q),
-            static_cast<u8_t>(eSkillSlot::Q),
-            static_cast<u8_t>(eSkillSlot::R),
-            static_cast<u8_t>(eSkillSlot::W),
-            static_cast<u8_t>(eSkillSlot::W),
-            static_cast<u8_t>(eSkillSlot::E),
-            static_cast<u8_t>(eSkillSlot::E),
-            static_cast<u8_t>(eSkillSlot::Q),
-            static_cast<u8_t>(eSkillSlot::W),
-            static_cast<u8_t>(eSkillSlot::E),
-            static_cast<u8_t>(eSkillSlot::R),
-            static_cast<u8_t>(eSkillSlot::Q),
-            static_cast<u8_t>(eSkillSlot::W),
-            static_cast<u8_t>(eSkillSlot::E),
-            static_cast<u8_t>(eSkillSlot::R),
-        };
-
-        const u8_t count = std::min<u8_t>(
-            championLevel,
-            static_cast<u8_t>(sizeof(kLevelOrder) / sizeof(kLevelOrder[0])));
-        for (u8_t i = 0; i < count && ranks.pointsAvailable > 0u; ++i)
-        {
-            CSkillRankSystem::TryLevelSkill(
+            const u8_t slot = ResolveChampionAISkillLevelSlot(
+                profile,
                 ranks,
-                static_cast<u8_t>(i + 1u),
-                kLevelOrder[i]);
+                championLevel);
+            if (slot >= static_cast<u8_t>(eSkillSlot::SLOT_END) ||
+                !CSkillRankSystem::TryLevelSkill(ranks, championLevel, slot))
+            {
+                break;
+            }
         }
     }
 }
@@ -116,7 +100,7 @@ EntityID ChampionGameplayAssembly::Build(CWorld& world, const ChampionAssemblyCo
 
     SkillRankComponent skillRank{};
     if (ctx.bAssignBotSkillRanks)
-        AssignDefaultBotSkillRanks(skillRank, stat.level);
+        AssignDefaultBotSkillRanks(skillRank, ctx.champion, stat.level);
     else
         CSkillRankSystem::SyncPointsForLevel(skillRank, stat.level);
     world.AddComponent<SkillRankComponent>(entity, skillRank);

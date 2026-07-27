@@ -167,8 +167,19 @@ namespace Sylas
 
 		void OnQCastFrame(VisualHookContext& ctx)
 		{
+			if (ctx.skillStage >= 2u)
+			{
+				if (ctx.bAuthoritativeEvent)
+				{
+					PlaySylasCueAt(
+						ctx,
+						"Sylas.Q.Explosion",
+						ResolveEffectPosition(ctx),
+						false);
+				}
+				return;
+			}
 			PlaySylasCue(ctx, "Sylas.Q.Cast", true);
-			PlaySylasCueAt(ctx, "Sylas.Q.Explosion", ResolveEffectPosition(ctx), false);
 		}
 
 		void OnWCastFrame(VisualHookContext& ctx)

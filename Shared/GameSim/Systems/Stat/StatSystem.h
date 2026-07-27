@@ -34,5 +34,6 @@ private:
         EntityID entity,
         StatComponent& stat,
         u32_t oldBuffHash,
-        u32_t oldItemHash);
+        u32_t oldItemHash,
+        const GameplayDefinitionPack* pDefinitions);
 };

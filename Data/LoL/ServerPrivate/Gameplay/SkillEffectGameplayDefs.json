@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "dataVersion": 1,
-  "buildHash": 4237932526,
+  "buildHash": 3940800578,
   "skillEffects": [
     {
       "key": "skill.annie.basic_attack",
@@ -347,7 +347,6 @@
     {
       "key": "skill.ashe.q",
       "params": {
-        "baseDamage": 20.0,
         "effectDurationSec": 5.0,
         "maxStacks": 4.0,
         "slowDurationSec": 1.5
@@ -405,7 +404,7 @@
         "baseDamage": 250.0,
         "range": 200.0,
         "speed": 20.0,
-        "stunDurationSec": 3.0
+        "stunDurationSec": 2.0
       },
       "damage": {
         "type": "Physical",
@@ -558,9 +557,9 @@
         "totalAdRatioByRank": [
           0.0,
           0.0,
-          0.0,
-          0.0,
-          0.0
+          2.0,
+          2.0,
+          2.0
         ],
         "bonusAdRatioByRank": [
           0.6,
@@ -610,18 +609,18 @@
           "OnHit"
         ],
         "flatByRank": [
-          20.0,
-          45.0,
-          70.0,
-          95.0,
-          120.0
+          200.0,
+          200.0,
+          200.0,
+          200.0,
+          300.0
         ],
         "totalAdRatioByRank": [
-          1.3,
-          1.3,
-          1.3,
-          1.3,
-          1.3
+          2.0,
+          2.0,
+          2.0,
+          2.0,
+          2.0
         ],
         "bonusAdRatioByRank": [
           0.0,
@@ -657,13 +656,14 @@
       "key": "skill.ezreal.r",
       "params": {
         "apRatio": 1.1,
-        "baseDamage": 350.0,
         "bonusAdRatio": 1.0,
         "castTimeSec": 1.0,
-        "damagePerRank": 200.0,
         "halfWidth": 1.6,
-        "nonEpicBaseDamage": 150.0,
-        "nonEpicDamagePerRank": 75.0,
+        "nonEpicBaseDamage": [
+          150.0,
+          225.0,
+          300.0
+        ],
         "speed": 20.0
       },
       "damage": {
@@ -725,11 +725,11 @@
           300.0
         ],
         "totalAdRatioByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          2.0,
+          2.0,
+          2.0,
+          2.0,
+          2.0
         ],
         "bonusAdRatioByRank": [
           1.0,
@@ -800,7 +800,6 @@
     {
       "key": "skill.fiora.e",
       "params": {
-        "baseDamage": 30.0,
         "effectDurationSec": 5.0,
         "maxStacks": 2.0
       },
@@ -961,18 +960,17 @@
       "params": {
         "moveSpeedMul": 0.5,
         "radius": 0.8,
-        "range": 6.0,
         "slowDurationSec": 1.5
       },
       "damage": {
         "type": "Physical",
         "flags": [],
         "flatByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          80.0,
+          80.0,
+          80.0,
+          80.0,
+          80.0
         ],
         "totalAdRatioByRank": [
           0.0,
@@ -1266,21 +1264,21 @@
     {
       "key": "skill.irelia.e",
       "params": {
-        "baseDamage": 70.0,
-        "damagePerRank": 30.0,
+        "baseDamage": 30.0,
+        "damagePerRank": 40.0,
         "markDurationSec": 5.0,
         "radius": 1.5,
         "stunDurationSec": 0.75
       },
       "damage": {
-        "type": "Physical",
+        "type": "Magic",
         "flags": [],
         "flatByRank": [
-          100.0,
-          130.0,
-          160.0,
+          70.0,
+          110.0,
+          150.0,
           190.0,
-          220.0
+          230.0
         ],
         "totalAdRatioByRank": [
           0.0,
@@ -1297,11 +1295,11 @@
           0.0
         ],
         "apRatioByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
         ],
         "targetMaxHpRatioByRank": [
           0.0,
@@ -1322,27 +1320,30 @@
     {
       "key": "skill.irelia.q",
       "params": {
-        "baseDamage": 45.0,
-        "damagePerRank": 25.0,
-        "dashDurationSec": 0.25,
-        "gap": 1.35
+        "baseDamage": 5.0,
+        "damagePerRank": 20.0,
+        "gap": 1.35,
+        "speed": 14.0
       },
       "damage": {
         "type": "Physical",
-        "flags": [],
+        "flags": [
+          "CanLifesteal",
+          "OnHit"
+        ],
         "flatByRank": [
-          70.0,
-          95.0,
-          120.0,
-          145.0,
-          170.0
+          50.0,
+          83.0,
+          200.0,
+          200.0,
+          200.0
         ],
         "totalAdRatioByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          2.0,
+          2.0,
+          2.0,
+          2.0,
+          2.0
         ],
         "bonusAdRatioByRank": [
           0.0,
@@ -1377,7 +1378,7 @@
     {
       "key": "skill.irelia.r",
       "params": {
-        "baseDamage": 250.0,
+        "baseDamage": 125.0,
         "disarmDurationSec": 1.5,
         "effectDurationSec": 2.5,
         "markDurationSec": 5.0,
@@ -1389,12 +1390,12 @@
         "speed": 15.0
       },
       "damage": {
-        "type": "Physical",
+        "type": "Magic",
         "flags": [],
         "flatByRank": [
-          250.0,
-          250.0,
-          250.0
+          125.0,
+          200.0,
+          275.0
         ],
         "totalAdRatioByRank": [
           0.0,
@@ -1407,9 +1408,9 @@
           0.0
         ],
         "apRatioByRank": [
-          0.0,
-          0.0,
-          0.0
+          0.7,
+          0.7,
+          0.7
         ],
         "targetMaxHpRatioByRank": [
           0.0,
@@ -1426,8 +1427,8 @@
     {
       "key": "skill.irelia.w",
       "params": {
-        "baseDamage": 30.0,
-        "damagePerRank": 40.0,
+        "baseDamage": 0.0,
+        "damagePerRank": 10.0,
         "halfWidth": 2.2,
         "range": 6.0
       },
@@ -1435,18 +1436,18 @@
         "type": "Physical",
         "flags": [],
         "flatByRank": [
-          70.0,
-          110.0,
-          150.0,
-          190.0,
-          230.0
+          80.0,
+          120.0,
+          160.0,
+          180.0,
+          200.0
         ],
         "totalAdRatioByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          2.0,
+          0.4,
+          2.0,
+          2.0,
+          2.0
         ],
         "bonusAdRatioByRank": [
           0.0,
@@ -1456,11 +1457,11 @@
           0.0
         ],
         "apRatioByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5
         ],
         "targetMaxHpRatioByRank": [
           0.0,
@@ -1619,7 +1620,6 @@
     {
       "key": "skill.jax.r",
       "params": {
-        "baseDamage": 70.0,
         "effectDurationSec": 8.0,
         "maxStacks": 3.0
       },
@@ -1663,7 +1663,6 @@
     {
       "key": "skill.jax.w",
       "params": {
-        "baseDamage": 45.0,
         "effectDurationSec": 5.0
       },
       "damage": {
@@ -1748,8 +1747,13 @@
     {
       "key": "skill.kalista.e",
       "params": {
-        "baseDamage": 20.0,
-        "damagePerSpear": 30.0,
+        "damagePerSpear": [
+          30.0,
+          30.0,
+          40.0,
+          50.0,
+          60.0
+        ],
         "moveSpeedMul": 0.55,
         "slowDurationSec": 2.0,
         "stunDurationSec": 1.0
@@ -1765,11 +1769,11 @@
           20.0
         ],
         "totalAdRatioByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          2.0,
+          2.0,
+          2.0,
+          2.0,
+          2.0
         ],
         "bonusAdRatioByRank": [
           0.0,
@@ -1815,17 +1819,17 @@
         ],
         "flatByRank": [
           70.0,
-          70.0,
-          70.0,
-          70.0,
-          70.0
+          100.0,
+          200.0,
+          300.0,
+          350.0
         ],
         "totalAdRatioByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          2.0,
+          2.0,
+          2.0,
+          2.0,
+          2.0
         ],
         "bonusAdRatioByRank": [
           0.0,
@@ -1992,7 +1996,6 @@
     {
       "key": "skill.kindred.e",
       "params": {
-        "baseDamage": 80.0,
         "markDurationSec": 4.0,
         "maxStacks": 3.0,
         "moveSpeedMul": 0.65,
@@ -2237,18 +2240,18 @@
         "type": "Physical",
         "flags": [],
         "flatByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          200.0,
+          200.0,
+          200.0,
+          200.0,
+          200.0
         ],
         "totalAdRatioByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
         ],
         "bonusAdRatioByRank": [
           0.0,
@@ -2283,7 +2286,13 @@
     {
       "key": "skill.leesin.q",
       "params": {
-        "baseDamage": 95.0,
+        "baseDamage": [
+          95.0,
+          95.0,
+          150.0,
+          200.0,
+          200.0
+        ],
         "dashDurationSec": 0.18,
         "gap": 1.0,
         "markDurationSec": 3.0
@@ -2296,16 +2305,16 @@
         "flatByRank": [
           55.0,
           80.0,
-          105.0,
-          130.0,
-          155.0
+          150.0,
+          200.0,
+          200.0
         ],
         "totalAdRatioByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
         ],
         "bonusAdRatioByRank": [
           0.0,
@@ -2347,14 +2356,14 @@
         "type": "Physical",
         "flags": [],
         "flatByRank": [
-          150.0,
-          150.0,
-          150.0
+          350.0,
+          400.0,
+          500.0
         ],
         "totalAdRatioByRank": [
-          0.0,
-          0.0,
-          0.0
+          1.0,
+          1.0,
+          1.0
         ],
         "bonusAdRatioByRank": [
           0.0,
@@ -2990,16 +2999,19 @@
     },
     {
       "key": "skill.sylas.q",
-      "params": {},
+      "params": {
+        "formationDelaySec": 0.5,
+        "radius": 1.65
+      },
       "damage": {
-        "type": "Physical",
+        "type": "Magic",
         "flags": [],
         "flatByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          70.0,
+          95.0,
+          120.0,
+          145.0,
+          170.0
         ],
         "totalAdRatioByRank": [
           0.0,
@@ -3081,16 +3093,18 @@
     },
     {
       "key": "skill.sylas.w",
-      "params": {},
+      "params": {
+        "healDamageRatio": 0.5
+      },
       "damage": {
-        "type": "Physical",
+        "type": "Magic",
         "flags": [],
         "flatByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          75.0,
+          100.0,
+          125.0,
+          150.0,
+          175.0
         ],
         "totalAdRatioByRank": [
           0.0,
@@ -3217,27 +3231,25 @@
     {
       "key": "skill.viego.q",
       "params": {
-        "baseDamage": 65.0,
+        "baseDamage": 25.0,
         "radius": 0.9
       },
       "damage": {
         "type": "Physical",
-        "flags": [
-          "OnHit"
-        ],
+        "flags": [],
         "flatByRank": [
-          65.0,
-          65.0,
-          65.0,
-          65.0,
-          65.0
+          80.0,
+          100.0,
+          200.0,
+          200.0,
+          200.0
         ],
         "totalAdRatioByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          2.0,
+          2.0,
+          2.0,
+          2.0,
+          2.0
         ],
         "bonusAdRatioByRank": [
           0.0,
@@ -3272,7 +3284,7 @@
     {
       "key": "skill.viego.r",
       "params": {
-        "baseDamage": 150.0,
+        "baseDamage": 0.0,
         "dashDurationSec": 0.18,
         "moveSpeedMul": 0.6,
         "radius": 2.0,
@@ -3282,14 +3294,14 @@
         "type": "Physical",
         "flags": [],
         "flatByRank": [
-          150.0,
-          150.0,
-          150.0
+          300.0,
+          400.0,
+          500.0
         ],
         "totalAdRatioByRank": [
-          0.0,
-          0.0,
-          0.0
+          2.0,
+          2.0,
+          2.0
         ],
         "bonusAdRatioByRank": [
           0.0,
@@ -3307,36 +3319,36 @@
           0.0
         ],
         "targetMissingHpRatioByRank": [
-          0.0,
-          0.0,
-          0.0
+          0.12,
+          0.16,
+          0.2
         ]
       }
     },
     {
       "key": "skill.viego.w",
       "params": {
-        "baseDamage": 55.0,
+        "baseDamage": 80.0,
         "dashDurationSec": 0.26,
         "radius": 0.75,
         "stunDurationSec": 2.0
       },
       "damage": {
-        "type": "Physical",
+        "type": "Magic",
         "flags": [],
         "flatByRank": [
-          55.0,
-          55.0,
-          55.0,
-          55.0,
-          55.0
+          80.0,
+          135.0,
+          190.0,
+          245.0,
+          300.0
         ],
         "totalAdRatioByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          1.0,
+          1.0,
+          1.0,
+          2.0,
+          1.0
         ],
         "bonusAdRatioByRank": [
           0.0,
@@ -3346,11 +3358,11 @@
           0.0
         ],
         "apRatioByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
         ],
         "targetMaxHpRatioByRank": [
           0.0,
@@ -3412,18 +3424,18 @@
         "type": "Magic",
         "flags": [],
         "flatByRank": [
-          80.0,
-          80.0,
-          80.0,
-          80.0,
-          80.0
+          200.0,
+          200.0,
+          200.0,
+          200.0,
+          200.0
         ],
         "totalAdRatioByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
         ],
         "bonusAdRatioByRank": [
           0.0,
@@ -3459,14 +3471,25 @@
       "key": "skill.yasuo.q",
       "params": {
         "airborneDurationSec": 1.25,
-        "baseDamage": 60.0,
-        "dashAreaDamage": 70.0,
+        "dashAreaDamage": [
+          70.0,
+          90.0,
+          200.0,
+          250.0,
+          300.0
+        ],
         "dashAreaRadius": 2.5,
         "effectDurationSec": 0.5,
         "radius": 0.8,
         "speed": 25.0,
         "stackWindowSec": 6.0,
-        "tornadoDamage": 100.0,
+        "tornadoDamage": [
+          100.0,
+          120.0,
+          200.0,
+          250.0,
+          300.0
+        ],
         "tornadoDurationSec": 1.5,
         "tornadoRadius": 2.25,
         "tornadoSpeed": 18.0
@@ -3478,17 +3501,17 @@
         ],
         "flatByRank": [
           60.0,
-          60.0,
-          60.0,
-          60.0,
-          60.0
+          80.0,
+          200.0,
+          250.0,
+          300.0
         ],
         "totalAdRatioByRank": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          2.0,
+          2.0,
+          2.0,
+          2.0,
+          2.0
         ],
         "bonusAdRatioByRank": [
           0.0,
@@ -3536,9 +3559,9 @@
           200.0
         ],
         "totalAdRatioByRank": [
-          0.0,
-          0.0,
-          0.0
+          3.0,
+          3.0,
+          3.0
         ],
         "bonusAdRatioByRank": [
           0.0,
@@ -4005,7 +4028,6 @@
         "effectDurationSec": 4.0,
         "gap": 0.75,
         "markDurationSec": 3.0,
-        "missingHealthDamageRatio": 0.3,
         "vanishDurationSec": 0.75
       },
       "damage": {

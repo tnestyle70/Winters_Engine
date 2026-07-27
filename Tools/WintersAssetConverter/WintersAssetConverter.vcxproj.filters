@@ -1,73 +1,79 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="00. Engine Shared">
-      <UniqueIdentifier>{98DB0E2F-C5DE-462B-A1B3-334E1852BE73}</UniqueIdentifier>
+    <Filter Include="_Imported">
+      <UniqueIdentifier>{A7BFD707-CD55-5306-A1A9-98ECD591D66D}</UniqueIdentifier>
     </Filter>
-    <Filter Include="00. Engine Shared\AssetFormat">
-      <UniqueIdentifier>{4E1367C9-69AC-4621-B56A-27B6480219B1}</UniqueIdentifier>
+    <Filter Include="_Imported\Engine">
+      <UniqueIdentifier>{88AB1908-4C32-54D2-90B2-E9F20AB9797C}</UniqueIdentifier>
     </Filter>
-    <Filter Include="00. Engine Shared\AssetFormat\Common">
-      <UniqueIdentifier>{B1608F8C-6688-4551-AC56-D08D71277208}</UniqueIdentifier>
+    <Filter Include="_Imported\Engine\Private">
+      <UniqueIdentifier>{A4BA7FDC-8E29-51B0-9093-571297307651}</UniqueIdentifier>
     </Filter>
-    <Filter Include="00. Engine Shared\AssetFormat\Mesh">
-      <UniqueIdentifier>{1C80E049-678C-4656-BA48-846B6733739F}</UniqueIdentifier>
+    <Filter Include="_Imported\Engine\Private\AssetFormat">
+      <UniqueIdentifier>{28FAE71C-D59D-5CFB-81CB-C23368B68F81}</UniqueIdentifier>
     </Filter>
-    <Filter Include="00. Engine Shared\AssetFormat\Anim">
-      <UniqueIdentifier>{D9092D79-2D65-43A9-9463-AD46B1CA8D7C}</UniqueIdentifier>
+    <Filter Include="_Imported\Engine\Private\AssetFormat\Anim">
+      <UniqueIdentifier>{C7E3F3F8-C6DC-5B36-A9F8-E3CF171EDBAC}</UniqueIdentifier>
     </Filter>
-    <Filter Include="00. Engine Shared\AssetFormat\Material">
-      <UniqueIdentifier>{2A44864C-467D-4205-B832-E0E394C3D13C}</UniqueIdentifier>
+    <Filter Include="_Imported\Engine\Private\AssetFormat\Common">
+      <UniqueIdentifier>{B33535D0-5488-5A90-98F1-03776451EA1B}</UniqueIdentifier>
     </Filter>
-    <Filter Include="00. Engine Shared\Resource">
-      <UniqueIdentifier>{C0F86C3C-8125-4540-86B8-045BD8A6B83F}</UniqueIdentifier>
+    <Filter Include="_Imported\Engine\Private\AssetFormat\Material">
+      <UniqueIdentifier>{31F82E96-1E9A-564C-A566-5A10C6773F36}</UniqueIdentifier>
     </Filter>
-    <Filter Include="01. Tools">
-      <UniqueIdentifier>{FDFDCE03-39B7-4E2F-A4D7-1487F0F830B4}</UniqueIdentifier>
+    <Filter Include="_Imported\Engine\Private\AssetFormat\Mesh">
+      <UniqueIdentifier>{F31587E8-6697-59EB-8555-2D438F69EEFC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_Imported\Engine\Private\Resource">
+      <UniqueIdentifier>{64A060AF-ED3C-569E-878F-0728D088974E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Private">
+      <UniqueIdentifier>{03D35B70-2858-5477-83F9-831919BB8B8C}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\Engine\Private\AssetFormat\Anim\WAnimLoader.cpp">
-      <Filter>00. Engine Shared\AssetFormat\Anim</Filter>
+      <Filter>_Imported\Engine\Private\AssetFormat\Anim</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Engine\Private\AssetFormat\Anim\WAnimWriter.cpp">
-      <Filter>00. Engine Shared\AssetFormat\Anim</Filter>
+      <Filter>_Imported\Engine\Private\AssetFormat\Anim</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Engine\Private\AssetFormat\Anim\WSkelLoader.cpp">
-      <Filter>00. Engine Shared\AssetFormat\Anim</Filter>
+      <Filter>_Imported\Engine\Private\AssetFormat\Anim</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Engine\Private\AssetFormat\Anim\WSkelWriter.cpp">
-      <Filter>00. Engine Shared\AssetFormat\Anim</Filter>
+      <Filter>_Imported\Engine\Private\AssetFormat\Anim</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Engine\Private\AssetFormat\Common\BinaryReader.cpp">
-      <Filter>00. Engine Shared\AssetFormat\Common</Filter>
+      <Filter>_Imported\Engine\Private\AssetFormat\Common</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Engine\Private\AssetFormat\Common\BinaryWriter.cpp">
-      <Filter>00. Engine Shared\AssetFormat\Common</Filter>
+      <Filter>_Imported\Engine\Private\AssetFormat\Common</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Engine\Private\AssetFormat\Material\WMaterialLoader.cpp">
-      <Filter>00. Engine Shared\AssetFormat\Material</Filter>
+      <Filter>_Imported\Engine\Private\AssetFormat\Material</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Engine\Private\AssetFormat\Material\WMaterialWriter.cpp">
-      <Filter>00. Engine Shared\AssetFormat\Material</Filter>
+      <Filter>_Imported\Engine\Private\AssetFormat\Material</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Engine\Private\AssetFormat\Mesh\WMeshLoader.cpp">
-      <Filter>00. Engine Shared\AssetFormat\Mesh</Filter>
+      <Filter>_Imported\Engine\Private\AssetFormat\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Engine\Private\AssetFormat\Mesh\WMeshWriter.cpp">
-      <Filter>00. Engine Shared\AssetFormat\Mesh</Filter>
+      <Filter>_Imported\Engine\Private\AssetFormat\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Engine\Private\Resource\Animation.cpp">
-      <Filter>00. Engine Shared\Resource</Filter>
+      <Filter>_Imported\Engine\Private\Resource</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Engine\Private\Resource\Bone.cpp">
-      <Filter>00. Engine Shared\Resource</Filter>
+      <Filter>_Imported\Engine\Private\Resource</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Engine\Private\Resource\Skeleton.cpp">
-      <Filter>00. Engine Shared\Resource</Filter>
+      <Filter>_Imported\Engine\Private\Resource</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\Engine\Private\Tools\AssetConverter\main.cpp">
-      <Filter>01. Tools</Filter>
+    <ClCompile Include="Private\main.cpp">
+      <Filter>Private</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

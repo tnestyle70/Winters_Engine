@@ -9,8 +9,8 @@
 
 ## ① 도메인 한 줄 정의
 
-"Winters의 씬 시스템은 **Engine이 제품 무지(product-agnostic)의 `IScene` 계약과 이중 슬롯
-`CScene_Manager`(영속 static + 교체형 current)를 제공하고, Client가 로그인→로비→밴픽→로딩→인게임→에디터라는
+"Winters의 씬 시스템은 **Engine이 제품 무지(product-agnostic)를 지향하는 `IScene` 계약과 단일 current
+`CScene_Manager`를 제공하고, Client가 로그인→로비→밴픽→로딩→인게임→에디터라는
 제품 씬 그래프를 소유하는 구조**입니다. 게임 루프는 `CEngineApp::Run`이 메시지 펌프→시간 갱신→Update→Render→입력
 프레임 마감→프레임 리미터를 단일 메인 스레드에서 돌리고, 씬 전환은 'OnExit→리소스 정리→명시적 파괴→OnEnter'라는
 결정적(deterministic) 순서로 처리합니다."
@@ -46,15 +46,15 @@ public:
 - `OnLateUpdate`/`OnImGui`는 기본 구현이 빈 몸체 — 모든 씬이 구현할 필요가 없는 훅은 순수 가상으로 강제하지 않았다.
 - Engine은 champion/lane 같은 제품 명사를 모른다(02장 계층 규칙). 구체 씬(로그인, 인게임, 에디터)은 전부 Client 소유.
 
-### CScene_Manager — 이중 슬롯과 단일 소유
+### CScene_Manager — 단일 current 슬롯과 단일 소유
 
 `Engine/Public/Scene/Scene_Manager.h`:
 
-- `unique_ptr<IScene> m_pCurrentScene` — 교체되는 씬. `Change_Scene`으로만 바뀐다.
-- `unique_ptr<IScene> m_pStaticScene` — "Player 계정 정보 UI 오버레이 영속!" 주석(line 20)이 달린 영속 슬롯.
-  매 프레임 Update/LateUpdate/Render/ImGui가 **static→current 순서**로 호출돼 오버레이가 항상 함께 돈다.
-- 정직하게 말하면: `Set_StaticScene`은 Engine API로 존재하지만 현재 Client 호출부는 0건이다(grep 실측).
-  계정 오버레이용으로 **예약해 둔 확장점**이지 아직 쓰는 기능은 아니다 — 면접에서 물으면 이렇게 답한다.
+- 현재 소유 멤버는 `unique_ptr<IScene> m_pCurrentScene` 하나다.
+- `Get_CurrentScene()`이 반환하는 raw pointer는 비소유 관찰자이며, 다음 `Change_Scene` 또는 Manager 파괴 뒤에는
+  사용할 수 없다.
+- 과거 문서에 있던 `m_pStaticScene`/`Set_StaticScene` 영속 오버레이 슬롯은 현재 코드에서 제거됐다.
+  따라서 “이중 슬롯 구조”를 현재 구현처럼 설명하면 안 된다.
 
 `Change_Scene`의 결정적 전환 순서 (`Engine/Private/Scene/Scene_Manager.cpp:15-39`):
 
@@ -67,7 +67,7 @@ if (m_pCurrentScene)
 }
 m_pCurrentScene = std::move(pScene);                        // 4. 소유권 이동
 m_iCurrentSceneID = iNextSceneID;
-if (m_pCurrentScene && !m_pCurrentScene->OnEnter())         // 5. 진입, 실패 시 fail-fast
+if (!m_pCurrentScene->OnEnter())                            // 5. 진입, 실패 시 fail-fast
 {
     // "[Scene_Manager] Change_Scene OnEnter FAILED sceneID=%u" 로그 후
     return E_FAIL;
@@ -84,7 +84,10 @@ MatchLoading / InGame / Editor / Result / SceneLoading.
 - 매치 진입: `Client/Private/Scene/Scene_MatchLoading.cpp:91` — 로더 완료 + 최소 노출시간 경과 후 InGame으로.
 - 인게임→에디터: `Client/Private/Scene/Scene_InGameImGui.cpp:42` — M 키로 `CScene_Editor` 생성 후 즉시 전환.
 - 에디터→인게임: `Client/Private/Scene/Scene_Editor.cpp:986-1003` — dirty면 MessageBox로 저장 확인 후 복귀.
-- 종료: `GameApp.cpp:44` — `Change_Scene(eSceneID::End, nullptr)`로 현재 씬만 정리하고 빈 상태로.
+- 종료: `GameApp.cpp:90-92`가 `Change_Scene(eSceneID::End, nullptr)`를 호출하지만 현재 Manager는 null을
+  `E_INVALIDARG`로 거부한다. 실제 current scene 정리는 뒤이은 `CGameInstance::Shutdown_Engine()`에서
+  `CScene_Manager`가 파괴되며 소멸자가 `OnExit()`를 호출하는 경로에 의존한다. 종료 호출과 API 계약이
+  어긋난 현재 부채다.
 
 ### 게임 루프 — 한 프레임의 전체 구조
 
@@ -98,7 +101,7 @@ MatchLoading / InGame / Editor / Result / SceneLoading.
 │ 3. Update_TimeDelta("Timer_Default") → deltaTime 확정               │
 │ 4. Tick_Engine()                  ← 사운드 매니저 tick               │
 │ 5. Update(dt)                                                       │
-│     └ SceneManager.Update(dt) → LateUpdate(dt)   (static→current)   │
+│     └ current Scene Update(dt) → LateUpdate(dt)                     │
 │ 6. Render()                                                         │
 │     └ Device BeginFrame(clear)   ← WINTERS_CLEAR_RGB 환경변수 지원  │
 │     └ ImGui.BeginFrame                                              │
@@ -126,19 +129,20 @@ MatchLoading / InGame / Editor / Result / SceneLoading.
 또 하나, `Render()`는 `m_bDX11RuntimeEnabled` / `m_bSceneRuntimeEnabled` / `m_bImGuiRuntimeEnabled` 플래그로
 3단 분기한다(line 403-499) — 풀 클라이언트, 씬만 있는 구성, GameApp 콜백만 있는 구성을 같은 루프가 소화한다.
 
-### 씬 로딩 데이터 흐름 — CLoader의 두 가지 모드
+### 씬 로딩 데이터 흐름 — CPU worker와 render-owner finalization 분리
 
-`Client/Private/Scene/Loader.cpp:44-66`의 `CLoader::Create`가 목적지 씬에 따라 로드 전략을 가른다:
+`Client/Private/Scene/Loader.cpp:68-89`의 `CLoader::Create`가 목적지 씬에 따라 로드 전략을 가른다:
 
-- **InGame행**: `PrepareMainThreadInGameLoad()` — FxDirectory/Model/Texture `LoadStep` 목록을 만들어 두고,
-  로딩 씬의 매 `OnUpdate`에서 `TickMainThreadLoad()`가 **프레임당 1 스텝씩 메인 스레드에서** 소비한다
-  (`Loader.cpp:82-116`). 진행률은 `atomic<f32_t>`로 노출되고 `Scene_Loading::OnImGui`가 ImGui ProgressBar로 그린다.
+- **InGame CPU lane**: `StartInGameCpuLoad()`가 JobSystem에 `RunInGameCpuLoad()`를 제출하고, 약 42 MB
+  map WMesh의 surface sampler를 CPU에서 파싱한다(`Loader.cpp:498-533`).
+- **InGame render-owner lane**: FxDirectory/Model/Texture/MinionVisual `LoadStep`은
+  `TickMainThreadLoad()`가 호출될 때 한 단계씩 실행해 RHI 생성의 thread ownership을 지킨다
+  (`Loader.cpp:108-209`). 진행률은 atomic으로 노출된다.
 - **그 외(MainMenu/BanPick)**: `CJobSystem::Submit`으로 백그라운드 잡에 `RunLoadJob()`을 태운다.
 
-왜 InGame만 메인 스레드인가 — 인게임 프리로드는 모델/텍스처의 **D3D 디바이스 리소스 생성**을 동반하는데,
-Winters의 텍스처 경로는 immediate context 사용을 렌더/메인 스레드 계약으로 묶어 두었기 때문이다
-(예: `Engine/Private/Resource/Texture.cpp`의 지연 밉 생성이 "Bind(렌더 스레드)에서만" 계약).
-그래서 스레드로 빼는 대신 **스텝화(stepwise)로 잘라 프레임을 살리는** 쪽을 택했다.
+핵심은 “비동기냐 동기냐”가 아니라 **어떤 데이터의 소유자가 어느 thread인가**다. 파일 파싱과 surface
+구축은 worker가 맡되, D3D/RHI 객체 생성은 render owner에서 stepwise 처리한다. `CLoader` 소멸자는
+미완료 counter를 기다리므로 worker lambda가 raw `this`를 잡고 있는 동안 Loader가 먼저 죽지 않는다.
 전환 자체는 `Scene_Loading::OnUpdate`(`Client/Private/Scene/Scene_Loading.cpp:25-42`)가
 `IsFinished()` 확인 후 `Build_NextScene()` → `Change_Scene` 호출로 완료한다.
 
@@ -146,16 +150,14 @@ Winters의 텍스처 경로는 immediate context 사용을 렌더/메인 스레�
 
 ## ③ 핵심 설계 결정과 트레이드오프
 
-### 결정 1. 씬 스택이 아니라 "교체형 current + 영속 static" 이중 슬롯
+### 결정 1. 씬 스택이 아니라 단일 교체형 current
 
-- **왜**: LoL 클라의 화면 흐름은 로그인→로비→인게임처럼 대부분 완전 교체이고, 유일하게 "겹쳐서 계속 떠야 하는 것"은
-  계정/UI 오버레이 계열뿐이었다.
+- **왜**: LoL 클라의 주요 화면 흐름은 로그인→로비→인게임처럼 대부분 완전 교체다.
 - **대안**: 일반화된 씬 스택(push/pop) 또는 레이어 리스트.
 - **선택 이유**: 스택은 "지금 어떤 씬 조합이 살아 있는가"를 런타임 상태로 만들어 수명 추론을 어렵게 한다.
-  슬롯 2개면 소유가 `unique_ptr` 2개로 고정되고, 호출 순서(static→current)도 코드에 박제된다
-  (`Scene_Manager.cpp:41-71`). 씬 수명 버그의 탐색 공간 자체를 줄였다.
-- **감수한 비용**: 오버레이가 2종 이상 필요해지면 구조 확장이 필요하다. 또 static 슬롯은 아직 실사용 0건 —
-  "필요해 보여서 만든 확장점"이라는 비판을 받으면 인정하고, 대신 스택을 안 만든 절제를 방어 포인트로 쓴다.
+  current 하나만 `unique_ptr`로 소유하면 파괴 지점이 `Change_Scene`과 Manager 소멸자로 좁혀진다.
+- **감수한 비용**: 모달·오버레이를 Scene 중첩으로 표현할 수 없다. 현재는 UI 시스템이 이를 담당하며,
+  향후 복수 Scene 레이어가 실제로 필요해지면 별도 수명 계약을 설계해야 한다.
 
 ### 결정 2. Change_Scene의 결정적 파괴 순서 + OnEnter fail-fast
 
@@ -166,8 +168,7 @@ Winters의 텍스처 경로는 immediate context 사용을 렌더/메인 스레�
   브레이크포인트를 걸 수 있게 했다. 그리고 2026-07-09 에러 경계 리팩터링에서 OnEnter 반환값을 무시하던
   기존 코드를 sceneID 로그 + `E_FAIL` 반환으로 바꿨다(`Scene_Manager.cpp:30-36`).
   근거 문서 `.md/plan/2026-07-09_ERROR_BOUNDARY_REFACTORING.md:32` — "실패한 씬이 이전 씬 파괴 후
-  반쯤 초기화된 채 계속 구동됨"이 기존 증상이었다. 같은 파일의 `Set_StaticScene`은 이미 검사하고 있었는데
-  `Change_Scene`만 삼키고 있던 **비대칭**을 감사에서 잡아낸 것.
+  반쯤 초기화된 채 계속 구동됨"이 기존 증상이었다.
 - **감수한 비용**: E_FAIL을 반환해도 아직 "실패 씬을 뭘로 대체하는가"(폴백 씬 정책)는 미구현이다 —
   현재는 실패가 가시화될 뿐, 복구는 다음 슬라이스로 명시해 뒀다. 미완이라고 정직하게 말한다.
 
@@ -272,9 +273,9 @@ CGameInstance::Get()->Change_Scene(
 ### 2. OnEnter 실패가 조용히 삼켜지던 기간
 
 전수 감사 전까지 `Change_Scene`은 OnEnter의 bool을 버리고 무조건 S_OK를 반환했다. 증상은 "씬이 반쯤
-초기화된 채 돌아가는데 어디서 실패했는지 모름". `Set_StaticScene`은 검사하는데 `Change_Scene`은 안 하는
-비대칭을 P1(실패 즉시 가시화) 감사에서 발견했고, sceneID를 담은 로그 + E_FAIL로 고쳤다.
-교훈: **같은 파일 안의 두 API가 다른 에러 정책을 갖고 있으면 그 자체가 버그 신호**다.
+초기화된 채 돌아가는데 어디서 실패했는지 모름"이었다. P1(실패 즉시 가시화) 감사에서 이를 발견해
+sceneID를 담은 로그 + E_FAIL로 고쳤다. 다만 현재도 실패한 새 Scene을 소유한 상태로 남으므로,
+에러 가시화는 됐지만 rollback/폴백 수명 정책은 미완료다.
 
 ### 3. 씬 종료 시 RHI 핸들 누수 — 명시 파괴 규칙
 
@@ -287,17 +288,16 @@ RHI 핸들은 RAII 래퍼가 아니라 정수형 핸들이라 GC도 소멸자도
 
 ### 4. 로딩을 어디 스레드에 둘 것인가
 
-MainMenu/BanPick 프리로드는 JobSystem 백그라운드로 돌리지만, InGame 프리로드는 D3D 리소스 생성이 얽혀
-메인 스레드 스텝화로 풀었다(② 참고). 부작용으로 `CLoader` 소멸자는 잡 미완료 시 대기해야 하는데, 잡시스템이
+MainMenu/BanPick 프리로드는 JobSystem 백그라운드로 돌리고, InGame은 map surface CPU 파싱과 RHI
+finalization을 worker/main 두 lane으로 나눴다(② 참고). 부작용으로 `CLoader` 소멸자는 잡 미완료 시 대기해야 하는데, 잡시스템이
 없을 때의 폴백이 10ms 스핀 대기다(`Loader.cpp:68-80`) — `Scene_Loading.cpp:21` 주석에 "임시: 스핀 대기"로
 부채임을 표시해 뒀다. "비동기 로딩 완성했습니다"가 아니라 "디바이스 계약 때문에 이렇게 갈랐고 여기가
 임시입니다"라고 말하는 것이 정직한 답변이다.
 
 ### 5. 씬별 리소스 언로드의 미완
 
-`Change_Scene`이 부르는 `Clear_Resources`(`Engine/Private/GameInstance.cpp:202-208`)는 현재
-BlueprintRegistry의 씬 스코프만 정리한다. 주석에 "추후 ResourceCache::Unload_Scene 연계 예정"이라고
-박아 둔 대로, 모델/텍스처 캐시는 씬 단위 언로드가 없고 앱 종료 시 일괄 Clear에 의존한다.
+`Change_Scene`이 부르는 `Clear_Resources`(`Engine/Private/GameInstance.cpp:199-204`)는 현재 본문이
+비어 있는 seam이다. 모델/텍스처 캐시는 씬 단위 언로드가 없고 앱 종료 시 일괄 `Clear()`에 의존한다.
 LoL처럼 인게임 한 판이 세션의 대부분인 제품에서는 치명적이지 않다고 판단해 우선순위를 미뤘지만,
 씬을 오래 오가면 캐시가 단조 증가하는 알려진 부채다.
 
@@ -309,8 +309,8 @@ LoL처럼 인게임 한 판이 세션의 대부분인 제품에서는 치명적�
    self-destruction 계약(주석 규율)을 구조로 대체.
 2. **OnEnter 실패 폴백 정책**: 지금은 E_FAIL 가시화까지. 실패 씬을 에러 씬/이전 씬으로 대체하는
    복구 정책이 에러 경계 리팩터링 문서에 "다음 슬라이스"로 명시돼 있다.
-3. **ResourceCache::Unload_Scene 연계**: `Clear_Resources`가 Blueprint 외에 씬 스코프 모델/텍스처까지
-   내리도록 — 리소스 챕터의 CName 해싱 계획과 함께 진행.
+3. **ResourceCache::Unload_Scene 연계**: 현재 no-op인 `Clear_Resources`가 씬 스코프 모델/텍스처를
+   내리도록 수명 범위와 참조 정책을 먼저 정의.
 4. **인게임 씬 Stage 2 (Installer 패턴)**: Lifecycle TU 주석에 예고된 대로, OnEnter 부트스트랩을
    선언적 Installer 목록으로 바꿔 등록 순서를 데이터화.
 5. **Loader 스핀 대기 제거**: JobCounter 기반 대기로 일원화.
@@ -325,8 +325,8 @@ LoL처럼 인게임 한 판이 세션의 대부분인 제품에서는 치명적�
 - 골격: 순서가 계약이다 — OnExit(씬 자체 정리) → Clear_Resources(이전 sceneID 스코프) → Safe_Reset(명시 파괴)
   → 새 씬 move → OnEnter. 씬은 unique_ptr 단일 소유라 파괴 시점이 Change_Scene 한 곳에 고정된다.
   인게임 OnExit는 OnEnter의 역순 정리 + RHI 핸들 명시 DestroyTexture까지 수행.
-- 꼬리질문 대비: "Clear_Resources가 실제로 다 내리나요?" → 정직하게: 현재 Blueprint 씬 스코프만.
-  ResourceCache 씬 언로드는 주석으로 예약된 부채고, 세션 구조상(인게임 1판 중심) 우선순위를 미뤘다.
+- 꼬리질문 대비: "Clear_Resources가 실제로 다 내리나요?" → 정직하게: 현재 no-op이다.
+  ResourceCache 씬 언로드는 예약된 부채고, 앱 종료 시에는 Device 파괴 전에 전체 Clear한다.
 
 **Q2. 게임 루프에서 입력/업데이트/렌더 순서를 설명해 주세요.**
 - 골격: PumpMessages(입력 확정) → deltaTime 갱신 → Update(씬 Update→LateUpdate) → Render(BeginFrame→씬
@@ -343,9 +343,8 @@ LoL처럼 인게임 한 판이 세션의 대부분인 제품에서는 치명적�
   호출부가 2~3곳으로 통제 가능해 규율을 택했다고 답한다.
 
 **Q4. 로딩 씬은 어떻게 구현했나요? 비동기인가요?**
-- 골격: 목적지에 따라 이원화 — 메뉴/밴픽 프리로드는 JobSystem 백그라운드, 인게임 프리로드는 D3D 리소스
-  생성이 메인 스레드 계약이라 LoadStep 목록을 프레임당 1개씩 소비하는 메인 스레드 스텝화. 진행률은 atomic으로
-  노출해 ImGui ProgressBar로 표시.
+- 골격: 메뉴/밴픽은 JobSystem 백그라운드, 인게임은 42 MB map surface CPU 파싱을 worker에서 처리하고
+  D3D/RHI 생성은 main/render owner의 LoadStep으로 분리했다. 진행률과 완료 상태는 atomic으로 노출한다.
 - 꼬리질문: "D3D11은 리소스 생성이 free-threaded 아닌가요?" → 디바이스 생성 자체는 스레드 세이프지만
   Winters는 immediate context를 쓰는 지연 밉 생성 등 컨텍스트 종속 작업이 로드 경로에 얽혀 있어, 계약을
   단순하게 유지하려고 메인 스레드로 묶었다. 컨텍스트 작업 분리 + 로더 스레드 승격이 다음 단계.
@@ -359,10 +358,10 @@ LoL처럼 인게임 한 판이 세션의 대부분인 제품에서는 치명적�
   Stage 2)를 분리한 것이며, 파일 경계 자체도 '예측/권위 분리' 같은 아키텍처 규칙의 집행 도구로 쓰고 있다.
 
 **Q6. 씬 OnEnter가 실패하면 어떻게 되나요?**
-- 골격: 과거에는 반환값이 무시돼 반쯤 초기화된 씬이 계속 돌았다. 에러 경계 감사에서 같은 파일의
-  Set_StaticScene과의 정책 비대칭을 발견, sceneID 로그 + E_FAIL 반환으로 fail-fast화했다.
-- 꼬리질문: "실패하면 유저는 뭘 보나요?" → 현재는 빈 씬 상태 + 로그. 폴백 씬 대체가 다음 슬라이스라고
-  문서에 명시했다 — 가시화와 복구를 단계로 나눈 것을 설명한다.
+- 골격: 과거에는 반환값이 무시돼 반쯤 초기화된 씬이 계속 돌았다. 에러 경계 감사에서 sceneID 로그와
+  E_FAIL 반환을 추가해 실패를 가시화했다.
+- 꼬리질문: "실패하면 유저는 뭘 보나요?" → 현재는 실패한 새 Scene을 여전히 current로 소유한다.
+  rollback 또는 폴백 Scene 대체가 없어 복구 정책은 미완료라고 답한다.
 
 **Q7. 에디터를 왜 별도 씬으로 만들었나요?**
 - 골격: 카메라/입력/월드 수명이 인게임과 전부 달라서. 별도 씬이면 상태 조합(에디터 중 AI가 도는가 등)을

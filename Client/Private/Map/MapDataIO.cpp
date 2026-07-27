@@ -1,9 +1,9 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "Map/MapDataIO.h"
-#include "Manager/Structure_Manager.h"
-#include "Manager/Jungle_Manager.h"
-#include "Manager/Minion_Manager.h"
-#include "Manager/Bush_Manager.h"
+#include "Manager/Structure/Structure_Manager.h"
+#include "Manager/Jungle/Jungle_Manager.h"
+#include "Manager/Minion/Minion_Manager.h"
+#include "Manager/Bush/Bush_Manager.h"
 #include <Windows.h>
 #include <cstdio>
 #include <string>

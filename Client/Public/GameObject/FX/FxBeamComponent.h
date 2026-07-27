@@ -2,8 +2,8 @@
 #include "Defines.h"
 #include "WintersMath.h"
 #include "ECS/Entity.h"
-#include "FX/FxAsset.h"
-#include "Renderer/BlendTypes.h"
+#include "FX/Asset/FxAsset.h"
+#include "Renderer/Material/BlendTypes.h"
 #include <memory>
 #include <string>
 #include <utility>

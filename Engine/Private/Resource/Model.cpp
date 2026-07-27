@@ -1,7 +1,7 @@
 #include "Resource/Model.h"
 #include "Resource/Mesh.h"
 #include "Resource/Texture.h"
-#include "RHI/RHITextureLoader.h"
+#include "RHI/Texture/RHITextureLoader.h"
 #include "ProfilerAPI.h"
 #include "WintersPaths.h"
 #include "AssetFormat/Anim/WAnimLoader.h"

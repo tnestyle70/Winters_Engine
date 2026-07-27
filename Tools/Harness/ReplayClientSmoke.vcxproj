@@ -53,10 +53,10 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="ReplayClientSmoke.cpp" />
-    <ClCompile Include="..\..\Client\Private\Network\Backend\ReplayClient.cpp" />
     <ClCompile Include="..\..\Client\Private\Network\Backend\CHttpClient.cpp" />
+    <ClCompile Include="..\..\Client\Private\Network\Backend\ReplayClient.cpp" />
     <ClCompile Include="..\..\Client\Private\Replay\ReplayLibrary.cpp" />
+    <ClCompile Include="ReplayClientSmoke.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

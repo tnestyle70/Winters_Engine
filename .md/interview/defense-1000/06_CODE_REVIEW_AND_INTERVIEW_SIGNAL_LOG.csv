@@ -1,0 +1,11 @@
+review_id,date,target_diff_or_answer,reviewer_kind_HUMAN_MOCK_AI_SELF,reviewer_name_or_context,STAR_situation,STAR_task,STAR_action,STAR_result,tradeoff_and_boundary,why_question_answered,owner_and_invariant_explained,failure_case_explained,alternatives_two_explained,accepted_feedback,rejected_feedback_and_reason,change_applied,test_or_verification,communication_reflection,teammate_signal_0_4,status_PENDING_RETRY_PASSED
+R01,,,,,,,,,,,,,,,,,,,,PENDING
+R02,,,,,,,,,,,,,,,,,,,,PENDING
+R03,,,,,,,,,,,,,,,,,,,,PENDING
+R04,,,,,,,,,,,,,,,,,,,,PENDING
+R05,,,,,,,,,,,,,,,,,,,,PENDING
+R06,,,,,,,,,,,,,,,,,,,,PENDING
+R07,,,,,,,,,,,,,,,,,,,,PENDING
+R08,,,,,,,,,,,,,,,,,,,,PENDING
+R09,,,,,,,,,,,,,,,,,,,,PENDING
+R10,,,,,,,,,,,,,,,,,,,,PENDING

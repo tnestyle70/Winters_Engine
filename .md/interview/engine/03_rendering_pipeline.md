@@ -2,6 +2,10 @@
 
 > 면접 대본 겸 지식 베이스. 코드 문법 설명은 `.md/interview/cpp/` 세트가 담당하고,
 > 여기서는 렌더링 도메인의 구조와 의사결정만 다룬다. 모든 파일 경로는 repo-relative.
+>
+> 2026-07-19 현재 상태와 쉬운 학습 순서는 `CONQUEST_07_RENDERER_RHI_GPU_PIPELINE.md`를 우선한다.
+> 특히 DX12의 generic `Dispatch`/`TransitionResource`/render pass는 아직 no-op이고, 기존 S17 harness의
+> `WintersElden_probe_dx12`는 실제 `--rhi=dx12`를 전달하지 않으므로 완전한 parity 증거로 사용하지 않는다.
 
 ---
 
@@ -34,8 +38,8 @@ Client (LoL / Elden)                          Engine
                               │   RHIHandle<Tag> + CRHIResourceTable    │
                               │      ┌──────────────┬──────────────┐    │
                               │      │ CDX11Device  │ CDX12Device  │    │
-                              │      │ (immediate,  │ (fence/frame,│    │
-                              │      │  no-op 배리어)│  explicit)   │    │
+                              │      │ (immediate,  │ (2-frame    │    │
+                              │      │  direct draw)│  draw path) │    │
                               │      └──────────────┴──────────────┘    │
                               └─────────────────────────────────────────┘
 ```
@@ -135,7 +139,7 @@ FX는 두 시스템이 병행한다:
 
 - **왜**: DX12는 커맨드리스트/배리어/fence가 필수지만 DX11 즉시모드에는 그런 개념이 없다. 인터페이스를 DX11 기준으로 깎으면 DX12를 못 담고, DX12 기준으로 깎으면 DX11이 억지가 된다.
 - **선택**: 인터페이스는 DX12 수준(BeginRenderPass/TransitionResource 포함)으로 잡고, DX11 구현(`CDX11FrameCommandList`, `Engine/Private/RHI/DX11/CDX11Device.cpp`)에서는 `Begin/End/BeginRenderPass/EndRenderPass`를 **전부 no-op**으로 흡수했다. `SetPipeline/SetBindGroup/Draw`만 실제 컨텍스트 호출로 매핑되고, `SetBindGroup`은 layout의 visibility 비트를 읽어 `VSSet*`/`PSSet*`로 분기 바인딩한다.
-- **대조**: 같은 인터페이스 뒤에서 `CDX12Device`는 kFrameCount=2 프레임별 allocator/fence, `BeginFrame`의 PRESENT→RENDER_TARGET 배리어, `EndFrame`의 Close→Execute→Signal→Present로 완전 명시적으로 구현된다 (`Engine/Private/RHI/DX12/DX12Device.cpp`). 디스크립터는 "영속 bindgroup = shader-visible 힙의 연속 range를 free-range allocator로 소유, 프레임 임시 = 프레임 인덱스별 ring 영역" 구조다.
+- **대조**: 같은 인터페이스 뒤에서 `CDX12Device`는 kFrameCount=2 프레임별 allocator/fence, `BeginFrame`의 PRESENT→RENDER_TARGET 배리어, `EndFrame`의 Close→Execute→Signal→Present를 명시적으로 구현한다 (`Engine/Private/RHI/DX12/DX12Device.cpp`). 디스크립터는 shader-visible SRV 1,024개·sampler 256개를 두 프레임 ring으로 나눈다. 다만 generic `Dispatch`, buffer/texture `TransitionResource`, `Begin/EndRenderPass`는 현재 no-op이므로 “DX12 command 계약 전체가 완성됐다”는 뜻은 아니다.
 - **비용**: DX11에서는 의미 없는 호출(배리어 등)이 인터페이스에 존재한다. 추상화가 "최소 공통분모"가 아니라 "최대 요구사항" 쪽으로 기울었고, 이는 DX12/Vulkan으로 갈수록 이득이 커지는 선불 비용이다.
 
 ### 결정 4. 스왑체인: FLIP_DISCARD 목표 → DISCARD로 의도적 후퇴
@@ -228,8 +232,8 @@ LoL 원본 추출 에셋의 `render/*.png`는 메시 diffuse가 아니라 스프
 - 꼬리질문: "핸들이 가리키던 리소스가 삭제되면?" → Lookup이 index 범위 + generation 이중 검증으로 nullptr 반환, 크래시가 아니라 no-draw. "스레드 안전은?" → 테이블은 렌더 스레드 단일 소유 계약이고, 락 대신 `_DEBUG` assert로 계약 위반을 즉시 드러낸다. 락을 안 쓴 이유는 현재 접근 패턴이 단일 스레드라 락이 비용만 내고 계약을 흐리기 때문.
 
 **Q3. DX11 즉시모드를 커맨드리스트 추상화에 어떻게 맞췄나?**
-- 골격: 인터페이스는 DX12 수준으로 잡고 DX11 쪽에서 배리어/렌더패스를 no-op으로 흡수했다. `SetBindGroup`만 layout visibility 비트를 읽어 VS/PS 슬롯에 분기 바인딩. 같은 인터페이스의 DX12 구현은 프레임별 allocator+fence, explicit 배리어, staging→shader-visible 디스크립터 copy로 완전히 다르다.
-- 꼬리질문: "DX12 디스크립터 힙은 어떻게 관리하나?" → 영속 bindgroup은 shader-visible 힙의 연속 range를 free-range allocator로 소유, 프레임 임시는 프레임 인덱스별 ring 영역에서 bump 할당 후 `ResetFrame`으로 리셋. Vulkan descriptor set 개념을 DX12 위에 직접 구현한 것.
+- 골격: 인터페이스는 DX12 수준으로 잡고 DX11 쪽에서 배리어/렌더패스를 no-op으로 흡수했다. `SetBindGroup`만 layout visibility 비트를 읽어 VS/PS 슬롯에 분기 바인딩한다. DX12 쪽은 프레임별 allocator+fence와 back-buffer 배리어, descriptor copy, draw를 구현했지만 generic resource transition/dispatch/render pass는 아직 no-op인 점진 이관 상태다.
+- 꼬리질문: "DX12 디스크립터 힙은 어떻게 관리하나?" → bind group의 SRV/sampler는 CPU-visible staging heap의 free-range에서 보관하고, 실제 bind 시 현재 프레임의 shader-visible ring으로 copy한다. ring은 2개 frame 영역으로 나뉘고 `ResetFrame`에서 해당 프레임 bump offset을 되감는다.
 
 **Q4. 같은 엔진으로 LoL과 Elden 두 클라이언트를 어떻게 올리나?**
 - 골격: 렌더러 클래스 계층을 복제하지 않는다. `RenderWorldSnapshot`이라는 순수 데이터 계약(view + mesh/fx/debug 아이템, RHI 핸들만 포함)을 제품별로 다르게 채우고, `CRHISceneRenderer` 하나가 소비한다. 이 규칙은 아키텍처 컴퍼스 문서에 금지 조항("Elden renderer를 새로 복제하지 않는다")으로 박아 협업 규칙화했다.
@@ -240,7 +244,7 @@ LoL 원본 추출 에셋의 `render/*.png`는 메시 diffuse가 아니라 스프
 - 꼬리질문: "왜 4슬롯인가?" → GPU가 CPU보다 2~3프레임 뒤에 있을 수 있어 in-flight 쿼리를 겹치지 않게 담을 여유분이다.
 
 **Q6. 본이 많은 캐릭터 스키닝은?**
-- 골격: cbuffer 팔레트는 64KB 한계로 256~512본에서 막힌다. structured buffer SRV(t8)로 1024본을 담아 한 드로우로 스키닝한다. 실제로 대형 rig가 한계에 걸려 교체한 이력이 코드 주석에 있다.
+- 골격: cbuffer 팔레트의 크기·레이아웃 제약을 피하려 structured buffer SRV(t8)로 옮겼다. 현재 buffer는 float4x4 1,024개, 정확히 65,536 bytes이며 업로드 개수를 1,024로 clamp한다. 한 draw가 이 팔레트를 참조할 수 있다는 뜻이지, 여러 submesh인 캐릭터 전체가 무조건 draw call 1개라는 뜻은 아니다.
 - 꼬리질문: "다른 방법은?" → 텍스처에 본 행렬을 굽는 방식, compute pre-skinning 등이 있지만 DX11에서 structured buffer가 구현 대비 효과가 가장 컸다.
 
 **Q7. 파티클 시스템 설계를 설명해달라.**

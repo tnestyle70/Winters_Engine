@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import struct
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,6 +18,10 @@ DEFAULT_GRASS_TINT = (
     ROOT
     / "Client/Bin/Resource/Texture/MAP/output/textures/assets/maps/info/map11/grasstint_srx.png"
 )
+BARON_FRONT_WORLD = (112.5, 38.0)
+BARON_FRONT_RADIUS = 4.5
+BARON_FRONT_MIN_FOLIAGE = 8
+MAP_SCALE = 2 ** -0.5 * 0.01
 
 
 @dataclass(frozen=True)
@@ -148,6 +153,28 @@ def read_png_size(path: Path) -> tuple[int, int]:
     return struct.unpack_from(">II", data, 16)
 
 
+def map_source_to_world(source_x: float, source_z: float) -> tuple[float, float]:
+    return (
+        MAP_SCALE * (source_x - source_z),
+        -MAP_SCALE * (source_x + source_z),
+    )
+
+
+def count_baron_front_foliage(mesh: MeshAudit) -> int:
+    target_x, target_z = BARON_FRONT_WORLD
+    result = 0
+    for index in mesh.foliage_indices:
+        bounds = mesh.bounds[index]
+        source_x = (bounds[0] + bounds[3]) * 0.5
+        source_z = (bounds[2] + bounds[5]) * 0.5
+        world_x, world_z = map_source_to_world(source_x, source_z)
+        if math.hypot(
+                world_x - target_x,
+                world_z - target_z) <= BARON_FRONT_RADIUS:
+            result += 1
+    return result
+
+
 def fnv1a64(value: str) -> int:
     result = 0xCBF29CE484222325
     for byte in value.encode("utf-8"):
@@ -168,6 +195,7 @@ def main() -> int:
 
     visual_materials = read_wmat(args.visual.with_suffix(".wmat"))
     visual = read_wmesh(args.visual, visual_materials)
+    baron_front_foliage = count_baron_front_foliage(visual)
     surface_materials = read_wmat(args.surface.with_suffix(".wmat"))
     surface = read_wmesh(args.surface, surface_materials)
     stage_version, stage_bush_count = read_stage_bush_count(args.stage)
@@ -177,6 +205,11 @@ def main() -> int:
             f"unexpected GrassTint atlas size: {grass_tint_size}")
 
     require(visual.foliage_indices, "visual map has no genuine VertexDeform foliage meshes")
+    require(
+        baron_front_foliage >= BARON_FRONT_MIN_FOLIAGE,
+        "Baron-front genuine foliage is still missing: "
+        f"actual={baron_front_foliage} expected>={BARON_FRONT_MIN_FOLIAGE}",
+    )
     expected_foliage_hash = fnv1a64(FOLIAGE_MATERIAL_HASH_NAME)
     require(
         set(visual.foliage_hashes) == {expected_foliage_hash},
@@ -211,6 +244,7 @@ def main() -> int:
         "PASS "
         f"visual=S{visual.submesh_count}/V{visual.vertex_count}/I{visual.index_count} "
         f"foliage={len(visual.foliage_indices)} "
+        f"baronFront={baron_front_foliage} "
         f"grassTint={grass_tint_size[0]}x{grass_tint_size[1]} "
         f"span=({x_span:.1f},{z_span:.1f}) "
         f"surface=S{surface.submesh_count}/V{surface.vertex_count}/I{surface.index_count} "

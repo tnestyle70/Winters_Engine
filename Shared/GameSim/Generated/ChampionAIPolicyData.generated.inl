@@ -41,9 +41,11 @@ namespace ChampionAIDataGenerated
             0.8f,
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
-                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.8f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.8f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.7f },
             },
-            2u
+            4u
         },
         ChampionAIProfile{
             eChampion::ASHE,
@@ -62,8 +64,11 @@ namespace ChampionAIDataGenerated
             0.8f,
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.8f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.3f },
             },
-            1u
+            4u
         },
         ChampionAIProfile{
             eChampion::EZREAL,
@@ -82,13 +87,16 @@ namespace ChampionAIDataGenerated
             0.85f,
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.95f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.8f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.65f },
             },
-            1u
+            4u
         },
         ChampionAIProfile{
             eChampion::FIORA,
             1.5f,
-            6.f,
+            9.f,
             10.f,
             18.f,
             14.f,
@@ -102,8 +110,11 @@ namespace ChampionAIDataGenerated
             1.f,
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.95f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.7f },
             },
-            1u
+            4u
         },
         ChampionAIProfile{
             eChampion::GAREN,
@@ -121,14 +132,17 @@ namespace ChampionAIDataGenerated
             1.05f,
             1.05f,
             {
-                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.95f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.8f },
             },
-            1u
+            4u
         },
         ChampionAIProfile{
             eChampion::IRELIA,
             1.75f,
-            7.f,
+            9.f,
             10.f,
             18.f,
             14.f,
@@ -142,8 +156,11 @@ namespace ChampionAIDataGenerated
             1.f,
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.95f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.7f },
             },
-            1u
+            4u
         },
         ChampionAIProfile{
             eChampion::JAX,
@@ -162,8 +179,11 @@ namespace ChampionAIDataGenerated
             1.05f,
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.95f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.7f },
             },
-            1u
+            4u
         },
         ChampionAIProfile{
             eChampion::KALISTA,
@@ -182,8 +202,11 @@ namespace ChampionAIDataGenerated
             0.8f,
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.95f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.8f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.4f },
             },
-            1u
+            4u
         },
         ChampionAIProfile{
             eChampion::KINDRED,
@@ -202,8 +225,11 @@ namespace ChampionAIDataGenerated
             0.85f,
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.95f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.8f },
             },
-            1u
+            4u
         },
         ChampionAIProfile{
             eChampion::LEESIN,
@@ -222,8 +248,11 @@ namespace ChampionAIDataGenerated
             1.f,
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.85f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.8f },
             },
-            1u
+            4u
         },
         ChampionAIProfile{
             eChampion::MASTERYI,
@@ -242,8 +271,11 @@ namespace ChampionAIDataGenerated
             1.05f,
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.95f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.65f },
             },
-            1u
+            4u
         },
         ChampionAIProfile{
             eChampion::RIVEN,
@@ -262,13 +294,16 @@ namespace ChampionAIDataGenerated
             1.f,
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.95f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.85f },
             },
-            1u
+            4u
         },
         ChampionAIProfile{
             eChampion::SYLAS,
             1.5f,
-            7.f,
+            9.f,
             10.f,
             18.f,
             14.f,
@@ -281,8 +316,12 @@ namespace ChampionAIDataGenerated
             1.f,
             1.f,
             {
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.95f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.8f },
             },
-            0u
+            4u
         },
         ChampionAIProfile{
             eChampion::VIEGO,
@@ -301,8 +340,11 @@ namespace ChampionAIDataGenerated
             1.f,
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.95f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.85f },
             },
-            1u
+            4u
         },
         ChampionAIProfile{
             eChampion::YASUO,
@@ -322,13 +364,15 @@ namespace ChampionAIDataGenerated
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.8f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.4f },
             },
-            2u
+            4u
         },
         ChampionAIProfile{
             eChampion::YONE,
             1.75f,
-            7.f,
+            9.f,
             10.f,
             18.f,
             14.f,
@@ -342,9 +386,11 @@ namespace ChampionAIDataGenerated
             1.f,
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
-                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.8f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.95f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.85f },
             },
-            2u
+            4u
         },
         ChampionAIProfile{
             eChampion::ZED,
@@ -363,8 +409,11 @@ namespace ChampionAIDataGenerated
             0.95f,
             {
                 ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::Q), 0.f, 1.f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::E), 0.f, 0.95f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::W), 0.f, 0.9f },
+                ChampionAISkillRule{ static_cast<u8_t>(eSkillSlot::R), 0.f, 0.85f },
             },
-            1u
+            4u
         },
     };
 
@@ -377,87 +426,169 @@ namespace ChampionAIDataGenerated
     constexpr ChampionAIComboPlan kDefaultComboPlan =
     ChampionAIComboPlan{
         {
-            ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 0.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-            ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 0.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-            ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 0.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-            ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 0.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-            ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 0.f, 0.35f, 0.6f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+            ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 0.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+            ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 0.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+            ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 0.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+            ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 0.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+            ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 0.f, 0.35f, 1.f, 0.6f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
         },
         5u
     };
 
     constexpr ComboEntry kComboPlans[] =
     {
+        ComboEntry{ eChampion::IRELIA,
+            ChampionAIComboPlan{
+                {
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 9.f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 2u, 0.f, 9.f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 12.f, 0.4f, 1.f, 0.75f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 6.f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 2.1f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 0.f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 2u, 0.f, 9.f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                },
+                7u
+            } },
+        ComboEntry{ eChampion::KINDRED,
+            ChampionAIComboPlan{
+                {
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 0.f, 0.f, 0.28f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::Self) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 8.f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 5.5f, 0.4f, 1.f, 0.75f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 5.5f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::AwayFromTarget) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 5.5f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                },
+                5u
+            } },
+        ComboEntry{ eChampion::MASTERYI,
+            ChampionAIComboPlan{
+                {
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 0.f, 0.f, 0.3f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::Self) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 0.f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::Self) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 0.f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::Self) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 6.f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.5f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                },
+                5u
+            } },
+        ComboEntry{ eChampion::VIEGO,
+            ChampionAIComboPlan{
+                {
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 6.f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 5.f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 2u, 0.f, 5.f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 5.5f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.5f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 6.f, 0.4f, 1.f, 0.4f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                },
+                6u
+            } },
+        ComboEntry{ eChampion::YONE,
+            ChampionAIComboPlan{
+                {
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 4.f, 0.42f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 4.75f, 0.42f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 6.f, 0.42f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.42f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.42f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.42f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 2u, 0.f, 0.f, 0.f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::Self) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 10.f, 0.42f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                },
+                8u
+            } },
+        ComboEntry{ eChampion::ZED,
+            ChampionAIComboPlan{
+                {
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 6.5f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 2u, 0.f, 6.5f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 2.5f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 9.f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 6.25f, 0.4f, 1.f, 0.75f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.5f, 0.4f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 2u, 0.f, 0.f, 0.f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::Self) },
+                },
+                7u
+            } },
         ComboEntry{ eChampion::JAX,
             ChampionAIComboPlan{
                 {
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 7.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 1.75f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 0.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::Self) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 7.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 1.75f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 2u, 0.f, 0.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::Self) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 0.f, 0.35f, 1.f, 0.7f, static_cast<u8_t>(eChampionAIComboTargetMode::Self) },
                 },
-                3u
+                6u
             } },
         ComboEntry{ eChampion::FIORA,
             ChampionAIComboPlan{
                 {
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 4.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 1.75f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 2.5f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 5.f, 0.45f, 1.f, 0.85f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 4.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 1.75f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 2.5f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
                 },
-                5u
+                6u
             } },
         ComboEntry{ eChampion::ASHE,
             ChampionAIComboPlan{
                 {
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 9.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 6.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 6.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 6.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 6.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 10.f, 0.45f, 1.f, 0.65f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 9.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 6.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 6.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 6.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 6.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 10.f, 0.45f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
                 },
-                5u
+                7u
             } },
         ComboEntry{ eChampion::RIVEN,
             ChampionAIComboPlan{
                 {
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 4.5f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 4.5f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 4.5f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 2.5f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 4.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::AwayFromTarget) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 0.f, 0.45f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::Self) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 4.5f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 4.5f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 4.5f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 2.5f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 4.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::AwayFromTarget) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 2u, 0.f, 11.f, 0.35f, 1.f, 0.5f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
                 },
-                7u
+                9u
             } },
         ComboEntry{ eChampion::LEESIN,
             ChampionAIComboPlan{
                 {
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 11.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 2u, 0.f, 11.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 3.5f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 2u, 0.f, 3.5f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 3340u, 0.f, 6.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::WardBehindTarget) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 7.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::LastOwnWard) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 3.f, 0.35f, 0.7f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 11.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 2u, 0.f, 11.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 3.5f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 2u, 0.f, 3.5f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 3340u, 0.f, 6.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::WardBehindTarget) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 7.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::LastOwnWard) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 3.f, 0.35f, 1.f, 0.7f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
                 },
                 9u
             } },
         ComboEntry{ eChampion::SYLAS,
             ChampionAIComboPlan{
                 {
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 4.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 6.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 2u, 0.f, 6.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 5.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 10.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::SylasHijackTarget) },
-                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 10.f, 0.35f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::SylasStolenUltimateTarget) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::Q), 0u, 0.f, 4.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 0u, 0.f, 6.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::E), 2u, 0.f, 6.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::W), 0u, 0.f, 5.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::BasicAttack), 0u, 0.f, 1.75f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::TargetEntity) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 10.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::SylasHijackTarget) },
+                    ChampionAIComboStep{ static_cast<u8_t>(eSkillSlot::R), 0u, 0.f, 10.f, 0.35f, 1.f, 1.f, static_cast<u8_t>(eChampionAIComboTargetMode::SylasStolenUltimateTarget) },
                 },
                 8u
             } },

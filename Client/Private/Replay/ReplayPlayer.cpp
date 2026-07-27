@@ -13,6 +13,7 @@
 #pragma pop_macro("max")
 #pragma pop_macro("min")
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <utility>
@@ -90,6 +91,7 @@ std::unique_ptr<CReplayPlayer> CReplayPlayer::LoadFromFile(
 	}
 
 	player->m_RecordIndex.reserve(player->m_Header.recordCount);
+	player->m_FullSnapshotRecordIndices.reserve(player->m_Header.snapshotCount);
 	u32_t snapshotCount = 0u;
 	u32_t eventCount = 0u;
 	u64_t previousTick = 0u;
@@ -159,7 +161,16 @@ std::unique_ptr<CReplayPlayer> CReplayPlayer::LoadFromFile(
 		}
 
 		if (recordType == Winters::Replay::eReplayRecordType::Snapshot)
+		{
 			++snapshotCount;
+			const auto* snapshot = Shared::Schema::GetSnapshot(
+				player->m_PayloadScratch.data());
+			if (snapshot && snapshot->deltaBaseTick() == 0u)
+			{
+				player->m_FullSnapshotRecordIndices.push_back(
+					player->m_RecordIndex.size());
+			}
+		}
 		else if (recordType == Winters::Replay::eReplayRecordType::Event)
 			++eventCount;
 
@@ -184,14 +195,104 @@ std::unique_ptr<CReplayPlayer> CReplayPlayer::LoadFromFile(
 		outError = "replay header summary mismatch";
 		return nullptr;
 	}
+	if (player->m_FullSnapshotRecordIndices.empty())
+	{
+		outError = "replay has no full snapshots";
+		return nullptr;
+	}
 
-	player->m_iCurrentTick = player->m_Header.firstTick;
-	player->m_fPlayheadTick = static_cast<double>(player->m_Header.firstTick);
+	const size_t firstSnapshotIndex =
+		player->m_FullSnapshotRecordIndices.front();
+	const u64_t firstSnapshotTick =
+		player->m_RecordIndex[firstSnapshotIndex].header.serverTick;
+	player->m_iNextRecord = firstSnapshotIndex;
+	while (player->m_iNextRecord > 0u &&
+		player->m_RecordIndex[player->m_iNextRecord - 1u].header.serverTick ==
+			firstSnapshotTick)
+	{
+		--player->m_iNextRecord;
+	}
+	player->m_iCurrentTick = firstSnapshotTick;
+	player->m_fPlayheadTick = static_cast<double>(firstSnapshotTick);
 	player->m_strDisplayName = std::filesystem::path(path).filename().string();
 	player->m_PayloadScratch.clear();
 	player->m_Stream = std::move(in);
 	player->m_Stream.clear();
 	return player;
+}
+
+bool_t CReplayPlayer::SeekToTick(
+	u64_t targetTick,
+	CWorld& world,
+	EntityIdMap& entityMap,
+	CSnapshotApplier& snapshotApplier,
+	CEventApplier& eventApplier)
+{
+	if (m_RecordIndex.empty() || m_FullSnapshotRecordIndices.empty())
+	{
+		SetPlaybackError("replay seek requires full snapshots");
+		return false;
+	}
+
+	targetTick = (std::max)(m_Header.firstTick, targetTick);
+	targetTick = (std::min)(m_Header.lastTick, targetTick);
+
+	const auto upper = std::upper_bound(
+		m_FullSnapshotRecordIndices.begin(),
+		m_FullSnapshotRecordIndices.end(),
+		targetTick,
+		[this](u64_t tick, size_t recordIndex)
+		{
+			return tick < m_RecordIndex[recordIndex].header.serverTick;
+		});
+
+	size_t snapshotIndex = m_FullSnapshotRecordIndices.front();
+	if (upper != m_FullSnapshotRecordIndices.begin())
+		snapshotIndex = *(upper - 1);
+	else
+		targetTick = m_RecordIndex[snapshotIndex].header.serverTick;
+
+	size_t begin = snapshotIndex;
+	const u64_t snapshotTick = m_RecordIndex[snapshotIndex].header.serverTick;
+	while (begin > 0u && m_RecordIndex[begin - 1u].header.serverTick == snapshotTick)
+		--begin;
+
+	m_strPlaybackError.clear();
+	m_bFinished = false;
+	m_iNextRecord = begin;
+	m_iCurrentTick = snapshotTick;
+	m_fPlayheadTick = static_cast<double>(targetTick);
+	snapshotApplier.ResetForReplaySeek(world, entityMap, targetTick);
+
+	bool_t bApplied = false;
+	while (m_iNextRecord < m_RecordIndex.size() &&
+		m_RecordIndex[m_iNextRecord].header.serverTick <= targetTick)
+	{
+		const u64_t tick = m_RecordIndex[m_iNextRecord].header.serverTick;
+		const size_t groupBegin = m_iNextRecord;
+		size_t groupEnd = groupBegin;
+		while (groupEnd < m_RecordIndex.size() &&
+			m_RecordIndex[groupEnd].header.serverTick == tick)
+		{
+			++groupEnd;
+		}
+
+		bApplied = ApplyTickGroup(
+			groupBegin,
+			groupEnd,
+			world,
+			entityMap,
+			snapshotApplier,
+			eventApplier) || bApplied;
+		if (!m_strPlaybackError.empty())
+			return false;
+
+		m_iCurrentTick = tick;
+		m_iNextRecord = groupEnd;
+	}
+
+	m_bFinished = m_iNextRecord >= m_RecordIndex.size();
+	return bApplied;
 }
 
 void CReplayPlayer::SetPlaybackRate(f32_t rate)

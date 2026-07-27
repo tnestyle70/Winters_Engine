@@ -783,10 +783,10 @@ namespace
             ctx,
             eSkillSlot::R,
             eSkillEffectParamId::MarkDurationSec);
-        const f32_t missingHealthDamageRatio = ResolveZedSkillEffectParam(
-            ctx,
-            eSkillSlot::R,
-            eSkillEffectParamId::MissingHealthDamageRatio);
+        const f32_t missingHealthDamageRatio =
+            GameplayDefinitionQuery::ResolveSkillTargetMissingHpRatio(
+                world, ctx.casterEntity, *ctx.pTickCtx, eChampion::ZED,
+                static_cast<u8_t>(eSkillSlot::R), ctx.skillRank, 0.3f);
         EmitZedEffect(
             world,
             ctx.casterEntity,

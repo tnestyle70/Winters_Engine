@@ -64,7 +64,7 @@ func main() {
 		if err != nil {
 			fatal(err)
 		}
-		ticket, err = signer.Issue(matchID, userID, *gameSessionID)
+		ticket, err = signer.Issue(matchID, userID, *gameSessionID, 1)
 		if err != nil {
 			fatal(err)
 		}

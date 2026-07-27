@@ -2,6 +2,8 @@
 
 > 대상: 자체 DX11 엔진(Winters) 제작 경험 기반, 게임 클라이언트/서버 프로그래머 + 툴 프로그래머 포지션 기술면접.
 > 근거: 이 문서의 모든 "내 프로젝트" 인용은 실제 레포 파일 경로를 명시한다. 경로가 없는 항목은 일반 개념 서술이다.
+>
+> **2026-07-19 asset 정정:** 최신 resource/asset 구현 상태와 수치는 [`engine/CONQUEST_08_RESOURCE_ASSET_PIPELINE.md`](engine/CONQUEST_08_RESOURCE_ASSET_PIPELINE.md)를 우선한다. 아래 초기 “정적 fast-path/스킨드 Assimp fallback”, “disk-to-GPU zero-copy”, “Assimp 완전 제거”, “버전 필드 없음” 서술은 현재 코드와 다르다. 현재 `CModel`은 cooked `.w*` 경로를 사용하지만 Engine project의 writer/Assimp link와 native DX11 resource 의존은 남아 있다.
 
 ## 출제 경향 개요
 
@@ -71,16 +73,16 @@ ImGui::DragFloat3("Position", &pos.x, 0.1f);   // 데이터 = 진실, UI는 뷰
 **정의.** DCC 원본(FBX/glb/PNG)을 오프라인에서 엔진 전용 중간/최종 포맷으로 변환(쿠킹, cooking)하고, 런타임은 그 결과물만 로드하는 구조. "임포트는 한 번, 로드는 매번"이라는 비대칭에 최적화한다.
 
 **왜 런타임 파싱이 아니라 쿠킹인가 — 4가지 근거.**
-1. **로드 속도**: FBX/glTF 파싱은 텍스트/트리 해석 + 후처리(탄젠트 생성, 본 가중치 정규화, 노드 평탄화)가 필요하다. 쿠킹된 바이너리는 레이아웃이 GPU 업로드 형태와 일치해서 파싱 없이 `memcpy`/포인터 캐스팅으로 끝난다. Winters `CWMeshLoader`(`Engine/Public/AssetFormat/Mesh/WMeshLoader.h`)는 파일 블롭을 통째로 읽고 정점/인덱스 블롭은 **zero-copy 포인터**(`pVertexBlob`이 `m_vRawFile` 내부를 가리킴)로 GPU에 직행한다.
-2. **용량/의존성 제거**: 원본에는 런타임에 불필요한 데이터(에디터 노드, 커브, 중복 소스)가 많다. 실측 — 이렐리아 FBX 60MB → `.wmesh` 1.2MB (애니 데이터 분리 기준 약 50×).
-3. **런타임에서 서드파티 파서 제거**: Assimp 같은 대형 라이브러리를 출시 클라이언트에서 떼어낼 수 있고(공격 표면·크래시 표면 축소), 로딩의 결정성이 좋아진다.
+1. **로드 경로 단순화**: FBX/glTF import + 후처리를 오프라인으로 옮긴다. Winters `CWMeshLoader`는 파일을 RAM vector로 읽고 vertex/index 구간을 blob 내부 pointer view로 사용해 별도 CPU 배열 재구성을 피한다. disk read와 GPU upload 복사는 남는다.
+2. **용량/데이터 선별**: Irelia source `60,002,668B` 대비 geometry `.wmesh`는 `1,248,418B(48.1배 감소)`, skeleton·material·68 animation 포함 cooked set은 `19,058,750B(3.15배 감소, texture 제외)`다.
+3. **서드파티 import 경계**: 정상 `CModel` runtime 경로는 Assimp importer를 호출하지 않는다. 다만 현재 Engine project에는 writer와 Assimp link가 남아 있어 binary 의존 완전 제거는 후속 과제다.
 4. **검증 시점을 앞으로 당김**: 포맷 오류·본 수 초과·텍스처 채널 오류를 쿠킹/Validator 단계에서 실패시키면, 런타임의 "조용한 실패"가 빌드 타임의 "시끄러운 실패"로 바뀐다. `.md/architecture/WINTERS_UE_FAB_TOOL_ADOPTION.md` §2: "Validator가 게이트다. 조용히 기본값으로 폴백 금지".
 
 **Winters 실물 파이프라인.**
 - 컨버터: `Engine/Private/Tools/AssetConverter/main.cpp`를 별도 실행 파일 프로젝트 `Tools/WintersAssetConverter/WintersAssetConverter.vcxproj`로 빌드(엔진 DLL export 매크로를 무력화하는 `WINTERS_STATIC_BUILD` 트릭). 배치 스크립트 `Tools/convert_all_assets.bat`.
 - 포맷: `Engine/Public/AssetFormat/` 아래 Mesh(`WMeshFormat.h`)/Anim(`WAnimFormat.h`, `WSkelFormat.h`)/Material(`WMaterialFormat.h`) + 공통(`WintersFileHeader.h`, `BinaryReader/Writer.h`).
-- 실적: **27개 FBX/GLB → .wmesh 전수 변환 FAIL=0** (챔피언 5, 맵 1, 구조물 6, 정글 7, 미니언 8 — 2026-04-24 세션).
-- **하이브리드 통합**: 전면 교체가 아니라 `CModel::LoadModel`에 fast-path를 얹었다 — 동명 `.wmesh`가 존재하고 `bone_count==0`(정적 메시)이면 zero-copy 로드 + Assimp 후처리 생략, 스킨드 메시는 기존 Assimp 경로로 자동 폴백, 텍스처(GLB 임베디드)는 Assimp 유지. 리스크를 정적 메시로 한정하고 단계적으로 이관하는 전형적 마이그레이션 전략.
+- 역사 실적: **2026-04-24 당시 27개 FBX/GLB batch FAIL=0** (챔피언 5, 맵 1, 구조물 6, 정글 7, 미니언 8). 현재 전수 상태와는 구분한다.
+- **현재 통합**: `CModel::LoadModel`은 요청 확장자를 `.wmesh`로 바꾸고, 스킨드 모델도 `.wskel/.wanim` cooked 경로를 사용한다. 일부 지정 Elden asset의 `.wskel` 누락 때만 static combined fallback이 있다.
 
 **게임 개발 맥락.** 언리얼의 Import→uasset→Cook, 유니티의 AssetImporter→Library 캐시와 동일한 구조. 면접에서 "DDC(Derived Data Cache)가 왜 있나"까지 이어지면: 쿠킹 결과물은 (원본, 변환 설정, 컨버터 버전)의 순수 함수이므로 해시 키로 캐시/공유 가능하다 — 그래서 임포트 설정과 컨버터 버전이 캐시 키에 들어가야 한다고 답한다.
 
@@ -248,7 +250,7 @@ if (t < 0.f) return false;                    // 카메라 뒤쪽 교차 거부
 4. **저장 전 검증**: Validator가 통과 못 하는 문서는 저장 자체를 막는 게 아니라 "불량 표시와 함께" 저장 — 사용자의 작업물은 어떤 경우에도 잃지 않는 것이 최우선.
 
 **대량 에셋 배치 처리.**
-- GUI가 아니라 **CLI가 본체**: `WintersAssetConverter.exe`는 headless 실행 파일이고 `Tools/convert_all_assets.bat`가 27개를 일괄 변환(FAIL=0 실적). CLI여야 CI 게이트에 올라간다(exit code 규약 준수 — 감사에서 "스크립트는 이미 규약 준수, CI wiring만 남음"으로 확인).
+- GUI가 아니라 **CLI가 본체**: `WintersAssetConverter.exe`는 headless 실행 파일이고 2026-04 당시 27개 batch FAIL=0 실적이 있다. 다만 현재 `convert_all_assets.ps1`의 default/minions mode는 FAIL이 있어도 exit code 0을 반환하므로 CI gate라고 부르기 전에 수정해야 한다.
 - **재현 가능성**: 변환은 (원본, 설정, 컨버터 버전)의 순수 함수여야 하고, manifest가 "무엇을 어떤 설정으로 어디로"를 기록한다. 수정 시간/해시 비교로 증분(incremental) 쿠킹.
 - **실패 리포트 집계**: N개 중 몇 개가 어느 스테이지에서 왜 실패했는지 목록으로 — 1000개 배치에서 3개 실패가 묻히면 릴리스 사고가 된다.
 
@@ -291,16 +293,16 @@ if (t < 0.f) return false;                    // 카메라 뒤쪽 교차 거부
 
 ### Q6. 원본 FBX를 런타임에 직접 파싱하지 않고 중간 포맷으로 쿠킹하는 이유는 무엇입니까?
 
-**모범답변 4축**: (1) 로드 속도 — 파싱+후처리(탄젠트/본 정규화) 제거, GPU 업로드 형태와 일치하는 레이아웃으로 zero-copy 로드. (2) 용량 — 런타임 불필요 데이터 제거. (3) 의존성/결정성 — 출시 클라이언트에서 Assimp 같은 대형 파서 제거. (4) 검증 전진 — 포맷 오류를 런타임의 조용한 실패가 아니라 쿠킹 타임의 시끄러운 실패로.
-**내 프로젝트**: `.wmesh` 파이프라인. 별도 실행 파일 `WintersAssetConverter.exe`(`Engine/Private/Tools/AssetConverter/main.cpp` + `Tools/WintersAssetConverter/WintersAssetConverter.vcxproj`)로 Assimp import → `.wmesh` 기록, 런타임 `CWMeshLoader`(`Engine/Public/AssetFormat/Mesh/WMeshLoader.h`)는 파일 블롭 내부를 가리키는 `pVertexBlob/pIndexBlob` zero-copy 포인터로 GPU 직행. 27개 에셋 전수 변환 FAIL=0, 이렐리아 FBX 60MB → 1.2MB(약 50×).
-**꼬리질문 대비**: "그럼 반복 작업(iteration) 중엔 불편하지 않나" → 하이브리드 폴백(Q7)과 핫 리로드로 푼다. "왜 언리얼은 uasset+DDC 2단인가" → import 결과(uasset)와 플랫폼별 파생 데이터(DDC)를 분리해 캐시 공유하기 위함.
+**모범답변 4축**: (1) runtime import+후처리 제거, (2) 필요한 데이터만 선별·고정 layout으로 재패킹, (3) source 포맷과 runtime 경로 분리, (4) 오류를 cook/load 신뢰 경계에서 조기 검출.
+**내 프로젝트**: `WintersAssetConverter.exe`로 `.wmesh/.wskel/.wanim/.wmat`을 만들고, runtime은 16B versioned header·상한·stride·animation span·skeleton hash를 검증한다. vertex/index는 RAM blob 내부 pointer view를 사용한다. 2026-04 당시 27종 batch FAIL 0, Irelia geometry 48.1배·animation 포함 cooked set 3.15배 감소를 기록했다.
+**꼬리질문 대비**: "그럼 반복 작업(iteration) 중엔 불편하지 않나" → source와 converter mtime 기반 증분 cook으로 unchanged output을 건너뛴다. 다만 content hash·manifest 기반 DDC는 후속이다. "왜 언리얼은 uasset+DDC 2단인가" → import 결과와 플랫폼별 파생 데이터를 분리해 캐시 공유하기 위함.
 
-### Q7. 27개 에셋을 전수 변환하고도 왜 전면 교체가 아니라 '하이브리드' 통합을 했습니까?
+### Q7. 정적 fast-path에서 현재 cooked-only 경로까지 어떻게 이관했습니까?
 
-**정의**: `CModel::LoadModel`에 fast-path를 얹었다 — 동명 `.wmesh` 존재 + `bone_count==0`(정적 메시)이면 zero-copy 로드 + Assimp 후처리 생략, 스킨드 메시(챔피언/미니언)는 기존 Assimp 경로 자동 폴백, GLB 임베디드 텍스처도 Assimp 유지.
-**왜**: 리스크 관리다. 스킨드 메시는 `.wskel/.wanim`(스켈레톤/애니 분리 포맷 — `Engine/Public/AssetFormat/Anim/`에 포맷 실물 존재)까지 완성돼야 완전 이관이 되는데, 그 전에 전면 교체하면 검증 안 된 경로가 게임 전체를 인질로 잡는다. 정적 메시로 이득(맵 46MB 등 대형 에셋 로드)의 대부분을 먼저 회수하고, 기존 경로를 안전망으로 남겼다.
-**일반화**: 파이프라인 마이그레이션의 정석 = "새 경로는 opt-in fast-path로 시작, 구 경로는 폴백으로 유지, 클래스별로 단계 이관". 면접에서 "빅뱅 교체 vs 점진 이관" 질문의 실전 사례로 쓴다.
-**꼬리질문 대비**: "폴백이 영원히 남으면?" → 폴백 히트를 카운터로 계측해 이관 완료 시점을 데이터로 판단하고, 완료 후 제거를 로드맵에 명시한다.
+**역사**: 초기에는 동명 `.wmesh`가 있고 `bone_count==0`인 정적 mesh만 새 loader를 사용하고, 스킨드는 Assimp 경로를 유지했다. 이 단계는 2026-04 session 기록의 상태다.
+**현재**: `CModel::LoadModel`은 요청 path를 `.wmesh`로 바꾸고, bone data가 있으면 `.wskel`과 `anims/*.wanim`까지 cooked loader로 구성한다. 정상 LoL 경로에 general Assimp import fallback은 없다. 일부 지정 Elden asset의 `.wskel` 누락 때만 static combined fallback이 있다.
+**남은 경계**: Engine vcxproj에는 writer와 Assimp link가 남아 있고 model/mesh/texture resource creation은 native DX11 device에 묶여 있다. 즉 data path 이관은 진행됐지만 binary/tool 분리와 RHI 중립화는 미완성이다.
+**일반화**: 점진 이관에서는 당시 상태와 현재 상태를 구분하고, 구 경로 제거 조건을 코드·빌드 dependency와 runtime counter로 닫아야 한다.
 
 ### Q8. 바이너리 파일 포맷을 설계할 때 헤더에 반드시 넣는 것들과 그 이유를 말해보세요.
 
@@ -416,7 +418,7 @@ if (t < 0.f) return false;                    // 카메라 뒤쪽 교차 거부
 ### Q28. 에셋 1,000개를 일괄 변환하는 배치 파이프라인을 설계해보세요.
 
 **모범답변**: ① **CLI가 본체** — GUI 툴은 CLI 위의 껍질; CLI여야 CI에 올라간다. exit code 규약(성공 0/실패 비0) 준수. ② **manifest 주도** — "무엇을 어떤 설정으로 어디로"를 선언 파일로; 명령 인자 나열은 재현 불가능해진다. ③ **증분 처리** — (원본 해시, 설정, 컨버터 버전)이 같으면 스킵; 컨버터 버전이 캐시 키에 들어가야 컨버터 수정 시 전체 재쿠킹이 자동 트리거. ④ **실패 격리+집계** — 한 에셋 실패가 배치를 중단시키지 않되, 종료 시 실패 목록(파일/스테이지/원인)을 집계 리포트로; 1000개 중 3개 실패가 묻히면 릴리스 사고. ⑤ **병렬화** — 에셋 단위 독립이므로 파일 단위 잡 분배가 자연스럽다.
-**내 프로젝트**: `WintersAssetConverter.exe` + `Tools/convert_all_assets.bat`로 27개 전수 변환 FAIL=0을 실행했고, Fab 자산 수용 설계에서 manifest 필수 필드(출처/라이선스/재배포 가능 여부)까지 규정했다(`.md/architecture/WINTERS_UE_FAB_TOOL_ADOPTION.md` §3-7). 다음 단계는 컨버터의 라이브러리화 — 에디터가 같은 코드를 in-process로 호출해 임포트 UI를 만드는 방향(§4).
+**내 프로젝트**: 2026-04 당시 `WintersAssetConverter.exe` batch 27개 FAIL=0을 기록했고, 현재 script는 source+converter mtime 기반 증분 cook까지 한다. 그러나 default/minions exit code와 content-hash manifest가 없어 현재 전수 CI gate라고는 부르지 않는다. 다음 단계는 failure code·manifest를 먼저 닫고 converter core를 tool library로 분리하는 것이다.
 
 ### Q29. 에셋이 누락된 채 게임이 출시되는 사고를 파이프라인으로 어떻게 막습니까?
 
@@ -461,7 +463,7 @@ if (t < 0.f) return false;                    // 카메라 뒤쪽 교차 거부
 
 1. "맵 에디터를 게임과 같은 `IScene` 인터페이스의 형제 씬으로 분리하고, 에디터 저장과 게임 로드가 같은 `CMapDataIO` 계약을 타게 만들었습니다. 배치 → Ctrl+S → 재시작 → 자동 로드 복원까지 풀 사이클이 동작합니다." (`Client/Private/Scene/Scene_Editor.cpp`, `Client/Public/Map/MapDataIO.h`)
 2. "스테이지 바이너리 포맷을 v2에서 v5까지 실제로 진화시켰고, `STAGE_VERSION_MIN_COMPAT=3`으로 구버전 파일 하위 호환을 유지합니다. 미니언 배치 기능을 '제거'하면서 버전을 올린 경험 — 삭제도 버전 사유라는 걸 압니다." (`Shared/GameSim/Definitions/MapDataFormats.h`)
-3. "FBX/GLB 27개를 자체 `.wmesh`로 전수 변환(FAIL=0)하고 런타임에 하이브리드로 통합했습니다 — 정적 메시는 zero-copy fast-path, 스킨드는 기존 경로 폴백. 이렐리아 FBX 60MB가 1.2MB가 됐습니다." (`Tools/WintersAssetConverter/`, `Engine/Public/AssetFormat/Mesh/WMeshLoader.h`)
+3. "Assimp 오프라인 converter와 versioned `.w*` runtime path를 구현했고, 2026-04 당시 27종 batch FAIL 0을 기록했습니다. Irelia geometry는 48.1배, 68 animation 포함 cooked set은 3.15배 작아졌습니다." (`Tools/WintersAssetConverter/`, `Engine/Public/AssetFormat/`, `Client/Bin/Resource/Texture/Character/Irelia/`)
 4. "Undo/Redo는 커맨드 패턴 트랜잭션으로 구현했고, 선택 상태 복원과 원위치 삽입, 드래그 1제스처=1커맨드 커밋까지 처리했습니다." (`EldenRingEditor/Public/World/EditorTransaction.h`, `EldenRingEditorScene.h`)
 5. "프로파일러를 직접 만들어(RAII 스코프+QPC+F3 오버레이+카운터, 출시 빌드 0 비용, Tracy DLL 단일 인스턴스 통합) 17.8ms 프레임 저하의 범인을 스키닝 갱신으로 확정하고 9ms로 복구했습니다. 추측 대신 계측이 제 기본 사이클입니다." (`Engine/Include/ProfilerAPI.h`)
 6. "이펙트 툴은 Niagara/FXR를 계약 단위로 분석해 노드 그래프 자산(JSON+Kahn 위상 정렬) → 컴파일된 실행 플랜 구조로 설계했고, 그래프 Validator(`CFxGraphValidator` — 이슈 목록+topoOrder 반환)는 엔진에 실물로 들어가 있습니다. 서버 권위 게임이라 결정적 FX와 시각 FX를 구조적으로 분리했습니다." (`Engine/Public/FX/Graph/FxGraphValidator.h`, `.md/plan/EffectTool/`)
@@ -473,8 +475,8 @@ if (t < 0.f) return false;                    // 카메라 뒤쪽 교차 거부
 - [ ] 즉시모드 = 매 프레임 재선언 + ID 스택 해시 + 데이터가 진실(동기화 소거) / 보존모드 = 위젯 트리 + invalidation. 툴은 ImGui, 출시 HUD는 보존모드.
 - [ ] ImGui ID 충돌 → `PushID`/`##`/`###`. 디버그 new 매크로 충돌 → push_macro/undef 격리 (Scene_Editor.h 실물).
 - [ ] 에디터-런타임 분리: 같은 IScene 형제 씬 + 같은 로드 계약. "에디터는 F5 런타임을 우회하지 않는다." 씬 전환 self-destruct → 즉시 return.
-- [ ] 쿠킹 4근거: 로드 속도(zero-copy)/용량(60MB→1.2MB)/파서 의존 제거/검증 전진. 27개 FAIL=0, 하이브리드 폴백(정적만 fast-path).
-- [ ] 헤더 5요소: magic/version(major·minor)/size/flags/reserved. pack(1)+static_assert. STAGE v5 + MIN_COMPAT 3. 자기비판: .wmesh 버전 필드 없음(감사 식별, 로드맵 편입).
+- [ ] 쿠킹 4근거: runtime import+후처리 제거/필요 데이터 선별/계약 고정/검증 전진. Irelia geometry 48.1배, 전체 cooked 3.15배. pointer view와 disk-to-GPU zero-copy 구분.
+- [ ] 헤더: `WINT` magic/major·minor/flags/content_size = 16B. pack(1)+static_assert. 현재 minor migration·LZ4/SHA256 미구현.
 - [ ] 엔디안: 리틀 고정 명시가 실무 표준. 진짜 적은 패딩/정렬. authoring=JSON, 런타임=바이너리 2단.
 - [ ] Undo: 커맨드 패턴, redo 스택은 새 커맨드에 비움, 선택 상태+삽입 위치 복원, 드래그=커밋 시 1커맨드 (EditorTransaction.h 실물). LoL 툴 undo는 '공유 부재'.
 - [ ] 피킹: 픽셀→NDC→역투영→레이. 지면 t = -O.y/D.y (평행 가드 + t<0 가드). 프록시 vs ID 버퍼 트레이드오프. 기즈모 = 거리 비례 스케일 + 축 사영 드래그.

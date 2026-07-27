@@ -174,7 +174,7 @@ $packMissFallbackLines = Invoke-RgLines `
 
 $clientGameplayLiteralLines = Invoke-RgLines `
     -Pattern "\.(cooldownSec|rangeMax|manaCost|lockDurationSec|visualCastFrame|visualRecoveryFrame|visualAnimPlaySpeed|targetMode|stage2TargetMode|stageCount|rotate|stage2Rotate)\s*=" `
-    -Paths @("Client\Private\GameObject\Champion", "Client\Private\GameObject\SkillTable.cpp")
+    -Paths @("Client\Private\GameObject\Champion", "Client\Private\GameObject\Skill\SkillTable.cpp")
 
 $aiValueOwnerLines = Invoke-RgLines `
     -Pattern "Make[A-Za-z]+Profile\(|static constexpr ChampionAIComboPlan|AssignDefaultBotSkillRanks" `

@@ -1,8 +1,8 @@
 #include "Network/PacketDispatcher.h"
 
 #include "Game/GameRoom.h"
-#include "Network/ServerSessionHub.h"
-#include "Network/Session_Manager.h"
+#include "Network/Session/ServerSessionHub.h"
+#include "Network/Session/Session_Manager.h"
 #include "Shared/Schemas/Generated/cpp/Command_generated.h"
 #include "Shared/Schemas/Generated/cpp/LobbyCommand_generated.h"
 

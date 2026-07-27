@@ -14,6 +14,7 @@
 #include "Shared/GameSim/Definitions/ChampionRuntimeDefaults.h"
 #include "Shared/GameSim/Systems/Combat/CombatFormula.h"
 #include "Shared/GameSim/Systems/DeterministicEntityIterator/DeterministicEntityIterator.h"
+#include "Shared/GameSim/Systems/Buff/BuffSystem.h"
 
 #include <algorithm>
 #include <cmath>
@@ -220,7 +221,7 @@ void CStatSystem::Recompute(CWorld& world, EntityID entity, StatComponent& stat)
     const u32_t oldBuffHash = stat.buffMaskHash;
     const u32_t oldItemHash = stat.itemMaskHash;
     stat = BuildBaseStats(def, level);
-    ApplyRuntimeModifiers(world, entity, stat, oldBuffHash, oldItemHash);
+    ApplyRuntimeModifiers(world, entity, stat, oldBuffHash, oldItemHash, nullptr);
 }
 
 void CStatSystem::Recompute(
@@ -258,7 +259,7 @@ void CStatSystem::Recompute(
         return;
     }
 
-    ApplyRuntimeModifiers(world, entity, stat, oldBuffHash, oldItemHash);
+    ApplyRuntimeModifiers(world, entity, stat, oldBuffHash, oldItemHash, &definitions);
 }
 
 void CStatSystem::ApplyRuntimeModifiers(
@@ -266,7 +267,8 @@ void CStatSystem::ApplyRuntimeModifiers(
     EntityID entity,
     StatComponent& stat,
     u32_t oldBuffHash,
-    u32_t oldItemHash)
+    u32_t oldItemHash,
+    const GameplayDefinitionPack* pDefinitions)
 {
     stat.buffMaskHash = oldBuffHash;
     stat.itemMaskHash = oldItemHash;
@@ -343,6 +345,16 @@ void CStatSystem::ApplyRuntimeModifiers(
     }
 
     stat.ad = stat.baseAd + stat.bonusAd;
+    if (CBuffSystem::HasObjectiveBuff(world, entity, eObjectiveBuffKind::Elder))
+    {
+        ObjectiveGameplayDef tuning{};
+        if (pDefinitions)
+        {
+            if (const EconomyGameplayDef* economy = pDefinitions->FindEconomy())
+                tuning = economy->objectives;
+        }
+        stat.ad *= tuning.elderAttackDamageMultiplier;
+    }
     stat.armor = stat.baseArmor + stat.bonusArmor;
     stat.mr = stat.baseMr + stat.bonusMr;
     stat.attackSpeed = CCombatFormula::ResolveAttackSpeed(
@@ -382,10 +394,24 @@ void CStatSystem::ApplyRuntimeModifiers(
     if (world.HasComponent<HealthComponent>(entity))
     {
         auto& hp = world.GetComponent<HealthComponent>(entity);
+        const f32_t previousMaximum = hp.fMaximum;
         hp.fMaximum = stat.hpMax;
+        if (!hp.bIsDead &&
+            hp.fCurrent > 0.f &&
+            hp.fMaximum > previousMaximum)
+        {
+            hp.fCurrent += hp.fMaximum - previousMaximum;
+        }
         if (hp.fCurrent > hp.fMaximum)
             hp.fCurrent = hp.fMaximum;
         hp.bIsDead = (hp.fCurrent <= 0.f);
+
+        if (world.HasComponent<ChampionComponent>(entity))
+        {
+            auto& champion = world.GetComponent<ChampionComponent>(entity);
+            champion.hp = hp.fCurrent;
+            champion.maxHp = hp.fMaximum;
+        }
     }
 }
 
@@ -417,7 +443,10 @@ void CStatSystem::TickResourceRegeneration(CWorld& world, const TickContext& tc)
     for (EntityID entity : entities)
     {
         const StatComponent& stat = world.GetComponent<StatComponent>(entity);
-        if (stat.resourceKind != eChampionResourceKind::Energy ||
+        const bool_t bRegeneratesOverTime =
+            stat.resourceKind == eChampionResourceKind::Mana ||
+            stat.resourceKind == eChampionResourceKind::Energy;
+        if (!bRegeneratesOverTime ||
             stat.resourceRegenPerSec <= 0.f ||
             !world.HasComponent<ChampionComponent>(entity) ||
             !world.HasComponent<HealthComponent>(entity))

@@ -4,10 +4,10 @@
 #include "ECS/Entity.h"
 #include "GameObject/FX/FxBeamComponent.h"
 #include "GameObject/FX/FxRibbonComponent.h"
-#include "FX/FxAsset.h"
-#include "RHI/IRHIDevice.h"
-#include "Renderer/RHIFxSpriteRenderer.h"
-#include "Renderer/FxShaderConstants.h"
+#include "FX/Asset/FxAsset.h"
+#include "RHI/Interface/IRHIDevice.h"
+#include "Renderer/RHIResources/RHIFxSpriteRenderer.h"
+#include "Renderer/ShaderConstant/FxShaderConstants.h"
 #include <memory>
 #include <string>
 #include <unordered_map>

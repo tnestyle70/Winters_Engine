@@ -2,6 +2,8 @@
 
 > 대상: 자체 DX11 엔진(Winters) 제작 경험이 있는 게임 클라이언트/서버 프로그래머 지망자.
 > 이 문서의 모든 "내 프로젝트" 근거는 실제 코드(`Engine/Private/RHI/DX11/CDX11Device.cpp`, `Engine/Private/Renderer/ModelRenderer.cpp`, `Engine/Private/RHI/RHITextureLoader.cpp`, `Engine/Private/RHI/DX11/DX11Shader.cpp`, `Engine/Private/RHI/DX11/DX11ConstantBuffer.h`)와 프로젝트 세션 기록에서 확인한 사실만 인용했다.
+>
+> **2026-07-19 정정:** 최신 렌더링 상태는 [`engine/CONQUEST_07_RENDERER_RHI_GPU_PIPELINE.md`](engine/CONQUEST_07_RENDERER_RHI_GPU_PIPELINE.md), asset 상태는 [`engine/CONQUEST_08_RESOURCE_ASSET_PIPELINE.md`](engine/CONQUEST_08_RESOURCE_ASSET_PIPELINE.md)를 우선한다. 아래 2026-04의 “정적만 `.wmesh`, 스킨드는 Assimp fallback”, “zero-copy GPU 직행”, `60MB→1.2MB` 전체 모델 표현은 현재 코드·정확한 범위와 다르다.
 
 ## 출제 경향 개요
 

@@ -153,7 +153,9 @@ namespace
         u8_t ordinal,
         const Vec3& position,
         const Vec3& direction,
-        u16_t durationMs)
+        u16_t durationMs,
+        f32_t effectLength = 0.f,
+        f32_t effectHalfWidth = 0.f)
     {
         // Passive cues are presentation-only.  Keep their semantic skillId as
         // BasicAttack, but use a non-BA event slot so the generic client effect
@@ -189,6 +191,8 @@ namespace
         event.position = position;
         event.direction = direction;
         event.durationMs = durationMs;
+        event.effectLength = effectLength;
+        event.effectHalfWidth = effectHalfWidth;
         event.startTick = tc.tickIndex;
         EnqueueReplicatedEvent(world, event);
     }
@@ -211,14 +215,9 @@ namespace
         request.sourceTeam = sourceTeam;
         request.type = eDamageType::Physical;
         request.flatAmount = amount;
-        // Fiora W currently has a zero-valued data damage formula.  Its
-        // authoritative release damage is resolved above, so skip formula
-        // replacement for W while preserving its source slot for post-hit CC.
-        request.skillId = slot == eSkillSlot::W
-            ? 0u
-            : static_cast<u16_t>(
-                (static_cast<u32_t>(eChampion::FIORA) << 8) |
-                static_cast<u8_t>(slot));
+        request.skillId = static_cast<u16_t>(
+            (static_cast<u32_t>(eChampion::FIORA) << 8) |
+            static_cast<u8_t>(slot));
         request.rank = rank;
         request.iSourceSlot = static_cast<u8_t>(slot);
         request.eSourceKind = eDamageSourceKind::Skill;
@@ -276,6 +275,73 @@ namespace
             if (distSq < bestDistSq)
             {
                 bestDistSq = distSq;
+                best = entity;
+            }
+        }
+
+        return best;
+    }
+
+    EntityID FindEnemyInDirectionalStrip(
+        CWorld& world,
+        EntityID caster,
+        eTeam casterTeam,
+        const Vec3& origin,
+        const Vec3& direction,
+        f32_t length,
+        f32_t halfWidth)
+    {
+        const Vec3 forward = WintersMath::NormalizeXZ(
+            direction, Vec3{ 0.f, 0.f, 1.f });
+        const Vec3 right{ forward.z, 0.f, -forward.x };
+        EntityID best = NULL_ENTITY;
+        f32_t bestDistanceSq = (std::numeric_limits<f32_t>::max)();
+        const auto champions =
+            DeterministicEntityIterator<ChampionComponent>::CollectSorted(world);
+
+        for (const EntityID entity : champions)
+        {
+            if (entity == caster ||
+                !world.IsAlive(entity) ||
+                !world.HasComponent<TransformComponent>(entity) ||
+                !world.HasComponent<HealthComponent>(entity))
+            {
+                continue;
+            }
+
+            const ChampionComponent& champion =
+                world.GetComponent<ChampionComponent>(entity);
+            const HealthComponent& health =
+                world.GetComponent<HealthComponent>(entity);
+            if (champion.team == casterTeam ||
+                health.bIsDead || health.fCurrent <= 0.f ||
+                !GameplayStateQuery::CanBeTargetedBy(world, caster, entity) ||
+                !GameplayStateQuery::CanReceiveDamage(world, caster, entity))
+            {
+                continue;
+            }
+
+            const Vec3 enemyPos = ResolveEntityPosition(world, entity);
+            const Vec3 delta{
+                enemyPos.x - origin.x,
+                0.f,
+                enemyPos.z - origin.z
+            };
+            const f32_t forwardDistance =
+                delta.x * forward.x + delta.z * forward.z;
+            const f32_t lateralDistance = std::fabs(
+                delta.x * right.x + delta.z * right.z);
+            if (forwardDistance < 0.f || forwardDistance > length ||
+                lateralDistance > halfWidth)
+            {
+                continue;
+            }
+
+            const f32_t distanceSq =
+                delta.x * delta.x + delta.z * delta.z;
+            if (distanceSq < bestDistanceSq)
+            {
+                bestDistanceSq = distanceSq;
                 best = entity;
             }
         }
@@ -421,6 +487,11 @@ namespace
     {
         state.bRiposteActive = false;
         const Vec3 origin = ResolveEntityPosition(world, caster);
+        const Vec3 endpoint{
+            origin.x + state.riposteDirection.x * state.riposteRange,
+            origin.y,
+            origin.z + state.riposteDirection.z * state.riposteRange
+        };
         EmitFioraEffect(
             world,
             tc,
@@ -430,9 +501,11 @@ namespace
             eSkillSlot::W,
             1u,
             0u,
-            origin,
+            endpoint,
             state.riposteDirection,
-            300u);
+            300u,
+            state.riposteRange,
+            state.riposteRadius);
 
         if (!world.HasComponent<ChampionComponent>(caster))
         {
@@ -443,7 +516,7 @@ namespace
         }
 
         const eTeam casterTeam = world.GetComponent<ChampionComponent>(caster).team;
-        const EntityID hitTarget = FindEnemyInCone(
+        const EntityID hitTarget = FindEnemyInDirectionalStrip(
             world,
             caster,
             casterTeam,
@@ -796,7 +869,7 @@ namespace
         state.bRiposteCaughtHardCC = false;
         state.bRiposteReleasePending = false;
         state.riposteReleaseTarget = NULL_ENTITY;
-        state.riposteSkillRank = ctx.skillRank;
+        state.riposteSkillRank = std::max<u8_t>(1u, ctx.skillRank);
         state.riposteWindowSec = ResolveFioraSkillEffectParam(
             ctx,
             eSkillSlot::W,
@@ -804,11 +877,12 @@ namespace
             0.75f);
         state.riposteTimerSec = state.riposteWindowSec;
         state.riposteDirection = ResolveCommandOrFacingDirection(world, ctx);
-        state.riposteRange = ResolveFioraSkillEffectParam(
-            ctx,
-            eSkillSlot::W,
-            eSkillEffectParamId::Range,
-            6.f);
+        state.riposteRange = std::max(0.f, GameplayDefinitionQuery::ResolveSkillRange(
+            world,
+            ctx.casterEntity,
+            *ctx.pTickCtx,
+            eChampion::FIORA,
+            static_cast<u8_t>(eSkillSlot::W)));
         state.riposteRadius = ResolveFioraSkillEffectParam(
             ctx,
             eSkillSlot::W,
@@ -832,7 +906,25 @@ namespace
             eSkillEffectParamId::MoveSpeedMul,
             0.5f);
         state.riposteStunDurationSec = 1.5f;
+        TransformComponent& transform =
+            world.GetComponent<TransformComponent>(ctx.casterEntity);
+        const Vec3 rotation = transform.GetRotation();
+        transform.SetRotation(Vec3{
+            rotation.x,
+            ResolveChampionVisualYawNear(
+                eChampion::FIORA,
+                state.riposteDirection,
+                rotation.y),
+            rotation.z
+        });
         ClearMove(world, ctx.casterEntity);
+
+        const Vec3 origin = ResolveEntityPosition(world, ctx.casterEntity);
+        const Vec3 endpoint{
+            origin.x + state.riposteDirection.x * state.riposteRange,
+            origin.y,
+            origin.z + state.riposteDirection.z * state.riposteRange
+        };
 
         EmitFioraEffect(
             world,
@@ -843,10 +935,12 @@ namespace
             eSkillSlot::W,
             1u,
             0u,
-            ResolveEntityPosition(world, ctx.casterEntity),
+            endpoint,
             state.riposteDirection,
             static_cast<u16_t>(
-                std::clamp(state.riposteWindowSec, 0.f, 65.535f) * 1000.f));
+                std::clamp(state.riposteWindowSec, 0.f, 65.535f) * 1000.f),
+            state.riposteRange,
+            state.riposteRadius);
     }
 
     void OnE(GameplayHookContext& ctx)
@@ -864,11 +958,9 @@ namespace
             eSkillSlot::E,
             eSkillEffectParamId::MaxStacks,
             2.f);
-        const f32_t eDamageBonus = ResolveFioraSkillEffectParam(
-            ctx,
-            eSkillSlot::E,
-            eSkillEffectParamId::BaseDamage,
-            30.f);
+        const f32_t eDamageBonus = GameplayDefinitionQuery::ResolveSkillFlatDamage(
+            *ctx.pWorld, ctx.casterEntity, *ctx.pTickCtx, eChampion::FIORA,
+            static_cast<u8_t>(eSkillSlot::E), ctx.skillRank, 30.f);
 
         FioraSimComponent& state = EnsureFioraState(*ctx.pWorld, ctx.casterEntity);
         state.bBladeworkActive = true;
@@ -1206,6 +1298,12 @@ namespace FioraGameSim
             state.bRiposteCaughtHardCC = true;
             if (pTickContext)
             {
+                const Vec3 origin = ResolveEntityPosition(world, target);
+                const Vec3 endpoint{
+                    origin.x + state.riposteDirection.x * state.riposteRange,
+                    origin.y,
+                    origin.z + state.riposteDirection.z * state.riposteRange
+                };
                 EmitFioraEffect(
                     world,
                     *pTickContext,
@@ -1215,10 +1313,12 @@ namespace FioraGameSim
                     eSkillSlot::W,
                     2u,
                     0u,
-                    ResolveEntityPosition(world, target),
+                    endpoint,
                     state.riposteDirection,
                     static_cast<u16_t>(
-                        std::clamp(state.riposteTimerSec, 0.f, 65.535f) * 1000.f));
+                        std::clamp(state.riposteTimerSec, 0.f, 65.535f) * 1000.f),
+                    state.riposteRange,
+                    state.riposteRadius);
             }
         }
 

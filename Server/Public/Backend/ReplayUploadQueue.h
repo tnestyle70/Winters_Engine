@@ -10,6 +10,7 @@ struct ReplayUploadParticipant
 {
     std::string userID;
     std::string result;
+    u32_t perspectiveNetId = 0u;
     i32_t kills = 0;
     i32_t deaths = 0;
     i32_t assists = 0;
@@ -38,8 +39,15 @@ public:
 
     bool_t StartFromEnvironment();
     bool_t Enqueue(ReplayUploadArtifact artifact);
+    bool_t StageGameSessionReady(
+        const std::string& gameSessionID,
+        const std::string& matchID);
+    bool_t PublishGameSessionReady(
+        const std::string& gameSessionID,
+        const std::string& matchID);
     void Shutdown(bool_t bDrain);
     bool_t IsEnabled() const;
+    u64_t GetGameSessionGenerationFloor() const;
 
 private:
     CReplayUploadQueue();

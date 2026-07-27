@@ -7,7 +7,7 @@
 #include "Core/JobSystem.h"
 #include "Framework/CEngineApp.h"   // RHI 게터 포워딩 대상
 #include "Core/Profiler/CPUProfiler.h"
-#include "FX/FxAsset.h"
+#include "FX/Asset/FxAsset.h"
 
 // ─────────────────────────────────────────────────────────────────
 //  생성자/소멸자는 반드시 이 .cpp 에서 정의한다.
@@ -239,6 +239,12 @@ void CGameInstance::SetMasterVolume(f32_t fVolume)
 	if (m_pSound_Manager) m_pSound_Manager->SetMasterVolume(fVolume);
 }
 
+void CGameInstance::SetMuteWhenApplicationInactive(bool_t bEnabled)
+{
+	if (m_pSound_Manager)
+		m_pSound_Manager->SetMuteWhenApplicationInactive(bEnabled);
+}
+
 // ── UI Manager ───────────────────────────────────────────────────
 HRESULT CGameInstance::UI_Initialize(CWorld* pWorld, IRHIDevice* pDevice,
 	uint32_t iWinSizeX, uint32_t iWinSizeY)
@@ -311,9 +317,16 @@ void CGameInstance::UI_Draw_RawImageCircle(
 			vUVRect, vColor, iSegmentCount);
 }
 
-void CGameInstance::UI_OnImGui_Tuner()
+void CGameInstance::UI_OnImGui_Tuner(
+	void(*pfnExternalTabs)(void*),
+	bool_t(*pfnExternalSaveAll)(void*),
+	void* pExternalUser)
 {
-	if (m_pUI_Manager) m_pUI_Manager->OnImGui_Tuner();
+	if (m_pUI_Manager)
+		m_pUI_Manager->OnImGui_Tuner(
+			pfnExternalTabs,
+			pfnExternalSaveAll,
+			pExternalUser);
 }
 
 void CGameInstance::UI_OnImGui_StatusPanelLayoutTuner()

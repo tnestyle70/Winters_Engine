@@ -30,7 +30,7 @@ C++20 자체 DX11 엔진 위에 **서버 권위(authoritative) 멀티플레이 M
 - LoL 구조의 5:5 MOBA를 **서버 권위 파이프라인**(Client Input → GameCommand → Server GameSim → FlatBuffers Snapshot/Event → Client Visual)으로 구현 — 챔피언 15종 서버 시뮬레이션, 30Hz 고정 틱, IOCP 워커 4+틱 1 스레드
 - 스키닝 갱신이 프레임의 90%(16ms)임을 **자체 CPU 프로파일러로 계측 확정** 후 제거 → 프레임 17.8ms → 9ms (~110fps)
 - 108개 파일 리팩터링을 **300틱 시뮬레이션 해시 비교**로 무회귀 증명 (리플레이·결정성 하니스 직접 제작)
-- Assimp 기반 오프라인 컨버터로 FBX/GLB 27종 → 자체 `.wmesh` 바이너리 전수 변환(FAIL 0), 대표 메시 60MB → 1.2MB(~50배), POD 고정 레이아웃 zero-copy GPU 업로드
+- Assimp 오프라인 converter와 versioned `.wmesh/.wskel/.wanim/.wmat` 구축 — 2026-04 당시 27종 batch FAIL 0, Irelia source 60,002,668B 대비 geometry 1,248,418B(48.1배), 68 animation 포함 cooked set 19,058,750B(3.15배, texture 제외); blob pointer view로 CPU 재역직렬화 제거
 - 클라 예측-서버 보정 충돌을 예측 보호 규약(스냅샷 12개 한도)으로 해소, 봇 AI까지 GameCommand 생산자로 통일해 권위 단일화
 - Go 마이크로서비스 백엔드(인증/매치메이킹/전적 — PostgreSQL/Redis/JWT), ImGui 에디터·이펙트 튜너·F3 프로파일러 툴 체인
 

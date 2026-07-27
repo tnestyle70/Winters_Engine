@@ -3,8 +3,8 @@
 #include "Shared/GameSim/Core/Debug/SimDebugOutput.h"
 
 #include "Game/GameRoom.h"
-#include "Server/Private/Game/GameRoomInternal.h"
-#include "Server/Private/Game/GameRoomSmokeRoster.h"
+#include "Server/Private/Game/GameRoom/Internal/GameRoomInternal.h"
+#include "Server/Private/Game/GameRoom/SmokeRoster/GameRoomSmokeRoster.h"
 #include "Server/Private/Game/Factory/ChampionSimComponentTable.h"
 #include "Server/Private/Data/LoLGameplayDefinitionPack.h"
 #include "Server/Private/Data/RuntimeGameplayDefinitionOverlay.h"
@@ -29,6 +29,13 @@
 #include "ECS/Components/CoreComponents.h"
 #include "ECS/Components/SpatialAgentComponent.h"
 #include "ECS/World.h"
+
+namespace
+{
+#if defined(NDEBUG)
+    constexpr u32_t kReleaseStartGold = 4000u;
+#endif
+}
 
 VisibilityComponent BuildServerVisibleToAll()
 {
@@ -67,6 +74,9 @@ EntityID ServerEntityFactory::BuildChampionEntity(
     ctx.spawnPos = spawnPos;
     ctx.bAssignBotSkillRanks = slot.bBot && !slot.bDummy;
     ctx.loadout = objectDefs.spawnLoadout;
+#if defined(NDEBUG)
+    ctx.loadout.startGold = kReleaseStartGold;
+#endif
     ctx.pDef = championDef;
     // smoke/dummy 고정 HP override(else 분기는 defaultMaxHp 반환). 0.f를 넘기면 normal=0(override 없음),
     // smoke/dummy=고정값 -> 기존 ResolveServerChampionMaxHpForSlot(slot, stat.hpMax)와 byte-identical.

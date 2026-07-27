@@ -9,6 +9,17 @@ import (
 	"winters-backend/pkg/messaging"
 )
 
+const completedMatchRewardRP int64 = 1000
+
+func rewardRPForMatchResult(result string) int64 {
+	switch result {
+	case "win", "loss", "draw":
+		return completedMatchRewardRP
+	default:
+		return 0
+	}
+}
+
 type Consumer struct {
 	repo   *Repository
 	reader *kafka.Reader
@@ -35,12 +46,7 @@ func (c *Consumer) handleMessage(ctx context.Context, msg kafka.Message) error {
 	}
 
 	for _, p := range event.Players {
-		rpReward := int64(0)
-		if p.Result == "win" {
-			rpReward = 150
-		} else if p.Result == "loss" {
-			rpReward = 75
-		}
+		rpReward := rewardRPForMatchResult(p.Result)
 		if err := c.repo.ReportMatch(ctx, p.UserID, event.MatchID, p, rpReward); err != nil {
 			return err
 		}

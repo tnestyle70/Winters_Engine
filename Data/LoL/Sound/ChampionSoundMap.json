@@ -107,9 +107,10 @@
         "basicAttack": "LoL/Champions/LeeSin/leesin_base_sfx_1_1160187.wav",
         "skillQ": "LoL/Champions/LeeSin/leesin_base_sfx_2_2282822.wav",
         "skillW": "LoL/Champions/LeeSin/leesin_base_sfx_3_9567031.wav",
-        "skillE": "LoL/Champions/LeeSin/leesin_base_sfx_4_11087255.wav",
+        "skillE": "LoL/Champions/LeeSin/leesin_base_sfx_25_178665385.wav",
         "skillR": "LoL/Champions/LeeSin/leesin_base_sfx_5_11752443.wav",
-        "death": "LoL/Champions/LeeSin/leesin_base_sfx_6_13470672.wav"
+        "death": "LoL/Champions/LeeSin/leesin_base_sfx_6_13470672.wav",
+        "skillE2": "LoL/Champions/LeeSin/leesin_base_sfx_24_166622118.wav"
       }
     },
     {
@@ -151,7 +152,7 @@
         "basicAttack": "LoL/Champions/Viego/viego_base_sfx_1_10520235.wav",
         "skillQ": "LoL/Champions/Viego/viego_base_sfx_2_12789642.wav",
         "skillW": "LoL/Champions/Viego/viego_base_sfx_3_13878620.wav",
-        "skillE": "LoL/Champions/Viego/viego_base_sfx_4_40268801.wav",
+        "skillE": "",
         "skillR": "LoL/Champions/Viego/viego_base_sfx_5_87159301.wav",
         "death": "LoL/Champions/Viego/viego_base_sfx_6_89839331.wav"
       }

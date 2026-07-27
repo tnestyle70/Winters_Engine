@@ -2,6 +2,8 @@
 
 > 면접 대본. 코드 문법이 아니라 "왜 이렇게 설계했고, 뭘 포기했는가"를 말하는 챕터.
 > 모든 경로는 repo-relative. 인용은 실제 코드에서 검증한 것만 남겼다.
+>
+> **2026-07-19 현재 코드 감사 정정:** 이 문서는 초기 설계 서사를 보존한다. 최신 구현 상태·정확한 수치·면접 문장은 [`CONQUEST_08_RESOURCE_ASSET_PIPELINE.md`](CONQUEST_08_RESOURCE_ASSET_PIPELINE.md)를 우선한다. 특히 (1) 정상 `CModel` 경로는 cooked-only지만 Engine project에는 writer와 Assimp link가 남아 있고, (2) “zero-copy”는 file blob 내부 pointer view일 뿐 disk read/GPU upload 복사는 존재하며, (3) `27종 FAIL 0`은 2026-04의 역사적 batch 기록이고 현재 script의 default/minions exit code는 실패를 반영하지 않으며, (4) `60MB→1.2MB`는 geometry-only 비교이고 animation 68개 포함 cooked set은 `19,058,750B`, (5) `17.8ms→9ms`는 asset format 단독 성과가 아니다.
 
 ---
 

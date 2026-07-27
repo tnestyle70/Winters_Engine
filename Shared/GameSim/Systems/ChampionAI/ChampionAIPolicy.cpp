@@ -1,6 +1,8 @@
 #include "Shared/GameSim/Systems/ChampionAI/ChampionAIPolicy.h"
 #include "Shared/GameSim/Generated/ChampionAIPolicyData.generated.inl"
+#include "Shared/GameSim/Systems/SkillRank/SkillRankSystem.h"
 
+#include <algorithm>
 #include <cmath>
 #include <atomic>
 #include <cstring>
@@ -51,6 +53,65 @@ const ChampionAIComboPlan& GetChampionAIComboPlan(eChampion champion)
             return entry.plan;
     }
     return ChampionAIDataGenerated::kDefaultComboPlan;
+}
+
+u8_t ResolveChampionAISkillLevelSlot(
+    const ChampionAIProfile& profile,
+    const SkillRankComponent& ranks,
+    u8_t championLevel)
+{
+    if (ranks.pointsAvailable == 0u)
+        return static_cast<u8_t>(eSkillSlot::SLOT_END);
+
+    const auto canLevel = [&](u8_t slot)
+    {
+        SkillRankComponent candidate = ranks;
+        return CSkillRankSystem::TryLevelSkill(candidate, championLevel, slot);
+    };
+
+    const u8_t ultimateSlot = static_cast<u8_t>(eSkillSlot::R);
+    if (canLevel(ultimateSlot))
+        return ultimateSlot;
+
+    bool_t evaluated[4]{};
+    const u8_t ruleCount = (std::min)(profile.skillRuleCount, static_cast<u8_t>(4u));
+    for (u8_t candidateIndex = 0u; candidateIndex < ruleCount; ++candidateIndex)
+    {
+        u8_t bestIndex = ruleCount;
+        f32_t bestScore = -1.f;
+        for (u8_t index = 0u; index < ruleCount; ++index)
+        {
+            const ChampionAISkillRule& rule = profile.skillRules[index];
+            if (evaluated[index] || rule.slot == ultimateSlot)
+                continue;
+            if (bestIndex == ruleCount || rule.score > bestScore)
+            {
+                bestIndex = index;
+                bestScore = rule.score;
+            }
+        }
+
+        if (bestIndex == ruleCount)
+            break;
+        evaluated[bestIndex] = true;
+        const u8_t slot = profile.skillRules[bestIndex].slot;
+        if (canLevel(slot))
+            return slot;
+    }
+
+    constexpr u8_t fallbackSlots[] =
+    {
+        static_cast<u8_t>(eSkillSlot::Q),
+        static_cast<u8_t>(eSkillSlot::W),
+        static_cast<u8_t>(eSkillSlot::E),
+    };
+    for (u8_t slot : fallbackSlots)
+    {
+        if (canLevel(slot))
+            return slot;
+    }
+
+    return static_cast<u8_t>(eSkillSlot::SLOT_END);
 }
 
 void PublishChampionAIRuntimeDefinitions(const ChampionAIRuntimeDefinitionPack* pack)

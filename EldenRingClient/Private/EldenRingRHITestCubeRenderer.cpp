@@ -1,11 +1,11 @@
 #include "EldenRingRHITestCubeRenderer.h"
 
-#include "Renderer/RHIMaterialResource.h"
-#include "Renderer/RHIMeshResource.h"
-#include "Renderer/RHISceneRenderer.h"
-#include "Renderer/RenderWorldSnapshot.h"
+#include "Renderer/RHIResources/RHIMaterialResource.h"
+#include "Renderer/RHIResources/RHIMeshResource.h"
+#include "Renderer/RHIResources/RHISceneRenderer.h"
+#include "Renderer/RHIResources/RenderWorldSnapshot.h"
 #include "RHI/Geometry/CubeGeometry.h"
-#include "RHI/IRHIDevice.h"
+#include "RHI/Interface/IRHIDevice.h"
 
 #include <Windows.h>
 

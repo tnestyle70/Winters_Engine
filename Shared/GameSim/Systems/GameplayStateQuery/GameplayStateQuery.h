@@ -21,6 +21,11 @@ namespace GameplayStateQuery
     };
 
     f32_t ResolveGameplayRadius(CWorld& world, EntityID entity);
+    f32_t ResolveEffectiveBasicAttackRange(
+        CWorld& world,
+        EntityID source,
+        EntityID target,
+        f32_t attackRange);
     eTeam ResolveEntityTeam(CWorld& world, EntityID entity);
     eGameplayTargetKind ResolveTargetKind(CWorld& world, EntityID entity);
     bool_t IsMobileCombatUnit(CWorld& world, EntityID entity);

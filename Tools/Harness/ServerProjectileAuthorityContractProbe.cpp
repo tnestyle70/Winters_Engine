@@ -1,4 +1,4 @@
-#include "Game/ServerProjectileAuthority.h"
+#include "Game/GameRoom/Projectiles/ServerProjectileAuthority.h"
 
 #include "ECS/Components/CoreComponents.h"
 #include "ECS/Components/SpatialAgentComponent.h"

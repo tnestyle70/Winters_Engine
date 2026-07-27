@@ -2,10 +2,10 @@
 
 #include "ClientShell/ClientShellSession.h"
 #include "GameInstance.h"
-#include "GameModule/GameModuleRegistry.h"
-#include "Scene/Scene_InGame.h"
-#include "Scene/Scene_Login.h"
-#include "Scene/Scene_MatchLoading.h"
+#include "GameModule/ModuleRegistry/GameModuleRegistry.h"
+#include "Scene/InGame/Scene_InGame.h"
+#include "Scene/Login/Scene_Login.h"
+#include "Scene/MatchLoading/Scene_MatchLoading.h"
 
 #include <Windows.h>
 #include <cwchar>
@@ -55,6 +55,7 @@ namespace
 
 bool CGameApp::OnInit()
 {
+	CGameInstance::Get()->SetMuteWhenApplicationInactive(true);
 	CGameModuleRegistry::Instance().RegisterDefaults();
 	CClientShellSession::Instance().SetSelectedProduct(
 		eGameProduct::LOL,

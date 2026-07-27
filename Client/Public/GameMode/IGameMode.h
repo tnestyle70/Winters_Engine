@@ -2,7 +2,7 @@
 
 #include "Defines.h"
 #include "ECS/Entity.h"
-#include "GameMode/GameModeDef.h"
+#include "GameMode/Def/GameModeDef.h"
 
 class CWorld;
 

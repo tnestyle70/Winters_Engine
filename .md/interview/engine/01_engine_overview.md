@@ -160,7 +160,7 @@
 Shared→Engine 위반 78개 파일을 빅뱅이 아니라 어댑터 간접층(Phase 7F)으로 먼저 절단하고, 재발은 PreBuild lint(`Check-SharedBoundary.ps1`)가 빌드 실패로 차단한다. 데이터 drift는 접속 시 빌드 해시 핸드셰이크로 로그에 드러난다. 레거시 테이블은 폴백 카운터가 0에 수렴해야만 삭제할 수 있다(zero-reader 규칙).
 
 ### ⑤ 디버깅이 수월한 구조를 먼저 만든다 (P4)
-증상 튜닝 전에 관측 장치부터. 빈 경로 하나로 뭉개지던 4가지 실패 원인을 `ePathFindResult` enum으로 분해했고(`Engine/Public/Manager/Navigation/Pathfinder.h` — 과거 미니언 stuck 사고의 대책), 서버 봇 AI의 결정 트레이스를 스냅샷에 실어 클라 ImGui로 시각화한다. "패킷이 안 옴"과 "패킷이 거부됨"이 구분되어야 한다는 규칙도 여기서 나온다.
+증상 튜닝 전에 관측 장치부터. 빈 경로 하나로 뭉개지던 실패를 현재 `ePathFindResult`의 5개 원인(`NullGrid/StartBlocked/GoalBlocked/NoRoute/BrokenPath`)으로 분해했고(`Engine/Public/Manager/Navigation/Pathfinder.h` — 과거 미니언 stuck 사고의 대책), 서버 봇 AI의 결정 트레이스를 스냅샷에 실어 클라 ImGui로 시각화한다. "패킷이 안 옴"과 "패킷이 거부됨"이 구분되어야 한다는 규칙도 여기서 나온다.
 
 ---
 

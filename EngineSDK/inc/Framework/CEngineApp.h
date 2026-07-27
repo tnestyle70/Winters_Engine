@@ -2,7 +2,7 @@
 
 #include "WintersTypes.h"
 #include "EngineConfig.h"
-#include "Platform/CWin32Window.h"
+#include "Platform/Window/CWin32Window.h"
 #include "Resource/ResourceCache.h"
 #include "Editor/ImGuiLayer.h"
 

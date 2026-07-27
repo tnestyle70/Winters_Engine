@@ -5,7 +5,7 @@
 #include "WintersMath.h"
 #include "World.h"
 #include "Entity.h"
-#include "RHI/IRHIDevice.h"
+#include "RHI/Interface/IRHIDevice.h"
 #include "Manager/UI/ActorHUDAssets.h"
 #include "Manager/UI/ActorHUDState.h"
 #include "Manager/UI/Font_Manager.h"
@@ -39,6 +39,8 @@ enum class eCursorMode : uint8_t
 class CUI_Manager final
 {
 public:
+    using ImGuiExternalTabCallback = void(*)(void*);
+    using ImGuiExternalSaveAllCallback = bool_t(*)(void*);
     ~CUI_Manager();
 
     // 팩토리 — CGameInstance::Initialize_Engine 에서 호출, unique_ptr 로 소유
@@ -67,7 +69,10 @@ public:
         u32_t iSegmentCount = 48);
 
     // ImGui 튜닝 패널 (Scene::OnImGui 에서 호출)
-    void    OnImGui_Tuner();
+    void    OnImGui_Tuner(
+        ImGuiExternalTabCallback pfnExternalTabs = nullptr,
+        ImGuiExternalSaveAllCallback pfnExternalSaveAll = nullptr,
+        void* pExternalUser = nullptr);
     void    OnImGui_StatusPanelLayoutTuner();
 
     void Bind_World(CWorld* pWorld);
@@ -286,6 +291,8 @@ private:
 
     bool_t LoadStatusPanelLayoutSettings();
     bool_t SaveStatusPanelLayoutSettings();
+    bool_t LoadWorldHealthBarLayoutSettings();
+    bool_t SaveWorldHealthBarLayoutSettings();
 
     void    DrawHealthBars(ImDrawList* pDraw, const DirectX::XMMATRIX& mVP);
     void    DrawHealthBarsRHI(const DirectX::XMMATRIX& mVP);
@@ -305,7 +312,9 @@ private:
     void    DrawMatchContextHUD(ImDrawList* pDraw);
     void    DrawKillFeedBanners(ImDrawList* pDraw, f32_t fDeltaTime);
     void    DrawKillFeedCircleImage(ImDrawList* pDraw, const ImVec2& vCenter,
-        f32_t fRadius, void* pSRV, ImU32 iTintColor, ImU32 iBorderColor);
+        f32_t fRadius, void* pSRV, ImU32 iTintColor, ImU32 iBorderColor,
+        const ImVec2& vUVMin = ImVec2(0.f, 0.f),
+        const ImVec2& vUVMax = ImVec2(1.f, 1.f));
     void*   FindOrLoadKillFeedPortrait(u8_t iActorContentId);
     void*   FindOrLoadKillFeedObjectIcon(u8_t iObjectKind, u8_t iTargetTeam);
     void    ResetMatchContextHUDStats();
@@ -387,6 +396,8 @@ private:
     StatusPanelLayout m_StatusPanelLayout{};
     i32_t m_iStatusPanelLayoutTunerFrame = -2;
     std::string m_strStatusPanelLayoutSaveMessage;
+    std::string m_strWorldHealthBarLayoutSaveMessage;
+    std::string m_strSaveAllMessage;
     u16_t m_iSelectedInGameShopItemId = 0;
     u32_t m_iInGameGold = 10000;
     std::string m_strInGameShopStatus = "Press P to open shop";
@@ -469,12 +480,15 @@ private:
     f32_t                     m_fHUDHeight = 167.f;
     bool_t                    m_bShowActorHUD = true;
     bool_t                    m_bShowActorHUDReference = true;
-    f32_t                     m_fHUDReferenceAlpha = 0.10f;
+    f32_t                     m_fHUDReferenceAlpha = 0.f;
 
     bool_t  m_bShowHealthBars = true;
     f32_t   m_fHPBarWidth = 104.f;    // 화면 픽셀
     f32_t   m_fHPBarHeight = 20.f;
     f32_t   m_fHPBarYOffset = 2.75f;    // 월드 좌표 머리 위 높이 (m)
+    f32_t   m_fChampionLevelOffsetX = -24.f;
+    f32_t   m_fChampionLevelOffsetY = 1.f;
+    f32_t   m_fChampionLevelFontScale = 0.85f;
 
     struct CharacterHealthBarTrailState
     {
@@ -505,6 +519,7 @@ private:
     void* m_pSRV_KillFeedTowerRed = nullptr;
     void* m_pSRV_KillFeedInhibitorBlue = nullptr;
     void* m_pSRV_KillFeedInhibitorRed = nullptr;
+    void* m_pSRV_KillFeedObjectiveAtlas = nullptr;
     std::vector<MapPingMarker> m_MapPingMarkers;
     MatchContextHUDState m_MatchContextHUD{};
     bool_t  m_bShowMatchContextHUD = true;

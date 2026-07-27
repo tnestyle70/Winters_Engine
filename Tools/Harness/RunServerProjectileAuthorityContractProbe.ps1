@@ -4,7 +4,7 @@ $workspaceRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $sourcePath = Join-Path $PSScriptRoot `
     "ServerProjectileAuthorityContractProbe.cpp"
 $authoritySource = Join-Path $workspaceRoot `
-    "Server\Private\Game\ServerProjectileAuthority.cpp"
+    "Server\Private\Game\GameRoom\Projectiles\ServerProjectileAuthority.cpp"
 $vsWhere = Join-Path ${env:ProgramFiles(x86)} `
     "Microsoft Visual Studio\Installer\vswhere.exe"
 

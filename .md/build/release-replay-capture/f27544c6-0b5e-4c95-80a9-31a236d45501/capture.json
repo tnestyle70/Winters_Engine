@@ -1,0 +1,9 @@
+﻿{
+    "session_id":  "f27544c6-0b5e-4c95-80a9-31a236d45501",
+    "requested_client_count":  2,
+    "server_lifetime_seconds":  21600,
+    "server_pid":  65788,
+    "server_stdout":  "C:\\Users\\user\\Desktop\\Winters\\.md\\build\\release-replay-capture\\f27544c6-0b5e-4c95-80a9-31a236d45501\\server.stdout.log",
+    "server_stderr":  "C:\\Users\\user\\Desktop\\Winters\\.md\\build\\release-replay-capture\\f27544c6-0b5e-4c95-80a9-31a236d45501\\server.stderr.log",
+    "started_at":  "2026-07-20T07:46:33.1726153+09:00"
+}

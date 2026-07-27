@@ -100,7 +100,7 @@ public:
 		const EntityID id = Create();
 		return GetHandle(id);
 	}
-
+	
 	void Destroy(EntityID id)
 	{
 		assert(IsAlive(id));

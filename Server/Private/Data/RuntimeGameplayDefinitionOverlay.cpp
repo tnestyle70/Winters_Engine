@@ -315,7 +315,20 @@ namespace
         { "shieldBaseAmount", eSkillEffectParamId::ShieldBaseAmount },
         { "shieldAmountPerRank", eSkillEffectParamId::ShieldAmountPerRank },
         { "shieldArmorPerRank", eSkillEffectParamId::ShieldArmorPerRank },
+        { "healDamageRatio", eSkillEffectParamId::HealDamageRatio },
     };
+
+    bool_t IsRankedDamageParam(
+        const std::string& skillKey,
+        const std::string& paramName)
+    {
+        return
+            (skillKey == "skill.yasuo.q" &&
+                (paramName == "tornadoDamage" || paramName == "dashAreaDamage")) ||
+            (skillKey == "skill.leesin.q" && paramName == "baseDamage") ||
+            (skillKey == "skill.kalista.e" && paramName == "damagePerSpear") ||
+            (skillKey == "skill.ezreal.r" && paramName == "nonEpicBaseDamage");
+    }
 
     // Build-LoLDefinitionPack.py SUMMON_POLICY_PARAM_IDS 와 1:1.
     struct SummonPolicyParamName
@@ -500,6 +513,9 @@ namespace
             "type", "flags", "flatByRank", "totalAdRatioByRank",
             "bonusAdRatioByRank", "apRatioByRank", "targetMaxHpRatioByRank",
             "targetMissingHpRatioByRank",
+            // Codegen-derived metadata present in the canonical item source.
+            // Runtime truth continues to come from type/flags/rank arrays.
+            "cppType", "cppFlags", "rankCount",
         };
         std::string unknownKey;
         if (!HasOnlyKnownKeys(node, kKnownKeys,
@@ -986,24 +1002,73 @@ namespace
                         outError = key + ".params unknown id: " + item.key();
                         return false;
                     }
-                    if (!item.value().is_number())
-                    {
-                        outError = key + ".params." + item.key() + " must be a number";
-                        return false;
-                    }
-                    const f32_t value = item.value().get<f32_t>();
-                    if (!IsValidSkillEffectValue(paramId, value))
-                    {
-                        outError = key + ".params." + item.key() + " out of domain";
-                        return false;
-                    }
                     if (effect.paramCount >= kSkillEffectParamMax)
                     {
                         outError = key + " has too many params";
                         return false;
                     }
-                    effect.params[effect.paramCount].id = paramId;
-                    effect.params[effect.paramCount].value = value;
+
+                    SkillEffectParam& target = effect.params[effect.paramCount];
+                    target = {};
+                    target.id = paramId;
+                    if (item.value().is_number())
+                    {
+                        const f32_t value = item.value().get<f32_t>();
+                        if (!IsValidSkillEffectValue(paramId, value))
+                        {
+                            outError = key + ".params." + item.key() + " out of domain";
+                            return false;
+                        }
+                        target.rankCount = 1u;
+                        target.valueByRank[0] = value;
+                    }
+                    else if (item.value().is_array() &&
+                        IsRankedDamageParam(key, item.key()))
+                    {
+                        if (!entry.contains("damage") ||
+                            !entry["damage"].is_object() ||
+                            !entry["damage"].contains("flatByRank") ||
+                            !entry["damage"]["flatByRank"].is_array())
+                        {
+                            outError = key + ".damage.flatByRank missing for ranked param";
+                            return false;
+                        }
+                        const std::size_t rankCount = item.value().size();
+                        if (rankCount < 1u ||
+                            rankCount > kSkillRankValueMax ||
+                            rankCount != entry["damage"]["flatByRank"].size())
+                        {
+                            outError = key + ".params." + item.key() +
+                                " rank count mismatch";
+                            return false;
+                        }
+                        target.rankCount = static_cast<u8_t>(rankCount);
+                        for (std::size_t rankIndex = 0u;
+                            rankIndex < rankCount;
+                            ++rankIndex)
+                        {
+                            if (!item.value()[rankIndex].is_number())
+                            {
+                                outError = key + ".params." + item.key() +
+                                    " ranked value must be a number";
+                                return false;
+                            }
+                            const f32_t value = item.value()[rankIndex].get<f32_t>();
+                            if (!IsValidSkillEffectValue(paramId, value))
+                            {
+                                outError = key + ".params." + item.key() +
+                                    " ranked value out of domain";
+                                return false;
+                            }
+                            target.valueByRank[rankIndex] = value;
+                        }
+                    }
+                    else
+                    {
+                        outError = key + ".params." + item.key() +
+                            " must be a number or an allowed ranked array";
+                        return false;
+                    }
                     ++effect.paramCount;
                 }
                 pSkill->effect = effect;
@@ -1149,6 +1214,30 @@ namespace
         { "baronXP", &EconomyJungleRewardDef::baronXP },
     };
 
+    constexpr EconomyFieldName<ObjectiveGameplayDef> kEconomyObjectiveFields[] =
+    {
+        { "teamGoldPerChampion", &ObjectiveGameplayDef::teamGoldPerChampion },
+        { "buffDurationSec", &ObjectiveGameplayDef::buffDurationSec },
+        { "baronRecallDurationMultiplier", &ObjectiveGameplayDef::baronRecallDurationMultiplier },
+        { "baronAuraRadius", &ObjectiveGameplayDef::baronAuraRadius },
+        { "baronMinionHpMultiplier", &ObjectiveGameplayDef::baronMinionHpMultiplier },
+        { "baronMinionAttackDamageMultiplier", &ObjectiveGameplayDef::baronMinionAttackDamageMultiplier },
+        { "baronMinionScaleMultiplier", &ObjectiveGameplayDef::baronMinionScaleMultiplier },
+        { "elderAttackDamageMultiplier", &ObjectiveGameplayDef::elderAttackDamageMultiplier },
+        { "elderBurnDurationSec", &ObjectiveGameplayDef::elderBurnDurationSec },
+        { "elderBurnTickIntervalSec", &ObjectiveGameplayDef::elderBurnTickIntervalSec },
+        { "elderBurnTargetMaxHpRatioPerTick", &ObjectiveGameplayDef::elderBurnTargetMaxHpRatioPerTick },
+        { "elderExecuteThresholdRatio", &ObjectiveGameplayDef::elderExecuteThresholdRatio },
+        {
+            "blueManaRegenMaxPercentPerSec",
+            &ObjectiveGameplayDef::blueManaRegenMaxPercentPerSec
+        },
+        { "redHealthRegenPerSec", &ObjectiveGameplayDef::redHealthRegenPerSec },
+        { "redBurnDurationSec", &ObjectiveGameplayDef::redBurnDurationSec },
+        { "redBurnTickIntervalSec", &ObjectiveGameplayDef::redBurnTickIntervalSec },
+        { "redBurnDamagePerTick", &ObjectiveGameplayDef::redBurnDamagePerTick },
+    };
+
     // 존재 필드만 덮어쓰되 미지 키는 에러 (champions.json stats 오버레이와 동일 규약).
     template <typename TDef, std::size_t N>
     bool_t OverlayEconomyGroup(
@@ -1232,7 +1321,7 @@ namespace
         {
             "schemaVersion", "dataVersion", "buildHash",
             "xpCurve", "championKill", "minions", "turretGold",
-            "jungle", "passiveGold", "timers",
+            "turretTeamGold", "jungle", "objectives", "passiveGold", "timers",
         };
         std::string unknownKey;
         if (!HasOnlyKnownKeys(root, kKnownRootKeys,
@@ -1327,11 +1416,53 @@ namespace
             return false;
         }
 
+        if (!TryOverlayNumber(
+                root,
+                "turretTeamGold",
+                0.f,
+                1000000.f,
+                economy.turretTeamGold,
+                fieldError))
+        {
+            outError = fieldError;
+            return false;
+        }
+
         if (root.contains("jungle") &&
             !OverlayEconomyGroup(root["jungle"], "jungle",
                 kEconomyJungleFields, economy.jungle, outError))
         {
             return false;
+        }
+
+        if (root.contains("objectives"))
+        {
+            const json& objectives = root["objectives"];
+            if (!objectives.is_object())
+            {
+                outError = "objectives must be an object";
+                return false;
+            }
+            json objectiveFloats = objectives;
+            objectiveFloats.erase("teamLevelGrant");
+            if (!OverlayEconomyGroup(objectiveFloats, "objectives",
+                    kEconomyObjectiveFields, economy.objectives, outError))
+            {
+                return false;
+            }
+            if (!objectives.contains("teamLevelGrant") ||
+                !objectives["teamLevelGrant"].is_number_unsigned())
+            {
+                outError = "objectives.teamLevelGrant must be an unsigned integer";
+                return false;
+            }
+            const u64_t levelGrant = objectives["teamLevelGrant"].get<u64_t>();
+            if (levelGrant > 18ull)
+            {
+                outError = "objectives.teamLevelGrant out of range";
+                return false;
+            }
+            economy.objectives.teamLevelGrant = static_cast<u8_t>(levelGrant);
         }
 
         if (root.contains("passiveGold"))
@@ -1466,6 +1597,8 @@ namespace
             {
                 "itemId", "price", "purchasable", "stats", "onHitDamage", "name",
                 "spellblade", "manaflow", "maxManaBonusAdRatio",
+                // 구조 소관이라 오버레이는 무시하지만, 미등록 시 리로드 전체가 실패한다.
+                "lightshieldStrike", "active",
             };
             if (!HasOnlyKnownKeys(entry, kKnownItemKeys,
                 sizeof(kKnownItemKeys) / sizeof(kKnownItemKeys[0]), unknownKey))
@@ -1554,7 +1687,8 @@ namespace
                     pItem->stats.*(pField->member) = value;
                 }
             }
-            if (entry.contains("onHitDamage"))
+            // 저작 JSON 은 "onHitDamage": null 로 미보유를 표기한다 — null 은 파싱하지 않는다.
+            if (entry.contains("onHitDamage") && !entry["onHitDamage"].is_null())
             {
                 DamageFormulaDef damage{};
                 if (!TryParseDamageFormula(
@@ -1831,6 +1965,7 @@ namespace
         else if (text == "LastOwnWard") outMode = static_cast<u8_t>(eChampionAIComboTargetMode::LastOwnWard);
         else if (text == "SylasHijackTarget") outMode = static_cast<u8_t>(eChampionAIComboTargetMode::SylasHijackTarget);
         else if (text == "SylasStolenUltimateTarget") outMode = static_cast<u8_t>(eChampionAIComboTargetMode::SylasStolenUltimateTarget);
+        else if (text == "Self") outMode = static_cast<u8_t>(eChampionAIComboTargetMode::Self);
         else return false;
         return true;
     }
@@ -1913,10 +2048,15 @@ namespace
                 parsed.minRange = step["minRange"].get<f32_t>();
                 parsed.maxRange = step["maxRange"].get<f32_t>();
                 parsed.selfHpMinRatio = step["selfHpMinRatio"].get<f32_t>();
+                parsed.selfHpMaxRatio = step.contains("selfHpMaxRatio") &&
+                    step["selfHpMaxRatio"].is_number()
+                    ? step["selfHpMaxRatio"].get<f32_t>()
+                    : 1.f;
                 parsed.enemyHpMaxRatio = step["enemyHpMaxRatio"].get<f32_t>();
                 if (!std::isfinite(parsed.minRange) || parsed.minRange < 0.f ||
                     !std::isfinite(parsed.maxRange) || parsed.maxRange < parsed.minRange ||
-                    !std::isfinite(parsed.selfHpMinRatio) || parsed.selfHpMinRatio < 0.f || parsed.selfHpMinRatio > 1.f ||
+                    !std::isfinite(parsed.selfHpMinRatio) || parsed.selfHpMinRatio < 0.f ||
+                    !std::isfinite(parsed.selfHpMaxRatio) || parsed.selfHpMaxRatio < parsed.selfHpMinRatio || parsed.selfHpMaxRatio > 1.f ||
                     !std::isfinite(parsed.enemyHpMaxRatio) || parsed.enemyHpMaxRatio < 0.f || parsed.enemyHpMaxRatio > 1.f)
                 {
                     outError = "AI combo values out of range";
@@ -1981,6 +2121,7 @@ namespace
         { "baseMr", &JungleCampGameDef::baseMr },
         { "aggroRange", &JungleCampGameDef::aggroRange },
         { "leashRange", &JungleCampGameDef::leashRange },
+        { "respawnDelaySec", &JungleCampGameDef::respawnDelaySec },
     };
 
     constexpr EconomyFieldName<MinionCombatDef> kSpawnMinionFields[] =
@@ -2097,6 +2238,7 @@ namespace
             static constexpr const char* kKnownLoadoutKeys[] =
             {
                 "startGold", "startLevel", "startRune", "startRuneCount", "respawnDelaySec",
+                "respawnDelaySecByLevel",
             };
             if (!loadout.is_object() ||
                 !HasOnlyKnownKeys(loadout, kKnownLoadoutKeys,
@@ -2118,6 +2260,33 @@ namespace
             {
                 outError = "spawnLoadout " + fieldError;
                 return false;
+            }
+            if (loadout.contains("respawnDelaySecByLevel"))
+            {
+                const json& values = loadout["respawnDelaySecByLevel"];
+                if (!values.is_array() ||
+                    values.size() != SpawnLoadoutPolicyDef::kRespawnLevelCount)
+                {
+                    outError = "spawnLoadout respawnDelaySecByLevel must contain 18 values";
+                    return false;
+                }
+                for (u8_t index = 0u;
+                    index < SpawnLoadoutPolicyDef::kRespawnLevelCount;
+                    ++index)
+                {
+                    if (!values[index].is_number())
+                    {
+                        outError = "spawnLoadout respawnDelaySecByLevel contains a non-number";
+                        return false;
+                    }
+                    const f32_t value = values[index].get<f32_t>();
+                    if (!std::isfinite(value) || value < 1.f || value > 120.f)
+                    {
+                        outError = "spawnLoadout respawnDelaySecByLevel value out of range";
+                        return false;
+                    }
+                    pack.spawnLoadout.respawnDelaySecByLevel[index] = value;
+                }
             }
         }
 

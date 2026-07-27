@@ -12,8 +12,8 @@ C++20 자체 DX11 엔진 위에 LoL 구조의 MOBA를 **서버 권위(authoritat
 | 주장 | 근거 |
 |---|---|
 | 프레임 17.8ms → 9ms (~110fps): 자체 CPU 프로파일러로 스키닝 갱신 16ms(프레임의 90%) 병목 계측 확정 후 제거 | `Engine/Private/Core/Profiler/` |
-| FBX/GLB 27종 → `.wmesh` 전수 변환 FAIL 0 | `Tools/WintersAssetConverter/` |
-| Irelia FBX 60MB → 1.2MB (~50배), POD static_assert 고정 zero-copy GPU 업로드 | `Engine/Public/AssetFormat/Mesh/` |
+| 2026-04 당시 FBX/GLB 27종 batch → `.w*` 변환 FAIL 0 | `.md/archive/SESSION_LOG_2026-04.md`, `Tools/WintersAssetConverter/` |
+| Irelia source 60,002,668B → geometry 1,248,418B(48.1배), 68 animation 포함 cooked 19,058,750B(3.15배, texture 제외); POD static_assert + blob pointer view | `Engine/Public/AssetFormat/`, `Client/Bin/Resource/Texture/Character/Irelia/` |
 | 서버 시뮬레이션 챔피언 15종 (Annie~Zed, 폴더 실측) | `Shared/GameSim/Champions/` |
 | 300틱 결정성 해시 검증 — 108파일 리팩터링 전후 해시 동일 (BB6A67502987351F) | `Tools/SimLab/main.cpp` |
 | 30Hz 고정 틱 서버, IOCP 워커 4 + 게임 틱 1 스레드 | `Server/Public/Security/LagCompensation.h:12`, `Server/Private/Network/IOCPCore.cpp` |

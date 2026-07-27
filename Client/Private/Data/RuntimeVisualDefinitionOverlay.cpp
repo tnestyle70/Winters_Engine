@@ -24,6 +24,8 @@ namespace
         std::string idleAnimation;
         std::string runAnimation;
         std::string basicAttackAnimation;
+        std::string basicAttackAnimations[
+            ClientData::kChampionBasicAttackAnimationMax];
         std::string mesh;
         std::wstring shader;
         std::wstring defaultTexture;
@@ -247,6 +249,16 @@ namespace
             bool_t valid = entry.is_object();
             for (const char* key : kStrings)
                 valid = valid && entry.contains(key) && entry[key].is_string();
+            valid = valid &&
+                entry.contains("basicAttackAnimations") &&
+                entry["basicAttackAnimations"].is_array();
+            const json* pAttackAnimations = valid
+                ? &entry["basicAttackAnimations"]
+                : nullptr;
+            valid = valid && pAttackAnimations &&
+                !pAttackAnimations->empty() &&
+                pAttackAnimations->size() <=
+                    ClientData::kChampionBasicAttackAnimationMax;
             valid = valid && entry.contains("basicAttackRange") && entry["basicAttackRange"].is_number() &&
                 entry.contains("spawnPosition") && entry["spawnPosition"].is_array() && entry["spawnPosition"].size() == 3u &&
                 entry.contains("spawnScale") && entry["spawnScale"].is_number() &&
@@ -270,6 +282,45 @@ namespace
             owned.idleAnimation = entry["idleAnimation"].get<std::string>();
             owned.runAnimation = entry["runAnimation"].get<std::string>();
             owned.basicAttackAnimation = entry["basicAttackAnimation"].get<std::string>();
+            const json& attackAnimations = *pAttackAnimations;
+            for (u32_t index = 0u;
+                index < static_cast<u32_t>(attackAnimations.size());
+                ++index)
+            {
+                if (!attackAnimations[index].is_string() ||
+                    attackAnimations[index].get<std::string>().empty())
+                {
+                    outError =
+                        "champion basic attack animation must be a non-empty string";
+                    return false;
+                }
+                owned.basicAttackAnimations[index] =
+                    attackAnimations[index].get<std::string>();
+            }
+            if (owned.basicAttackAnimations[0] != owned.basicAttackAnimation)
+            {
+                outError = "champion basic attack primary mismatch";
+                return false;
+            }
+            owned.value.basicAttackAnimationCount =
+                static_cast<u8_t>(attackAnimations.size());
+            for (u32_t lhs = 0u;
+                lhs < owned.value.basicAttackAnimationCount;
+                ++lhs)
+            {
+                for (u32_t rhs = lhs + 1u;
+                    rhs < owned.value.basicAttackAnimationCount;
+                    ++rhs)
+                {
+                    if (owned.basicAttackAnimations[lhs] ==
+                        owned.basicAttackAnimations[rhs])
+                    {
+                        outError =
+                            "champion basic attack animations must be unique";
+                        return false;
+                    }
+                }
+            }
             owned.mesh = entry["mesh"].get<std::string>();
             owned.shader = WidenAscii(entry["shader"].get<std::string>());
             owned.defaultTexture = WidenAscii(entry["defaultTexture"].get<std::string>());
@@ -298,6 +349,13 @@ namespace
             owned.value.idleAnimation = owned.idleAnimation.c_str();
             owned.value.runAnimation = owned.runAnimation.c_str();
             owned.value.basicAttackAnimation = owned.basicAttackAnimation.c_str();
+            for (u32_t attackIndex = 0u;
+                attackIndex < owned.value.basicAttackAnimationCount;
+                ++attackIndex)
+            {
+                owned.value.basicAttackAnimations[attackIndex] =
+                    owned.basicAttackAnimations[attackIndex].c_str();
+            }
             owned.value.mesh.resourceRelativePath = owned.mesh.c_str();
             owned.value.shader.runtimePath = owned.shader.c_str();
             owned.value.defaultTexture.resourceRelativePath = owned.defaultTexture.c_str();
@@ -421,6 +479,47 @@ namespace ClientData
                 return &value;
         }
         return nullptr;
+    }
+
+    const char* ResolveRuntimeChampionBasicAttackAnimation(
+        eChampion champion,
+        u32_t selector,
+        u8_t* pOutVariantIndex,
+        u8_t* pOutVariantCount)
+    {
+        const ChampionModelVisualDefinition* visual =
+            FindRuntimeChampionModelVisualDefinition(champion);
+        if (!visual)
+            visual = FindChampionModelVisualDefinition(champion);
+
+        if (!visual)
+        {
+            if (pOutVariantIndex)
+                *pOutVariantIndex = 0u;
+            if (pOutVariantCount)
+                *pOutVariantCount = 0u;
+            return nullptr;
+        }
+
+        const u8_t count = visual->basicAttackAnimationCount;
+        if (count == 0u)
+        {
+            if (pOutVariantIndex)
+                *pOutVariantIndex = 0u;
+            if (pOutVariantCount)
+                *pOutVariantCount = 1u;
+            return visual->basicAttackAnimation;
+        }
+
+        const u8_t index = static_cast<u8_t>(selector % count);
+        if (pOutVariantIndex)
+            *pOutVariantIndex = index;
+        if (pOutVariantCount)
+            *pOutVariantCount = count;
+        const char* selected = visual->basicAttackAnimations[index];
+        return selected && selected[0] != '\0'
+            ? selected
+            : visual->basicAttackAnimation;
     }
 
     const ChampionUiVisualDefinition* FindRuntimeChampionUiVisualDefinition(eChampion champion)

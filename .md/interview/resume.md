@@ -57,9 +57,10 @@
 - 프레임 타임 17.8ms → 9ms (약 2배) 개선 — 자체 CPU 프로파일러(스코프 트리+카운터)를
   먼저 구축해 스키닝 애니메이션 갱신이 프레임의 90%(16ms)임을 계측으로 확정한 뒤,
   정적 엔티티 bAnimated 플래그 도입 + 메인 루프 중복 Update/Render 호출 제거로 해결.
-- FBX/GLB 27종 → 자체 바이너리 포맷 .wmesh 전수 변환 파이프라인 구축 —
-  Irelia FBX 60MB → 1.2MB(약 50배 압축), POD 레이아웃 static_assert 고정으로
-  파싱 없이 zero-copy GPU 업로드.
+- Assimp 기반 오프라인 converter와 자체 .wmesh/.wskel/.wanim/.wmat 파이프라인 구축 —
+  Irelia source 60,002,668B 대비 geometry .wmesh 1,248,418B(48.1배 감소),
+  68개 animation 포함 cooked set 19,058,750B(3.15배 감소). 파일 blob 내부 pointer view로
+  별도 CPU vertex/index 역직렬화를 제거하되 disk read·GPU upload 복사는 존재.
 ```
 
 **게임 개발 맥락 연결**: 게임 프로그래머 이력서에서 수치는 ms/fps/MB/개수/처리량이 표준 단위다. "느낌상 빨라졌다"는 서술은 프로파일링을 안 해봤다는 자백으로 읽힌다. Winters는 프로파일러를 직접 만들어 병목을 계측한 기록(`Engine/Private/Manager/Profiler/` 관련 코드, 2026-04-24 세션)이 있으므로 "측정 → 수정 → 재측정" 서사를 실화로 말할 수 있다 — 이것이 신입 중 상위 1%의 서술이다.
@@ -81,7 +82,7 @@ C++20 자체 DX11 엔진 위에 LoL 구조의 MOBA를 서버 권위(authoritativ
 2. 게임플레이/네트워크: 클라 입력 → GameCommand → 서버 GameSim → FlatBuffers
    Snapshot/Event → 클라 시각화의 서버 권위 파이프라인. 챔피언 15종의 스킬/투사체/
    미니언 AI를 서버에서 시뮬레이션하고, 300틱 결정성 해시 테스트로 회귀 검증.
-3. 파이프라인: FBX/GLB 27종 → .wmesh 자체 포맷 변환기, 데이터 드리븐 FX 시스템과
+3. 파이프라인: FBX/GLB → versioned .w* 자체 포맷 converter, 데이터 드리븐 FX 시스템과
    ImGui 이펙트 튜너, Go 마이크로서비스 백엔드(인증/매치메이킹/리더보드) 연동.
 ```
 
@@ -98,8 +99,9 @@ C++20 자체 DX11 엔진 위에 LoL 구조의 MOBA를 서버 권위(authoritativ
 | 17.8ms → 9ms | 프레임 타임 약 2배 개선 (~110fps) — **주의: Debug 캡처. 측정 방법 서사로만 사용, 헤드라인 수치는 아래 Release 실측으로** | 자체 CPU 프로파일러 스코프 트리로 `Minion::AnimUpdate` 16ms(프레임의 90%) 병목 확정 → bAnimated 플래그 + 중복 Update/Render 제거 (2026-04-24) | `Engine/Private/Core/Profiler/`, `Engine/Private/Framework/CEngineApp.cpp` |
 | Update 0.72→0.17ms (-76%) | **Release /O2 실측** — 지연 포즈 평가로 컬링 인스턴스 애니 비용 0화. 프레임 median 1.69→1.08~1.32ms (런 노이즈 병기), 유효 563→709~887 FPS. GPU·드로우콜 불변으로 회귀 없음 계측 확인 (2026-07-17, 시각 게이트 대기) | Release+`WINTERS_PROFILING` 점화 후 WRPL 리플레이 재현 조건에서 before/after 캡처 3회, `analyze_profiler_capture.py` 게이트 | `Engine/Private/Resource/Animator.cpp`(EnsurePoseEvaluated), `.md/plan/performance/PROFILING_LEDGER.md` |
 | 계측 인프라 하루 완성 | GPU 패스 타임스탬프 11개(disjoint 링 확장)+파이프라인 통계+통합 Draw::Total(깔때기2+원시5)+무인 캡처 CLI+원커맨드 파이프라인 — 프로파일러 자기 오버헤드 p95 1.5%(게이트 1% 예산 내), 드롭 0 | 원장 `PROFILING_LEDGER.md` + `Tools/Profiler/run_profile_session.ps1` 셀프테스트 | `Engine/Private/RHI/DX11/CDX11Device.cpp`, `Engine/Private/Core/Profiler/RenderFrameStats.h` |
-| 27종 / FAIL 0 | FBX·GLB → .wmesh 전수 변환 (챔피언5+맵1+구조물6+정글7+미니언8) | 자체 변환기 배치 실행 로그 | `Tools/WintersAssetConverter/`, `Tools/convert_all_assets.bat` |
-| 60MB → 1.2MB (50×) | Irelia FBX 대비 .wmesh 크기 | 변환 산출물 파일 크기 비교 | `Engine/Public/AssetFormat/Mesh/` (WMeshFormat POD + static_assert) |
+| 27종 / FAIL 0 | **2026-04 당시 batch 범위** FBX·GLB 변환 (챔피언5+맵1+구조물6+정글7+미니언8). 현재 전수 상태 수치가 아님 | 역사적 session log; 현재 script는 exit-code 보강 필요 | `.md/archive/SESSION_LOG_2026-04.md`, `Tools/convert_all_assets.ps1` |
+| 60,002,668B → 1,248,418B (48.1×) | Irelia source FBX 대비 **geometry `.wmesh`만** 비교. skeleton·material·68 animation 포함 cooked set은 19,058,750B(3.15×), texture 제외 | 2026-07-19 산출물 파일 크기 집계 | `Client/Bin/Resource/Texture/Character/Irelia/`, `Engine/Public/AssetFormat/Mesh/` |
+| 534 wmesh / 1,171 wanim | 현재 workspace cooked 파일 존재 인벤토리. valid·fresh·referenced 전수 증명은 아님 | 2026-07-19 read-only 파일 집계 | `Client/Bin/Resource/` |
 | 15종 | 서버 시뮬레이션 챔피언 수 (스킬·투사체 포함) | 레포 폴더 실측 | `Shared/GameSim/Champions/` |
 | 15~20분/1챔피언 | 신규 챔피언 추가 소요 목표 (Registry self-register 아키텍처) | 150챔피언 스케일 설계 사이클 산출 | `.md/plan/Champion/07_EZREAL_PHASE_B11d_PIPELINE.md` |
 | 300틱 해시 일치 | 시뮬레이션 결정성 회귀 테스트 — 대규모 리팩터링(108파일) 전후 해시 동일(BB6A67502987351F)로 동작 무변경 증명 | SimLab 하니스 | `Tools/SimLab/main.cpp` |
@@ -233,8 +235,9 @@ Engine(DLL)/Client/Server/Shared 4계층 아키텍처.
 - 프레임 타임 17.8ms → 9ms 개선 (Debug 계측 기준) — 자체 CPU 프로파일러(스코프 트리+카운터)를
   먼저 구축, 스키닝 갱신이 프레임의 90%(16ms)임을 계측으로 확정 후 정적 엔티티
   애니메이션 스킵 플래그와 중복 루프 호출 제거로 해결
-- FBX/GLB 27종 → 자체 포맷 .wmesh 전수 변환 파이프라인 — 60MB FBX를 1.2MB로
-  압축(50배), POD 레이아웃 static_assert 고정으로 zero-copy GPU 업로드
+- Assimp 오프라인 converter와 versioned `.w*` 포맷 구축 — Irelia geometry
+  60,002,668B→1,248,418B(48.1배), 68 animation 포함 cooked set 19,058,750B(3.15배);
+  blob pointer view로 별도 CPU vertex/index 역직렬화 제거
 - Chase-Lev work-stealing JobSystem 구현 — lock-free deque의 owner-push 규약
   위반으로 인한 race를 규명·수정, Decision/Apply 2-pass로 ECS 병렬화의
   cross-entity write race 제거
@@ -323,8 +326,8 @@ Engine(DLL)/Client/Server/Shared 4계층 아키텍처.
 
 ### Q. .wmesh 같은 자체 에셋 포맷은 왜 만들었나요? FBX를 그대로 로드하면 되잖아요.
 - **정의**: 런타임 포맷과 교환(interchange) 포맷의 분리는 상용 엔진 공통 패턴이다(UE의 .uasset 쿠킹, 유니티의 임포트 라이브러리).
-- **모범답변**: "FBX는 교환 포맷이라 런타임 로드 시 Assimp 파싱+후처리 비용이 크고 메모리 레이아웃도 GPU와 다릅니다. 그래서 오프라인 변환기(`Tools/WintersAssetConverter`)로 GPU 업로드 가능한 레이아웃 그대로 저장하는 .wmesh를 설계했습니다. 정점/서브메시 구조체를 POD로 고정하고 크기를 static_assert로 박아, 로드는 헤더 검증 후 포인터를 그대로 버퍼 업로드하는 zero-copy입니다. 27종 에셋을 전수 변환했고 Irelia 기준 60MB FBX가 1.2MB가 됐습니다."
-- **트레이드오프**: "버전 관리가 약점입니다 — 초기 포맷에 버전 필드를 안 넣어서, 포맷 진화 시 분기 로딩이 불가능한 상태였고 이후 감사에서 HIGH 이슈로 잡아 로드맵에 올렸습니다. 포맷 설계는 첫 필드부터 버전을 넣어야 한다는 걸 배웠습니다."
+- **모범답변**: "FBX는 교환 포맷이라 런타임마다 Assimp import와 후처리를 반복하지 않도록 오프라인 변환기(`Tools/WintersAssetConverter`)에서 `.wmesh/.wskel/.wanim/.wmat`으로 cook했습니다. 정점과 서브메시 구조체를 POD로 고정하고 16-byte versioned header, 개수 상한, animation span, skeleton hash를 검증합니다. 파일은 RAM vector로 읽되 vertex/index는 blob 내부 pointer view를 사용해 별도 CPU 배열 재구성을 피합니다. Irelia는 geometry가 60,002,668B에서 1,248,418B로 48.1배 작고, 68개 animation까지 포함한 cooked set은 19,058,750B로 3.15배 작습니다."
+- **트레이드오프**: "공통 header에 major/minor 버전은 이미 있지만 minor migration, content hash, LZ4 flag 구현은 없습니다. 정상 runtime은 Assimp import를 호출하지 않지만 Engine project에는 writer와 Assimp link가 남아 있고, resource 생성도 native DX11에 묶여 있습니다."
 - **꼬리질문 대비**: "엔디안/정렬 문제는?" → 단일 플랫폼(Windows x64) 전제를 명시했고, static_assert가 컴파일러 간 레이아웃 드리프트를 잡는 1차 방어선이라고 답변.
 
 ### Q. 서버 권위(server authority) 구조를 설명해보세요.
@@ -419,7 +422,7 @@ Engine(DLL)/Client/Server/Shared 4계층 아키텍처.
 - **클라 지망 버전**: "렌더 파이프라인과 FX, 최적화에서 결과가 눈에 보이는 순간이 제일 즐거웠습니다. 서버를 직접 만들어본 경험은 넷코드 붙은 클라 기능(예측, 스냅샷 적용)을 서버 관점까지 이해하고 구현하는 자산입니다."
 
 ### Q. 이력서에 수치가 많은데, 그 수치들 어떻게 믿죠?
-- **모범답변**: "전부 재현 경로가 있습니다. 17.8ms→9ms는 인게임 프로파일러 오버레이로 시연 가능하고, 27종 변환은 변환 배치 스크립트를 다시 돌리면 되고, 결정성 해시는 SimLab을 실행하면 나옵니다. 원하시면 지금 노트북으로 보여드리겠습니다." — 실제로 면접장에서 시연 가능한 상태를 유지하는 것 자체가 전략.
+- **모범답변**: "각 수치의 증거 수준을 분리합니다. Release 성능 수치는 같은 WRPL replay와 분석 스크립트로 재현하고, 결정성은 SimLab hash로 확인합니다. `27종 FAIL 0`은 2026-04 session log의 역사적 기록이고, 현재 converter batch는 일부 mode의 exit code가 FAIL을 반영하지 않으므로 보강 전까지 현재 전수 성공이라고 주장하지 않습니다. Irelia 용량은 원본·geometry-only·animation 포함 cooked set의 실제 byte를 함께 제시합니다."
 - **원리**: 수치의 신뢰는 '측정의 재현성'에서 온다. 이 답변이 가능하려면 GitHub/로컬 빌드가 항상 실행 가능해야 한다(면접 전날 체크리스트 항목).
 
 ### Q. 자체 엔진 경험이 상용 엔진(UE) 실무에 어떻게 도움이 되나요?
@@ -466,7 +469,7 @@ Engine(DLL)/Client/Server/Shared 4계층 아키텍처.
 - **네트워크 권위**: "치팅 방지의 출발은 '클라에 판정 코드가 없는 것'입니다. 제 클라이언트는 데미지를 계산하지 않습니다 — 서버 GameSim이 판정하고 스냅샷/이벤트로 통보합니다."
 - **동시성 실전**: "lock-free는 논문의 전제조건까지가 스펙이라는 걸 Chase-Lev owner-push 규약 위반 race로 배웠습니다."
 - **스케일 설계**: "콘텐츠 추가 비용을 상수로 만드는 설계를 해봤습니다 — 챔피언 추가가 중앙 테이블 수정 없이 폴더 하나로 끝나는 Registry 구조입니다."
-- **파이프라인/툴**: "아티스트·기획 없이 혼자였기에 오히려 툴을 먼저 만들었습니다 — 에셋 변환기(27종 전수), ImGui 이펙트 튜너, 맵 에디터, 인게임 프로파일러."
+- **파이프라인/툴**: "아티스트·기획 없이 혼자였기에 반복 작업을 CLI converter와 batch, ImGui 이펙트 튜너, 맵 에디터, 인게임 프로파일러로 도구화했습니다. 27종 FAIL 0은 2026-04 당시 범위의 기록으로 날짜를 붙여 설명합니다."
 - **자기 객관화**: "제 코드의 약점 목록은 제가 제일 깁니다 — 전수 감사 2회, HIGH 18건, 개선 로드맵과 적용 이력이 문서로 있습니다."
 - **규칙의 기계 강제**: "좋은 규칙은 문서가 아니라 빌드가 지킵니다 — 계층 경계 위반은 프리빌드 lint가 빌드를 실패시킵니다."
 - **상용 엔진 연결**: "자체 엔진은 UE를 소스로 읽기 위한 훈련이었습니다 — 실제로 UE5.7 소스와 7개 차원 비교 감사를 수행했습니다."
@@ -480,7 +483,7 @@ Engine(DLL)/Client/Server/Shared 4계층 아키텍처.
 면접 전날 밤, 한 줄씩 소리 내어 확인.
 
 - [ ] 한 줄 요약 암송: "C++20 자체 DX11 엔진 위에 서버 권위 MOBA를 구현한 1인 프로젝트."
-- [ ] 수치 5종 즉답: 17.8ms→9ms / 27종 변환·50배 압축 / 챔피언 15종 / 300틱 해시 검증 / IOCP 워커4+틱1.
+- [ ] 수치 5종 즉답: Release Update 0.72→0.17ms / Irelia geometry 48.1배·전체 cooked 3.15배 / 챔피언 수는 현재 코드 재확인 / 300틱 해시 검증 / IOCP 워커·틱 구성.
 - [ ] 각 수치의 **측정 방법**까지 1문장씩 (수치만 외우면 죽는다).
 - [ ] "왜 자체 엔진?" 30초 답변 — 반드시 "상용 엔진 존중 + UE5.7 비교 감사" 포함.
 - [ ] 서버 권위 파이프라인 5단계 그리기: 입력→GameCommand→서버 GameSim→Snapshot/Event→클라 적용.

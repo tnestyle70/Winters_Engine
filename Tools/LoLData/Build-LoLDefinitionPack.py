@@ -32,6 +32,7 @@ AI_TARGET_MODES = {
     "LastOwnWard",
     "SylasHijackTarget",
     "SylasStolenUltimateTarget",
+    "Self",
 }
 AI_PROFILE_FLOAT_FIELDS = (
     "preferredRange",
@@ -140,9 +141,17 @@ SKILL_EFFECT_PARAM_IDS = {
     "shieldBaseAmount": "ShieldBaseAmount",
     "shieldAmountPerRank": "ShieldAmountPerRank",
     "shieldArmorPerRank": "ShieldArmorPerRank",
+    "healDamageRatio": "HealDamageRatio",
 }
 
 SKILL_EFFECT_PARAM_MAX = 16
+RANKED_DAMAGE_PARAM_KEYS = {
+    ("skill.yasuo.q", "tornadoDamage"),
+    ("skill.yasuo.q", "dashAreaDamage"),
+    ("skill.leesin.q", "baseDamage"),
+    ("skill.kalista.e", "damagePerSpear"),
+    ("skill.ezreal.r", "nonEpicBaseDamage"),
+}
 DAMAGE_TYPES = {
     "Physical": "Physical",
     "Magic": "Magic",
@@ -215,6 +224,26 @@ ECONOMY_JUNGLE_FIELDS = (
     ("baronXP", 0.0),
 )
 
+ECONOMY_OBJECTIVE_FLOAT_FIELDS = (
+    ("teamGoldPerChampion", 2000.0),
+    ("buffDurationSec", 300.0),
+    ("baronRecallDurationMultiplier", 0.5),
+    ("baronAuraRadius", 12.0),
+    ("baronMinionHpMultiplier", 3.0),
+    ("baronMinionAttackDamageMultiplier", 1.2),
+    ("baronMinionScaleMultiplier", 2.0),
+    ("elderAttackDamageMultiplier", 1.2),
+    ("elderBurnDurationSec", 3.0),
+    ("elderBurnTickIntervalSec", 1.0),
+    ("elderBurnTargetMaxHpRatioPerTick", 0.01),
+    ("elderExecuteThresholdRatio", 0.2),
+    ("blueManaRegenMaxPercentPerSec", 10.0),
+    ("redHealthRegenPerSec", 30.0),
+    ("redBurnDurationSec", 3.0),
+    ("redBurnTickIntervalSec", 1.0),
+    ("redBurnDamagePerTick", 10.0),
+)
+
 ECONOMY_TIMER_FIELDS = (
     ("assistCreditWindowSec", 0.0),
     ("recallDurationSec", 0.0),
@@ -272,6 +301,7 @@ JUNGLE_FIELDS = (
     ("baseMr", 20.0),
     ("aggroRange", 3.0),
     ("leashRange", 9.0),
+    ("respawnDelaySec", 30.0),
 )
 
 MINION_FIELDS = (
@@ -383,12 +413,24 @@ def normalize_spawn_loadout(source: dict) -> dict:
     rune = source.get("startRune", "None")
     if rune not in RUNE_MAP:
         fail(f"spawnLoadout.startRune must be one of {sorted(RUNE_MAP)}")
+    respawn_delay = legacy.as_float(
+        source.get("respawnDelaySec", 0.0), "spawnLoadout.respawnDelaySec")
+    respawn_by_level = source.get("respawnDelaySecByLevel")
+    if respawn_by_level is None:
+        respawn_by_level = [respawn_delay] * 18
+    if not isinstance(respawn_by_level, list) or len(respawn_by_level) != 18:
+        fail("spawnLoadout.respawnDelaySecByLevel must contain 18 values")
+    respawn_by_level = [
+        legacy.as_float(value, f"spawnLoadout.respawnDelaySecByLevel[{index}]")
+        for index, value in enumerate(respawn_by_level)
+    ]
     return {
         "startGold": legacy.as_int(source.get("startGold", 0), "spawnLoadout.startGold"),
         "startLevel": legacy.as_int(source.get("startLevel", 0), "spawnLoadout.startLevel"),
         "startRune": rune,
         "startRuneCount": legacy.as_int(source.get("startRuneCount", 0), "spawnLoadout.startRuneCount"),
-        "respawnDelaySec": legacy.as_float(source.get("respawnDelaySec", 0.0), "spawnLoadout.respawnDelaySec"),
+        "respawnDelaySec": respawn_delay,
+        "respawnDelaySecByLevel": respawn_by_level,
     }
 
 
@@ -397,6 +439,13 @@ def normalize_spawn_object_root(root: dict) -> dict:
 
     structure = require_object(root.get("structure", {}), "structure")
     turret_ai = require_object(structure.get("turretAI", {}), "structure.turretAI")
+    default_jungle_camp = normalize_float_fields(
+        require_object(root.get("defaultJungleCamp", {}), "defaultJungleCamp"),
+        JUNGLE_FIELDS,
+        "defaultJungleCamp",
+    )
+    if default_jungle_camp["respawnDelaySec"] <= 0.0:
+        fail("defaultJungleCamp.respawnDelaySec must be > 0")
 
     jungle_camps = []
     seen_jungle = set()
@@ -406,12 +455,13 @@ def normalize_spawn_object_root(root: dict) -> dict:
         if sub_kind in seen_jungle:
             fail(f"duplicated jungle subKind: {sub_kind}")
         seen_jungle.add(sub_kind)
-        jungle_camps.append(
-            {
-                "subKind": sub_kind,
-                **normalize_float_fields(item, JUNGLE_FIELDS, f"jungleCamps[{index}]"),
-            }
-        )
+        camp = {
+            "subKind": sub_kind,
+            **normalize_float_fields(item, JUNGLE_FIELDS, f"jungleCamps[{index}]"),
+        }
+        if camp["respawnDelaySec"] <= 0.0:
+            fail(f"jungleCamps[{index}].respawnDelaySec must be > 0")
+        jungle_camps.append(camp)
 
     minions = []
     seen_minion = set()
@@ -551,11 +601,7 @@ def normalize_spawn_object_root(root: dict) -> dict:
                 "bodyOffsetY": legacy.as_float(turret_ai.get("bodyOffsetY", 0.0), "structure.turretAI.bodyOffsetY"),
             },
         },
-        "defaultJungleCamp": normalize_float_fields(
-            require_object(root.get("defaultJungleCamp", {}), "defaultJungleCamp"),
-            JUNGLE_FIELDS,
-            "defaultJungleCamp",
-        ),
+        "defaultJungleCamp": default_jungle_camp,
         "jungleCamps": sorted(jungle_camps, key=lambda item: item["subKind"]),
         "defaultMinion": normalize_float_fields(
             require_object(root.get("defaultMinion", {}), "defaultMinion"),
@@ -614,6 +660,14 @@ def normalize_economy_root(root: dict) -> dict:
     if passive_gold["intervalTicks"] < 1:
         fail("passiveGold.intervalTicks must be >= 1")
 
+    objectives = normalized_group("objectives", ECONOMY_OBJECTIVE_FLOAT_FIELDS)
+    objective_source = require_object(root.get("objectives", {}), "objectives")
+    objectives["teamLevelGrant"] = legacy.as_int(
+        objective_source.get("teamLevelGrant", 3), "objectives.teamLevelGrant"
+    )
+    if objectives["teamLevelGrant"] < 0 or objectives["teamLevelGrant"] > 18:
+        fail("objectives.teamLevelGrant must be in [0, 18]")
+
     return {
         "schemaVersion": legacy.as_int(root.get("schemaVersion", 1), "economy.schemaVersion"),
         "dataVersion": legacy.as_int(root.get("dataVersion", 1), "economy.dataVersion"),
@@ -623,7 +677,12 @@ def normalize_economy_root(root: dict) -> dict:
         "turretGold": validate_economy_number(
             legacy.as_float(root.get("turretGold", 0.0), "turretGold"), "turretGold"
         ),
+        "turretTeamGold": validate_economy_number(
+            legacy.as_float(root.get("turretTeamGold", 0.0), "turretTeamGold"),
+            "turretTeamGold",
+        ),
         "jungle": normalized_group("jungle", ECONOMY_JUNGLE_FIELDS),
+        "objectives": objectives,
         "passiveGold": passive_gold,
         "timers": normalized_group("timers", ECONOMY_TIMER_FIELDS),
     }
@@ -1116,6 +1175,7 @@ def normalize_ai_root(root: dict, valid_champions: set[str]) -> dict:
                 "minRange": legacy.as_float(step.get("minRange"), f"comboPlans[{index}].steps[{step_index}].minRange"),
                 "maxRange": legacy.as_float(step.get("maxRange"), f"comboPlans[{index}].steps[{step_index}].maxRange"),
                 "selfHpMinRatio": legacy.as_float(step.get("selfHpMinRatio"), f"comboPlans[{index}].steps[{step_index}].selfHpMinRatio"),
+                "selfHpMaxRatio": legacy.as_float(step.get("selfHpMaxRatio", 1.0), f"comboPlans[{index}].steps[{step_index}].selfHpMaxRatio"),
                 "enemyHpMaxRatio": legacy.as_float(step.get("enemyHpMaxRatio"), f"comboPlans[{index}].steps[{step_index}].enemyHpMaxRatio"),
                 "targetMode": target_mode,
             }
@@ -1123,7 +1183,8 @@ def normalize_ai_root(root: dict, valid_champions: set[str]) -> dict:
                 fail(f"comboPlans[{index}].steps[{step_index}].itemId must be in [0, 65535]")
             if normalized_step["minRange"] < 0.0 or normalized_step["maxRange"] < normalized_step["minRange"]:
                 fail(f"comboPlans[{index}].steps[{step_index}] range is invalid")
-            if not 0.0 <= normalized_step["selfHpMinRatio"] <= 1.0 or not 0.0 <= normalized_step["enemyHpMaxRatio"] <= 1.0:
+            if (not 0.0 <= normalized_step["selfHpMinRatio"] <= normalized_step["selfHpMaxRatio"] <= 1.0 or
+                    not 0.0 <= normalized_step["enemyHpMaxRatio"] <= 1.0):
                 fail(f"comboPlans[{index}].steps[{step_index}] HP ratios must be in [0, 1]")
             steps.append(normalized_step)
         if len(steps) > 10:
@@ -1338,16 +1399,22 @@ def normalize_object_visual_root(root: dict) -> dict:
         if "Client/Bin/Resource" in texture_all.replace("\\", "/"):
             fail(f"minions[{index}].textureAllMeshes must be resource-relative, not rooted")
 
-        minions.append(
-            {
-                "key": key,
-                "type": minion_type,
-                "team": team,
-                "mesh": mesh.replace("\\", "/"),
-                "shader": shader.replace("\\", "/"),
-                "textureAllMeshes": texture_all.replace("\\", "/"),
-            }
-        )
+        visual_scale_multiplier = legacy.as_float(
+            item.get("visualScaleMultiplier", 1.0),
+            f"minions[{index}].visualScaleMultiplier")
+        if visual_scale_multiplier <= 0.0:
+            fail(f"minions[{index}].visualScaleMultiplier must be > 0")
+        record = {
+            "key": key,
+            "type": minion_type,
+            "team": team,
+            "mesh": mesh.replace("\\", "/"),
+            "shader": shader.replace("\\", "/"),
+            "textureAllMeshes": texture_all.replace("\\", "/"),
+        }
+        if visual_scale_multiplier != 1.0:
+            record["visualScaleMultiplier"] = visual_scale_multiplier
+        minions.append(record)
 
     ambient_source = require_object(root.get("ambientProps", {}), "ambientProps")
     ambient_placement = ambient_source.get("placement")
@@ -1491,6 +1558,27 @@ def normalize_champion_asset_visual_root(root: dict, valid_champions: set[str]) 
         idle_animation = item.get("idleAnimation", "Idle1")
         run_animation = item.get("runAnimation", "run")
         basic_attack_animation = item.get("basicAttackAnimation", "attack_01")
+        basic_attack_animations = require_array(
+            item.get("basicAttackAnimations", [basic_attack_animation]),
+            f"models[{index}].basicAttackAnimations",
+        )
+        if not 1 <= len(basic_attack_animations) <= 4:
+            fail(
+                f"models[{index}].basicAttackAnimations must contain 1..4 entries"
+            )
+        for attack_index, attack_animation in enumerate(basic_attack_animations):
+            if not isinstance(attack_animation, str) or not attack_animation:
+                fail(
+                    f"models[{index}].basicAttackAnimations[{attack_index}] "
+                    "must be a non-empty string"
+                )
+        if len(set(basic_attack_animations)) != len(basic_attack_animations):
+            fail(f"models[{index}].basicAttackAnimations must be unique")
+        if basic_attack_animations[0] != basic_attack_animation:
+            fail(
+                f"models[{index}].basicAttackAnimations[0] must match "
+                "basicAttackAnimation"
+            )
         for field_name, field_value in (
             ("animPrefix", anim_prefix),
             ("idleAnimation", idle_animation),
@@ -1529,6 +1617,7 @@ def normalize_champion_asset_visual_root(root: dict, valid_champions: set[str]) 
                 "idleAnimation": idle_animation,
                 "runAnimation": run_animation,
                 "basicAttackAnimation": basic_attack_animation,
+                "basicAttackAnimations": basic_attack_animations,
                 "basicAttackRange": legacy.as_float(
                     item.get("basicAttackRange", 6.0),
                     f"models[{index}].basicAttackRange",
@@ -1582,10 +1671,10 @@ def normalize_skill_effect_root(root: dict, valid_skill_keys: set[str]) -> dict:
     records = []
     seen_keys = set()
     required_variant_params = {
-        "skill.yasuo.q": {"baseDamage", "tornadoDamage", "dashAreaDamage"},
-        "skill.kalista.e": {"baseDamage", "damagePerSpear"},
+        "skill.yasuo.q": {"tornadoDamage", "dashAreaDamage"},
+        "skill.kalista.e": {"damagePerSpear"},
         "skill.leesin.q": {"baseDamage"},
-        "skill.ezreal.r": {"nonEpicBaseDamage", "nonEpicDamagePerRank"},
+        "skill.ezreal.r": {"nonEpicBaseDamage"},
     }
 
     for index, item in enumerate(require_array(root.get("skillEffects", []), "skillEffects")):
@@ -1598,6 +1687,13 @@ def normalize_skill_effect_root(root: dict, valid_skill_keys: set[str]) -> dict:
         if key in seen_keys:
             fail(f"duplicated skill effect key: {key}")
         seen_keys.add(key)
+
+        if "damage" not in item:
+            fail(f"skillEffects[{index}].damage is required")
+        damage = normalize_damage_formula(
+            item["damage"],
+            f"skillEffects[{index}].damage",
+        )
 
         params_source = require_object(item.get("params", {}), f"skillEffects[{index}].params")
         params = []
@@ -1612,16 +1708,35 @@ def normalize_skill_effect_root(root: dict, valid_skill_keys: set[str]) -> dict:
                 fail(f"duplicated skill effect param: {key}.{param_name}")
             seen_params.add(param_name)
             param_path = f"skillEffects[{index}].params.{param_name}"
-            value = legacy.as_float(params_source[param_name], param_path)
+            raw_value = params_source[param_name]
+            if (key, param_name) in RANKED_DAMAGE_PARAM_KEYS:
+                values_source = require_array(raw_value, param_path)
+                if len(values_source) != damage["rankCount"]:
+                    fail(
+                        f"{param_path} must contain exactly "
+                        f"{damage['rankCount']} ranked values"
+                    )
+                values = [
+                    validate_skill_effect_param_domain(
+                        param_name,
+                        legacy.as_float(value, f"{param_path}[{rank_index}]"),
+                        f"{param_path}[{rank_index}]",
+                    )
+                    for rank_index, value in enumerate(values_source)
+                ]
+            else:
+                values = [
+                    validate_skill_effect_param_domain(
+                        param_name,
+                        legacy.as_float(raw_value, param_path),
+                        param_path,
+                    )
+                ]
             params.append(
                 {
                     "id": param_name,
                     "cppId": SKILL_EFFECT_PARAM_IDS[param_name],
-                    "value": validate_skill_effect_param_domain(
-                        param_name,
-                        value,
-                        param_path,
-                    ),
+                    "values": values,
                 }
             )
 
@@ -1667,17 +1782,12 @@ def normalize_skill_effect_root(root: dict, valid_skill_keys: set[str]) -> dict:
                 f"{len(summon_params)} > {SUMMON_POLICY_PARAM_MAX}"
             )
 
-        if "damage" not in item:
-            fail(f"skillEffects[{index}].damage is required")
         records.append(
             {
                 "key": key,
                 "params": params,
                 "summonPolicyParams": summon_params,
-                "damage": normalize_damage_formula(
-                    item["damage"],
-                    f"skillEffects[{index}].damage",
-                ),
+                "damage": damage,
             }
         )
 
@@ -1898,7 +2008,13 @@ def server_skill_json(record: dict, champion_ids: dict[str, int]) -> dict:
             "gameplayPolicyId": record["gameplayPolicyId"],
             "replicatedCueId": record["visualCueId"],
             "params": [
-                {"id": param["id"], "value": param["value"]}
+                {
+                    "id": param["id"],
+                    ("value" if len(param["values"]) == 1 else "values"):
+                        (param["values"][0]
+                         if len(param["values"]) == 1
+                         else param["values"]),
+                }
                 for param in record.get("effectParams", [])
             ],
         },
@@ -2049,7 +2165,11 @@ def skill_effect_json(record: dict) -> dict:
     result = {
         "key": record["key"],
         "params": {
-            param["id"]: param["value"]
+            param["id"]: (
+                param["values"][0]
+                if len(param["values"]) == 1
+                else param["values"]
+            )
             for param in record["params"]
         },
     }
@@ -2105,7 +2225,8 @@ def emit_ai_combo_cpp(plan: dict, indent: str) -> list[str]:
         lines.append(
             f"{indent}        ChampionAIComboStep{{ static_cast<u8_t>(eSkillSlot::{AI_SLOT_MAP[step['slot']]}), "
             f"{step['itemId']}u, {cpp_float(step['minRange'])}, {cpp_float(step['maxRange'])}, "
-            f"{cpp_float(step['selfHpMinRatio'])}, {cpp_float(step['enemyHpMaxRatio'])}, "
+            f"{cpp_float(step['selfHpMinRatio'])}, {cpp_float(step['selfHpMaxRatio'])}, "
+            f"{cpp_float(step['enemyHpMaxRatio'])}, "
             f"static_cast<u8_t>(eChampionAIComboTargetMode::{step['targetMode']}) }},"
         )
     lines.extend([f"{indent}    }},", f"{indent}    {len(plan['steps'])}u", f"{indent}}}"])
@@ -2221,6 +2342,20 @@ def emit_client_visual_cpp(
                 f"        def.idleAnimation = {cpp_string(record['idleAnimation'])};",
                 f"        def.runAnimation = {cpp_string(record['runAnimation'])};",
                 f"        def.basicAttackAnimation = {cpp_string(record['basicAttackAnimation'])};",
+            ]
+        )
+        for attack_index, attack_animation in enumerate(
+                record["basicAttackAnimations"]):
+            lines.append(
+                f"        def.basicAttackAnimations[{attack_index}] = "
+                f"{cpp_string(attack_animation)};"
+            )
+        lines.append(
+            "        def.basicAttackAnimationCount = "
+            f"static_cast<u8_t>({len(record['basicAttackAnimations'])}u);"
+        )
+        lines.extend(
+            [
                 f"        def.basicAttackRange = {cpp_float(record['basicAttackRange'])};",
                 f"        def.mesh.resourceRelativePath = {cpp_string(record['mesh'])};",
                 f"        def.shader.runtimePath = {cpp_wstring(record['shader'])};",
@@ -2338,6 +2473,10 @@ def emit_client_visual_cpp(
                 f"        def.shader.runtimePath = {cpp_wstring(record['shader'])};",
             ]
         )
+        if record.get("visualScaleMultiplier", 1.0) != 1.0:
+            lines.append(
+                f"        def.visualScaleMultiplier = {cpp_float(record['visualScaleMultiplier'])};"
+            )
         if texture_all:
             lines.append(f"        def.textureAllMeshes.resourceRelativePath = {cpp_wstring(texture_all)};")
         lines.extend(["        return def;", "    }", ""])
@@ -2732,6 +2871,10 @@ def append_spawn_object_cpp(lines: list[str], spawn_object_data: dict) -> None:
             f"        def.startRune = eRuneId::{RUNE_MAP[loadout['startRune']]};",
             f"        def.startRuneCount = static_cast<u8_t>({loadout['startRuneCount']}u);",
             f"        def.respawnDelaySec = {cpp_float(loadout['respawnDelaySec'])};",
+            *[
+                f"        def.respawnDelaySecByLevel[{index}u] = {cpp_float(value)};"
+                for index, value in enumerate(loadout["respawnDelaySecByLevel"])
+            ],
             "        return def;",
             "    }",
             "",
@@ -2855,9 +2998,16 @@ def append_economy_cpp(lines: list[str], economy_data: dict) -> None:
         for key, _ in ECONOMY_MINION_FIELDS:
             lines.append(f"        def.{kind}.{key} = {cpp_float(record[key])};")
     lines.append(f"        def.turretGold = {cpp_float(economy_data['turretGold'])};")
+    lines.append(
+        f"        def.turretTeamGold = {cpp_float(economy_data['turretTeamGold'])};"
+    )
     jungle = economy_data["jungle"]
     for key, _ in ECONOMY_JUNGLE_FIELDS:
         lines.append(f"        def.jungle.{key} = {cpp_float(jungle[key])};")
+    objectives = economy_data["objectives"]
+    for key, _ in ECONOMY_OBJECTIVE_FLOAT_FIELDS:
+        lines.append(f"        def.objectives.{key} = {cpp_float(objectives[key])};")
+    lines.append(f"        def.objectives.teamLevelGrant = {objectives['teamLevelGrant']}u;")
     passive_gold = economy_data["passiveGold"]
     timers = economy_data["timers"]
     lines.extend(
@@ -3083,8 +3233,14 @@ def emit_cpp(
                     f"        def.effect.params[{param_index}].id = eSkillEffectParamId::{param['cppId']};"
                 )
                 lines.append(
-                    f"        def.effect.params[{param_index}].value = {cpp_float(param['value'])};"
+                    f"        def.effect.params[{param_index}].rankCount = "
+                    f"static_cast<u8_t>({len(param['values'])}u);"
                 )
+                for rank_index, value in enumerate(param["values"]):
+                    lines.append(
+                        f"        def.effect.params[{param_index}].valueByRank[{rank_index}] = "
+                        f"{cpp_float(value)};"
+                    )
         summon_policy_params = record.get("summonPolicyParams", [])
         if summon_policy_params:
             lines.append("        def.summonPolicy.bValid = true;")

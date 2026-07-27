@@ -38,6 +38,13 @@ const replayColumns = `
     record_count, snapshot_count, event_count, command_count,
     first_tick, last_tick, created_at, ready_at, expires_at`
 
+const authorizedReplayColumns = `
+    r.id, r.match_id, r.status, r.object_key, COALESCE(r.upload_id, ''),
+    COALESCE(r.size_bytes, 0), COALESCE(r.checksum_sha256, ''),
+    r.format_version, r.tick_rate, r.record_count, r.snapshot_count,
+    r.event_count, r.command_count, r.first_tick, r.last_tick,
+    r.created_at, r.ready_at, r.expires_at`
+
 func (r *Repository) ReserveUpload(
 	ctx context.Context,
 	replayID uuid.UUID,
@@ -137,10 +144,12 @@ func (r *Repository) GetAuthorized(
 	ctx context.Context,
 	replayID, userID uuid.UUID,
 ) (Replay, error) {
-	item, err := scanReplay(r.db.QueryRow(ctx,
-		`SELECT `+replayColumns+`
+	item, err := scanReplayWithPerspective(r.db.QueryRow(ctx,
+		`SELECT `+authorizedReplayColumns+`, COALESCE(mp.replay_net_id, 0)
 		 FROM replays r
 		 JOIN replay_user_library l ON l.replay_id = r.id
+		 JOIN match_participants mp
+		   ON mp.match_id = r.match_id AND mp.user_id = l.user_id
 		 WHERE r.id = $1 AND l.user_id = $2 AND l.hidden_at IS NULL`,
 		replayID, userID))
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -207,9 +216,13 @@ func (r *Repository) ListAuthorized(
 	cursorID uuid.UUID,
 ) ([]Replay, error) {
 	rows, err := r.db.Query(ctx,
-		`SELECT `+replayColumns+`, l.last_downloaded_at IS NOT NULL
+		`SELECT `+authorizedReplayColumns+`,
+		        l.last_downloaded_at IS NOT NULL,
+		        COALESCE(mp.replay_net_id, 0)
 		 FROM replays r
 		 JOIN replay_user_library l ON l.replay_id = r.id
+		 JOIN match_participants mp
+		   ON mp.match_id = r.match_id AND mp.user_id = l.user_id
 		 WHERE l.user_id = $1 AND l.hidden_at IS NULL AND r.status = 'ready'
 		   AND ($2::timestamptz IS NULL OR (r.created_at, r.id) < ($2, $3))
 		 ORDER BY r.created_at DESC, r.id DESC LIMIT $4`,
@@ -221,7 +234,7 @@ func (r *Repository) ListAuthorized(
 
 	items := make([]Replay, 0, limit)
 	for rows.Next() {
-		item, err := scanReplayWithDownloaded(rows)
+		item, err := scanReplayWithDownloadedAndPerspective(rows)
 		if err != nil {
 			return nil, fmt.Errorf("scan replay page: %w", err)
 		}
@@ -233,14 +246,26 @@ func (r *Repository) ListAuthorized(
 	return items, nil
 }
 
-func scanReplayWithDownloaded(row pgx.Row) (Replay, error) {
+func scanReplayWithPerspective(row pgx.Row) (Replay, error) {
 	var item Replay
 	err := row.Scan(
 		&item.ID, &item.MatchID, &item.Status, &item.ObjectKey, &item.UploadID,
 		&item.SizeBytes, &item.ChecksumSHA256, &item.FormatVersion, &item.TickRate,
 		&item.RecordCount, &item.SnapshotCount, &item.EventCount, &item.CommandCount,
 		&item.FirstTick, &item.LastTick, &item.CreatedAt, &item.ReadyAt, &item.ExpiresAt,
-		&item.Downloaded,
+		&item.PerspectiveNetID,
+	)
+	return item, err
+}
+
+func scanReplayWithDownloadedAndPerspective(row pgx.Row) (Replay, error) {
+	var item Replay
+	err := row.Scan(
+		&item.ID, &item.MatchID, &item.Status, &item.ObjectKey, &item.UploadID,
+		&item.SizeBytes, &item.ChecksumSHA256, &item.FormatVersion, &item.TickRate,
+		&item.RecordCount, &item.SnapshotCount, &item.EventCount, &item.CommandCount,
+		&item.FirstTick, &item.LastTick, &item.CreatedAt, &item.ReadyAt, &item.ExpiresAt,
+		&item.Downloaded, &item.PerspectiveNetID,
 	)
 	return item, err
 }
@@ -277,6 +302,10 @@ func (r *Repository) CompleteMatch(
 	matchID uuid.UUID,
 	players []MatchCompletionPlayer,
 ) error {
+	if err := validateMatchCompletionPlayers(players); err != nil {
+		return err
+	}
+
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin match completion: %w", err)
@@ -296,63 +325,110 @@ func (r *Repository) CompleteMatch(
 		return apperr.ErrIdempotencyConflict
 	}
 
+	type storedParticipant struct {
+		result           string
+		perspectiveNetID int64
+	}
 	rows, err := tx.Query(ctx,
-		`SELECT user_id, result FROM match_participants WHERE match_id = $1 FOR UPDATE`,
+		`SELECT user_id, result, COALESCE(replay_net_id, 0)
+		 FROM match_participants WHERE match_id = $1 FOR UPDATE`,
 		matchID)
 	if err != nil {
 		return fmt.Errorf("lock match participants: %w", err)
 	}
-	existing := make(map[uuid.UUID]string)
+	existing := make(map[uuid.UUID]storedParticipant)
 	for rows.Next() {
 		var userID uuid.UUID
 		var result *string
-		if err := rows.Scan(&userID, &result); err != nil {
+		var perspectiveNetID int64
+		if err := rows.Scan(&userID, &result, &perspectiveNetID); err != nil {
 			rows.Close()
 			return fmt.Errorf("scan match participant: %w", err)
 		}
+		stored := storedParticipant{perspectiveNetID: perspectiveNetID}
 		if result != nil {
-			existing[userID] = *result
-		} else {
-			existing[userID] = ""
+			stored.result = *result
 		}
+		existing[userID] = stored
 	}
 	if err := rows.Err(); err != nil {
 		rows.Close()
 		return fmt.Errorf("iterate match participants: %w", err)
 	}
 	rows.Close()
+
+	// The custom lobby admits accounts immediately, but the authoritative server
+	// decides the final roster. Convert only the users present in the server's
+	// completion artifact into durable match participants.
+	if len(existing) == 0 && status != "completed" {
+		for index, player := range players {
+			var admitted bool
+			if err := tx.QueryRow(ctx, `
+				SELECT EXISTS (
+					SELECT 1 FROM match_lobby_admissions
+					WHERE match_id = $1 AND user_id = $2
+				)`, matchID, player.UserID).Scan(&admitted); err != nil {
+				return fmt.Errorf("check final participant admission: %w", err)
+			}
+			if !admitted {
+				return apperr.ErrForbidden
+			}
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO match_participants (
+					match_id, user_id, slot, result, replay_net_id, joined_at)
+				VALUES ($1, $2, $3, $4, NULLIF($5, 0), NOW())`,
+				matchID, player.UserID, index, player.Result,
+				player.PerspectiveNetID); err != nil {
+				return fmt.Errorf("insert final match participant: %w", err)
+			}
+			existing[player.UserID] = storedParticipant{
+				result:           player.Result,
+				perspectiveNetID: player.PerspectiveNetID,
+			}
+		}
+	}
 	if len(existing) == 0 || len(existing) != len(players) {
 		return apperr.ErrInvalidInput
 	}
-
-	seen := make(map[uuid.UUID]struct{}, len(players))
 	for _, player := range players {
-		if player.UserID == uuid.Nil || (player.Result != "win" && player.Result != "loss" && player.Result != "draw") {
-			return apperr.ErrInvalidInput
-		}
 		current, ok := existing[player.UserID]
 		if !ok {
 			return apperr.ErrForbidden
 		}
-		if _, duplicate := seen[player.UserID]; duplicate {
-			return apperr.ErrInvalidInput
-		}
-		seen[player.UserID] = struct{}{}
-		if status == "completed" && current != player.Result {
-			return apperr.ErrIdempotencyConflict
+		if status == "completed" {
+			if current.result != player.Result ||
+				(current.perspectiveNetID != 0 &&
+					player.PerspectiveNetID != 0 &&
+					current.perspectiveNetID != player.PerspectiveNetID) {
+				return apperr.ErrIdempotencyConflict
+			}
+			if current.perspectiveNetID == 0 && player.PerspectiveNetID != 0 {
+				if _, err := tx.Exec(ctx, `
+					UPDATE match_participants SET replay_net_id = $3
+					WHERE match_id = $1 AND user_id = $2 AND replay_net_id IS NULL`,
+					matchID, player.UserID, player.PerspectiveNetID); err != nil {
+					return fmt.Errorf("backfill replay perspective: %w", err)
+				}
+			}
 		}
 	}
 	if status == "completed" {
-		return tx.Commit(ctx)
+		if err := tx.Commit(ctx); err != nil {
+			return fmt.Errorf("commit completed match lookup: %w", err)
+		}
+		return nil
 	}
 
 	eventPlayers := make([]map[string]any, 0, len(players))
 	for _, player := range players {
 		if _, err := tx.Exec(ctx,
 			`UPDATE match_participants
-			 SET result = $3, joined_at = COALESCE(joined_at, NOW())
+			 SET result = $3,
+			     replay_net_id = COALESCE(NULLIF($4, 0), replay_net_id),
+			     joined_at = COALESCE(joined_at, NOW())
 			 WHERE match_id = $1 AND user_id = $2`,
-			matchID, player.UserID, player.Result); err != nil {
+			matchID, player.UserID, player.Result,
+			player.PerspectiveNetID); err != nil {
 			return fmt.Errorf("update participant result: %w", err)
 		}
 		mmrChange := 0
@@ -363,7 +439,8 @@ func (r *Repository) CompleteMatch(
 		}
 		eventPlayers = append(eventPlayers, map[string]any{
 			"user_id": player.UserID, "result": player.Result,
-			"kills": player.Kills, "deaths": player.Deaths, "assists": player.Assists,
+			"perspective_net_id": player.PerspectiveNetID,
+			"kills":              player.Kills, "deaths": player.Deaths, "assists": player.Assists,
 			"mmr_change": mmrChange,
 		})
 	}
@@ -377,6 +454,10 @@ func (r *Repository) CompleteMatch(
 		`UPDATE matches SET status = 'completed', completed_at = NOW() WHERE id = $1`,
 		matchID); err != nil {
 		return fmt.Errorf("complete match: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM match_lobby_admissions WHERE match_id = $1`, matchID); err != nil {
+		return fmt.Errorf("clear lobby admissions: %w", err)
 	}
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO match_events_outbox (match_id, event_type, payload)

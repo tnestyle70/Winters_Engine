@@ -1,6 +1,6 @@
 #include "WintersPCH.h"
 #include "ECS/Systems/BehaviorTreeSystem.h"
-#include "AI/Blackboard.h"
+#include "AI/BT/Blackboard.h"
 #include "ECS/World.h"
 #include "ProfilerAPI.h"
 

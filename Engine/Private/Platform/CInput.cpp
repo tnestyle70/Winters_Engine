@@ -1,5 +1,5 @@
 #include "Core/CInput.h"
-#include "Renderer/CCamera.h"
+#include "Renderer/Camera/CCamera.h"
 #include "WintersMath.h"
 #include <DirectXMath.h>
 using namespace DirectX;

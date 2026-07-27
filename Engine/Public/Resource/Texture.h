@@ -1,7 +1,7 @@
 #pragma once
 #include "WintersAPI.h"
 #include "Engine_Defines.h"
-#include "RHI/IRHIDevice.h"
+#include "RHI/Interface/IRHIDevice.h"
 
 NS_BEGIN(Engine)
 

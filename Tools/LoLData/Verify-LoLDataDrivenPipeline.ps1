@@ -39,6 +39,9 @@ try {
     Invoke-Checked "Champion schema mutation contract" {
         python Tools/LoLData/Test-ChampionGameDataSchema.py
     }
+    Invoke-Checked "Protected WFX tint regression" {
+        python Tools/LoLData/Test-WfxTintRegression.py
+    }
     Invoke-Checked "Legacy ownership audit" {
         powershell -ExecutionPolicy Bypass -File Tools/LoLData/Collect-LoLLegacyDataAudit.ps1
     }

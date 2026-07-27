@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 
 $workspaceRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $sourcePath = Join-Path $PSScriptRoot "ReplayCommandContractProbe.cpp"
-$recorderSource = Join-Path $workspaceRoot "Server\Private\Game\ReplayRecorder.cpp"
+$recorderSource = Join-Path $workspaceRoot "Server\Private\Game\Replay\ReplayRecorder.cpp"
 $vsWhere = Join-Path ${env:ProgramFiles(x86)} `
     "Microsoft Visual Studio\Installer\vswhere.exe"
 

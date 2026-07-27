@@ -60,6 +60,18 @@ float2 ResolveGrassTintUV(float3 localPosition)
     return saturate(float2(localPosition.x, -localPosition.z) / 15000.f);
 }
 
+float3 ApplyNeutralGrassTintHypothesis(float3 grassTint)
+{
+    const float tintMax = max(grassTint.r, max(grassTint.g, grassTint.b));
+    const float tintMin = min(grassTint.r, min(grassTint.g, grassTint.b));
+    const float saturation = (tintMax - tintMin) / max(tintMax, 0.0001f);
+    const float neutralMask = 1.f - smoothstep(0.04f, 0.10f, saturation);
+    const float luminance = dot(grassTint, float3(0.2126f, 0.7152f, 0.0722f));
+    const float3 greenFallback =
+        saturate(luminance * float3(0.78f, 1.04f, 0.70f));
+    return lerp(grassTint, greenFallback, neutralMask * 0.75f);
+}
+
 float3 SrgbToLinearApprox(float3 color)
 {
     return pow(saturate(color), float3(2.2f, 2.2f, 2.2f));
@@ -170,8 +182,10 @@ float4 PS(PS_INPUT input) : SV_TARGET
     float4 texColor = g_DiffuseMap.Sample(g_Sampler, input.vTexCoord);
     if (g_bUseGrassTint != 0u)
     {
-        const float3 grassTint =
-            g_GrassTintMap.Sample(g_GrassTintSampler, input.vGrassTintUV).rgb;
+        const float3 grassTint = ApplyNeutralGrassTintHypothesis(
+            g_GrassTintMap.Sample(
+                g_GrassTintSampler,
+                input.vGrassTintUV).rgb);
         texColor.rgb = saturate(texColor.rgb * grassTint * 2.f);
     }
     clip(texColor.a - 0.05f);

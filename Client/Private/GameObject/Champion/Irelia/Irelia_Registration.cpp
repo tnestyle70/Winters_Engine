@@ -1,10 +1,10 @@
 #include "GameObject/Champion/Irelia/Irelia_Skills.h"
 
-#include "GameObject/ChampionDef.h"
-#include "GameObject/SkillDef.h"
-#include "GamePlay/ChampionRegistry.h"
-#include "GamePlay/SkillHookRegistry.h"
-#include "GamePlay/SkillRegistry.h"
+#include "GameObject/Champions/Def/ChampionDef.h"
+#include "GameObject/Skill/SkillDef.h"
+#include "GamePlay/Champion/Registry/ChampionRegistry.h"
+#include "GamePlay/Skill/HookRegistry/SkillHookRegistry.h"
+#include "GamePlay/Skill/Registry/SkillRegistry.h"
 #include "GamePlay/VisualHookRegistry.h"
 
 #include <Windows.h>

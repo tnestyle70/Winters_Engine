@@ -697,7 +697,28 @@ struct EntitySnapshot FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_PROJECTILEDIRZ = 236,
     VT_PROJECTILETRAVELEDDIST = 238,
     VT_CHAMPIONDEFINITIONKEY = 240,
-    VT_SIGHTRANGE = 242
+    VT_SIGHTRANGE = 242,
+    VT_RESPAWNREMAININGSEC = 244,
+    VT_RESPAWNDURATIONSEC = 246,
+    VT_AIDEBUGENEMYMINIONNET = 248,
+    VT_AIDEBUGALLIEDWAVENET = 250,
+    VT_AIDEBUGWAVEDISTANCE = 252,
+    VT_AIDEBUGWAVESUPPORTRANGE = 254,
+    VT_AIDEBUGFOLLOWWAVESEARCHRANGE = 256,
+    VT_AIDEBUGFARMPRIORITY = 258,
+    VT_AIDEBUGCANDIDATETICK = 260,
+    VT_AIDEBUGSELECTIONTICK = 262,
+    VT_AIDEBUGCANDIDATEKINDS = 264,
+    VT_AIDEBUGCANDIDATEFLAGS = 266,
+    VT_AIDEBUGCANDIDATETARGETS = 268,
+    VT_AIDEBUGCANDIDATESCORES = 270,
+    VT_AIDEBUGCANDIDATETERMCOUNTS = 272,
+    VT_AIDEBUGCANDIDATETERMFEATUREIDS = 274,
+    VT_AIDEBUGCANDIDATETERMRAWVALUES = 276,
+    VT_AIDEBUGCANDIDATETERMWEIGHTS = 278,
+    VT_AIDEBUGCANDIDATETERMCONTRIBUTIONS = 280,
+    VT_OBJECTIVESTATEFLAGS = 282,
+    VT_VISUALSCALEMULTIPLIER = 284
   };
   uint32_t netId() const {
     return GetField<uint32_t>(VT_NETID, 0);
@@ -1059,6 +1080,69 @@ struct EntitySnapshot FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   float sightRange() const {
     return GetField<float>(VT_SIGHTRANGE, 0.0f);
   }
+  float respawnRemainingSec() const {
+    return GetField<float>(VT_RESPAWNREMAININGSEC, 0.0f);
+  }
+  float respawnDurationSec() const {
+    return GetField<float>(VT_RESPAWNDURATIONSEC, 0.0f);
+  }
+  uint32_t aiDebugEnemyMinionNet() const {
+    return GetField<uint32_t>(VT_AIDEBUGENEMYMINIONNET, 0);
+  }
+  uint32_t aiDebugAlliedWaveNet() const {
+    return GetField<uint32_t>(VT_AIDEBUGALLIEDWAVENET, 0);
+  }
+  float aiDebugWaveDistance() const {
+    return GetField<float>(VT_AIDEBUGWAVEDISTANCE, 999.0f);
+  }
+  float aiDebugWaveSupportRange() const {
+    return GetField<float>(VT_AIDEBUGWAVESUPPORTRANGE, 0.0f);
+  }
+  float aiDebugFollowWaveSearchRange() const {
+    return GetField<float>(VT_AIDEBUGFOLLOWWAVESEARCHRANGE, 0.0f);
+  }
+  float aiDebugFarmPriority() const {
+    return GetField<float>(VT_AIDEBUGFARMPRIORITY, 0.0f);
+  }
+  uint64_t aiDebugCandidateTick() const {
+    return GetField<uint64_t>(VT_AIDEBUGCANDIDATETICK, 0);
+  }
+  uint64_t aiDebugSelectionTick() const {
+    return GetField<uint64_t>(VT_AIDEBUGSELECTIONTICK, 0);
+  }
+  const ::flatbuffers::Vector<uint8_t> *aiDebugCandidateKinds() const {
+    return GetPointer<const ::flatbuffers::Vector<uint8_t> *>(VT_AIDEBUGCANDIDATEKINDS);
+  }
+  const ::flatbuffers::Vector<uint8_t> *aiDebugCandidateFlags() const {
+    return GetPointer<const ::flatbuffers::Vector<uint8_t> *>(VT_AIDEBUGCANDIDATEFLAGS);
+  }
+  const ::flatbuffers::Vector<uint32_t> *aiDebugCandidateTargets() const {
+    return GetPointer<const ::flatbuffers::Vector<uint32_t> *>(VT_AIDEBUGCANDIDATETARGETS);
+  }
+  const ::flatbuffers::Vector<float> *aiDebugCandidateScores() const {
+    return GetPointer<const ::flatbuffers::Vector<float> *>(VT_AIDEBUGCANDIDATESCORES);
+  }
+  const ::flatbuffers::Vector<uint8_t> *aiDebugCandidateTermCounts() const {
+    return GetPointer<const ::flatbuffers::Vector<uint8_t> *>(VT_AIDEBUGCANDIDATETERMCOUNTS);
+  }
+  const ::flatbuffers::Vector<uint16_t> *aiDebugCandidateTermFeatureIds() const {
+    return GetPointer<const ::flatbuffers::Vector<uint16_t> *>(VT_AIDEBUGCANDIDATETERMFEATUREIDS);
+  }
+  const ::flatbuffers::Vector<float> *aiDebugCandidateTermRawValues() const {
+    return GetPointer<const ::flatbuffers::Vector<float> *>(VT_AIDEBUGCANDIDATETERMRAWVALUES);
+  }
+  const ::flatbuffers::Vector<float> *aiDebugCandidateTermWeights() const {
+    return GetPointer<const ::flatbuffers::Vector<float> *>(VT_AIDEBUGCANDIDATETERMWEIGHTS);
+  }
+  const ::flatbuffers::Vector<float> *aiDebugCandidateTermContributions() const {
+    return GetPointer<const ::flatbuffers::Vector<float> *>(VT_AIDEBUGCANDIDATETERMCONTRIBUTIONS);
+  }
+  uint32_t objectiveStateFlags() const {
+    return GetField<uint32_t>(VT_OBJECTIVESTATEFLAGS, 0);
+  }
+  float visualScaleMultiplier() const {
+    return GetField<float>(VT_VISUALSCALEMULTIPLIER, 1.0f);
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -1191,6 +1275,36 @@ struct EntitySnapshot FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyField<float>(verifier, VT_PROJECTILETRAVELEDDIST, 4) &&
            VerifyField<uint32_t>(verifier, VT_CHAMPIONDEFINITIONKEY, 4) &&
            VerifyField<float>(verifier, VT_SIGHTRANGE, 4) &&
+           VerifyField<float>(verifier, VT_RESPAWNREMAININGSEC, 4) &&
+           VerifyField<float>(verifier, VT_RESPAWNDURATIONSEC, 4) &&
+           VerifyField<uint32_t>(verifier, VT_AIDEBUGENEMYMINIONNET, 4) &&
+           VerifyField<uint32_t>(verifier, VT_AIDEBUGALLIEDWAVENET, 4) &&
+           VerifyField<float>(verifier, VT_AIDEBUGWAVEDISTANCE, 4) &&
+           VerifyField<float>(verifier, VT_AIDEBUGWAVESUPPORTRANGE, 4) &&
+           VerifyField<float>(verifier, VT_AIDEBUGFOLLOWWAVESEARCHRANGE, 4) &&
+           VerifyField<float>(verifier, VT_AIDEBUGFARMPRIORITY, 4) &&
+           VerifyField<uint64_t>(verifier, VT_AIDEBUGCANDIDATETICK, 8) &&
+           VerifyField<uint64_t>(verifier, VT_AIDEBUGSELECTIONTICK, 8) &&
+           VerifyOffset(verifier, VT_AIDEBUGCANDIDATEKINDS) &&
+           verifier.VerifyVector(aiDebugCandidateKinds()) &&
+           VerifyOffset(verifier, VT_AIDEBUGCANDIDATEFLAGS) &&
+           verifier.VerifyVector(aiDebugCandidateFlags()) &&
+           VerifyOffset(verifier, VT_AIDEBUGCANDIDATETARGETS) &&
+           verifier.VerifyVector(aiDebugCandidateTargets()) &&
+           VerifyOffset(verifier, VT_AIDEBUGCANDIDATESCORES) &&
+           verifier.VerifyVector(aiDebugCandidateScores()) &&
+           VerifyOffset(verifier, VT_AIDEBUGCANDIDATETERMCOUNTS) &&
+           verifier.VerifyVector(aiDebugCandidateTermCounts()) &&
+           VerifyOffset(verifier, VT_AIDEBUGCANDIDATETERMFEATUREIDS) &&
+           verifier.VerifyVector(aiDebugCandidateTermFeatureIds()) &&
+           VerifyOffset(verifier, VT_AIDEBUGCANDIDATETERMRAWVALUES) &&
+           verifier.VerifyVector(aiDebugCandidateTermRawValues()) &&
+           VerifyOffset(verifier, VT_AIDEBUGCANDIDATETERMWEIGHTS) &&
+           verifier.VerifyVector(aiDebugCandidateTermWeights()) &&
+           VerifyOffset(verifier, VT_AIDEBUGCANDIDATETERMCONTRIBUTIONS) &&
+           verifier.VerifyVector(aiDebugCandidateTermContributions()) &&
+           VerifyField<uint32_t>(verifier, VT_OBJECTIVESTATEFLAGS, 4) &&
+           VerifyField<float>(verifier, VT_VISUALSCALEMULTIPLIER, 4) &&
            verifier.EndTable();
   }
 };
@@ -1559,6 +1673,69 @@ struct EntitySnapshotBuilder {
   void add_sightRange(float sightRange) {
     fbb_.AddElement<float>(EntitySnapshot::VT_SIGHTRANGE, sightRange, 0.0f);
   }
+  void add_respawnRemainingSec(float respawnRemainingSec) {
+    fbb_.AddElement<float>(EntitySnapshot::VT_RESPAWNREMAININGSEC, respawnRemainingSec, 0.0f);
+  }
+  void add_respawnDurationSec(float respawnDurationSec) {
+    fbb_.AddElement<float>(EntitySnapshot::VT_RESPAWNDURATIONSEC, respawnDurationSec, 0.0f);
+  }
+  void add_aiDebugEnemyMinionNet(uint32_t aiDebugEnemyMinionNet) {
+    fbb_.AddElement<uint32_t>(EntitySnapshot::VT_AIDEBUGENEMYMINIONNET, aiDebugEnemyMinionNet, 0);
+  }
+  void add_aiDebugAlliedWaveNet(uint32_t aiDebugAlliedWaveNet) {
+    fbb_.AddElement<uint32_t>(EntitySnapshot::VT_AIDEBUGALLIEDWAVENET, aiDebugAlliedWaveNet, 0);
+  }
+  void add_aiDebugWaveDistance(float aiDebugWaveDistance) {
+    fbb_.AddElement<float>(EntitySnapshot::VT_AIDEBUGWAVEDISTANCE, aiDebugWaveDistance, 999.0f);
+  }
+  void add_aiDebugWaveSupportRange(float aiDebugWaveSupportRange) {
+    fbb_.AddElement<float>(EntitySnapshot::VT_AIDEBUGWAVESUPPORTRANGE, aiDebugWaveSupportRange, 0.0f);
+  }
+  void add_aiDebugFollowWaveSearchRange(float aiDebugFollowWaveSearchRange) {
+    fbb_.AddElement<float>(EntitySnapshot::VT_AIDEBUGFOLLOWWAVESEARCHRANGE, aiDebugFollowWaveSearchRange, 0.0f);
+  }
+  void add_aiDebugFarmPriority(float aiDebugFarmPriority) {
+    fbb_.AddElement<float>(EntitySnapshot::VT_AIDEBUGFARMPRIORITY, aiDebugFarmPriority, 0.0f);
+  }
+  void add_aiDebugCandidateTick(uint64_t aiDebugCandidateTick) {
+    fbb_.AddElement<uint64_t>(EntitySnapshot::VT_AIDEBUGCANDIDATETICK, aiDebugCandidateTick, 0);
+  }
+  void add_aiDebugSelectionTick(uint64_t aiDebugSelectionTick) {
+    fbb_.AddElement<uint64_t>(EntitySnapshot::VT_AIDEBUGSELECTIONTICK, aiDebugSelectionTick, 0);
+  }
+  void add_aiDebugCandidateKinds(::flatbuffers::Offset<::flatbuffers::Vector<uint8_t>> aiDebugCandidateKinds) {
+    fbb_.AddOffset(EntitySnapshot::VT_AIDEBUGCANDIDATEKINDS, aiDebugCandidateKinds);
+  }
+  void add_aiDebugCandidateFlags(::flatbuffers::Offset<::flatbuffers::Vector<uint8_t>> aiDebugCandidateFlags) {
+    fbb_.AddOffset(EntitySnapshot::VT_AIDEBUGCANDIDATEFLAGS, aiDebugCandidateFlags);
+  }
+  void add_aiDebugCandidateTargets(::flatbuffers::Offset<::flatbuffers::Vector<uint32_t>> aiDebugCandidateTargets) {
+    fbb_.AddOffset(EntitySnapshot::VT_AIDEBUGCANDIDATETARGETS, aiDebugCandidateTargets);
+  }
+  void add_aiDebugCandidateScores(::flatbuffers::Offset<::flatbuffers::Vector<float>> aiDebugCandidateScores) {
+    fbb_.AddOffset(EntitySnapshot::VT_AIDEBUGCANDIDATESCORES, aiDebugCandidateScores);
+  }
+  void add_aiDebugCandidateTermCounts(::flatbuffers::Offset<::flatbuffers::Vector<uint8_t>> aiDebugCandidateTermCounts) {
+    fbb_.AddOffset(EntitySnapshot::VT_AIDEBUGCANDIDATETERMCOUNTS, aiDebugCandidateTermCounts);
+  }
+  void add_aiDebugCandidateTermFeatureIds(::flatbuffers::Offset<::flatbuffers::Vector<uint16_t>> aiDebugCandidateTermFeatureIds) {
+    fbb_.AddOffset(EntitySnapshot::VT_AIDEBUGCANDIDATETERMFEATUREIDS, aiDebugCandidateTermFeatureIds);
+  }
+  void add_aiDebugCandidateTermRawValues(::flatbuffers::Offset<::flatbuffers::Vector<float>> aiDebugCandidateTermRawValues) {
+    fbb_.AddOffset(EntitySnapshot::VT_AIDEBUGCANDIDATETERMRAWVALUES, aiDebugCandidateTermRawValues);
+  }
+  void add_aiDebugCandidateTermWeights(::flatbuffers::Offset<::flatbuffers::Vector<float>> aiDebugCandidateTermWeights) {
+    fbb_.AddOffset(EntitySnapshot::VT_AIDEBUGCANDIDATETERMWEIGHTS, aiDebugCandidateTermWeights);
+  }
+  void add_aiDebugCandidateTermContributions(::flatbuffers::Offset<::flatbuffers::Vector<float>> aiDebugCandidateTermContributions) {
+    fbb_.AddOffset(EntitySnapshot::VT_AIDEBUGCANDIDATETERMCONTRIBUTIONS, aiDebugCandidateTermContributions);
+  }
+  void add_objectiveStateFlags(uint32_t objectiveStateFlags) {
+    fbb_.AddElement<uint32_t>(EntitySnapshot::VT_OBJECTIVESTATEFLAGS, objectiveStateFlags, 0);
+  }
+  void add_visualScaleMultiplier(float visualScaleMultiplier) {
+    fbb_.AddElement<float>(EntitySnapshot::VT_VISUALSCALEMULTIPLIER, visualScaleMultiplier, 1.0f);
+  }
   explicit EntitySnapshotBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -1691,11 +1868,53 @@ inline ::flatbuffers::Offset<EntitySnapshot> CreateEntitySnapshot(
     float projectileDirZ = 0.0f,
     float projectileTraveledDist = 0.0f,
     uint32_t championDefinitionKey = 0,
-    float sightRange = 0.0f) {
+    float sightRange = 0.0f,
+    float respawnRemainingSec = 0.0f,
+    float respawnDurationSec = 0.0f,
+    uint32_t aiDebugEnemyMinionNet = 0,
+    uint32_t aiDebugAlliedWaveNet = 0,
+    float aiDebugWaveDistance = 999.0f,
+    float aiDebugWaveSupportRange = 0.0f,
+    float aiDebugFollowWaveSearchRange = 0.0f,
+    float aiDebugFarmPriority = 0.0f,
+    uint64_t aiDebugCandidateTick = 0,
+    uint64_t aiDebugSelectionTick = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<uint8_t>> aiDebugCandidateKinds = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<uint8_t>> aiDebugCandidateFlags = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<uint32_t>> aiDebugCandidateTargets = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<float>> aiDebugCandidateScores = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<uint8_t>> aiDebugCandidateTermCounts = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<uint16_t>> aiDebugCandidateTermFeatureIds = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<float>> aiDebugCandidateTermRawValues = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<float>> aiDebugCandidateTermWeights = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<float>> aiDebugCandidateTermContributions = 0,
+    uint32_t objectiveStateFlags = 0,
+    float visualScaleMultiplier = 1.0f) {
   EntitySnapshotBuilder builder_(_fbb);
+  builder_.add_aiDebugSelectionTick(aiDebugSelectionTick);
+  builder_.add_aiDebugCandidateTick(aiDebugCandidateTick);
   builder_.add_actionLockEndTick(actionLockEndTick);
   builder_.add_actionStartTick(actionStartTick);
   builder_.add_poseStartTick(poseStartTick);
+  builder_.add_visualScaleMultiplier(visualScaleMultiplier);
+  builder_.add_objectiveStateFlags(objectiveStateFlags);
+  builder_.add_aiDebugCandidateTermContributions(aiDebugCandidateTermContributions);
+  builder_.add_aiDebugCandidateTermWeights(aiDebugCandidateTermWeights);
+  builder_.add_aiDebugCandidateTermRawValues(aiDebugCandidateTermRawValues);
+  builder_.add_aiDebugCandidateTermFeatureIds(aiDebugCandidateTermFeatureIds);
+  builder_.add_aiDebugCandidateTermCounts(aiDebugCandidateTermCounts);
+  builder_.add_aiDebugCandidateScores(aiDebugCandidateScores);
+  builder_.add_aiDebugCandidateTargets(aiDebugCandidateTargets);
+  builder_.add_aiDebugCandidateFlags(aiDebugCandidateFlags);
+  builder_.add_aiDebugCandidateKinds(aiDebugCandidateKinds);
+  builder_.add_aiDebugFarmPriority(aiDebugFarmPriority);
+  builder_.add_aiDebugFollowWaveSearchRange(aiDebugFollowWaveSearchRange);
+  builder_.add_aiDebugWaveSupportRange(aiDebugWaveSupportRange);
+  builder_.add_aiDebugWaveDistance(aiDebugWaveDistance);
+  builder_.add_aiDebugAlliedWaveNet(aiDebugAlliedWaveNet);
+  builder_.add_aiDebugEnemyMinionNet(aiDebugEnemyMinionNet);
+  builder_.add_respawnDurationSec(respawnDurationSec);
+  builder_.add_respawnRemainingSec(respawnRemainingSec);
   builder_.add_sightRange(sightRange);
   builder_.add_championDefinitionKey(championDefinitionKey);
   builder_.add_projectileTraveledDist(projectileTraveledDist);
@@ -1937,7 +2156,28 @@ inline ::flatbuffers::Offset<EntitySnapshot> CreateEntitySnapshotDirect(
     float projectileDirZ = 0.0f,
     float projectileTraveledDist = 0.0f,
     uint32_t championDefinitionKey = 0,
-    float sightRange = 0.0f) {
+    float sightRange = 0.0f,
+    float respawnRemainingSec = 0.0f,
+    float respawnDurationSec = 0.0f,
+    uint32_t aiDebugEnemyMinionNet = 0,
+    uint32_t aiDebugAlliedWaveNet = 0,
+    float aiDebugWaveDistance = 999.0f,
+    float aiDebugWaveSupportRange = 0.0f,
+    float aiDebugFollowWaveSearchRange = 0.0f,
+    float aiDebugFarmPriority = 0.0f,
+    uint64_t aiDebugCandidateTick = 0,
+    uint64_t aiDebugSelectionTick = 0,
+    const std::vector<uint8_t> *aiDebugCandidateKinds = nullptr,
+    const std::vector<uint8_t> *aiDebugCandidateFlags = nullptr,
+    const std::vector<uint32_t> *aiDebugCandidateTargets = nullptr,
+    const std::vector<float> *aiDebugCandidateScores = nullptr,
+    const std::vector<uint8_t> *aiDebugCandidateTermCounts = nullptr,
+    const std::vector<uint16_t> *aiDebugCandidateTermFeatureIds = nullptr,
+    const std::vector<float> *aiDebugCandidateTermRawValues = nullptr,
+    const std::vector<float> *aiDebugCandidateTermWeights = nullptr,
+    const std::vector<float> *aiDebugCandidateTermContributions = nullptr,
+    uint32_t objectiveStateFlags = 0,
+    float visualScaleMultiplier = 1.0f) {
   auto skillCooldowns__ = skillCooldowns ? _fbb.CreateVector<float>(*skillCooldowns) : 0;
   auto skillCooldownDurations__ = skillCooldownDurations ? _fbb.CreateVector<float>(*skillCooldownDurations) : 0;
   auto skillRanks__ = skillRanks ? _fbb.CreateVector<uint8_t>(*skillRanks) : 0;
@@ -1946,6 +2186,15 @@ inline ::flatbuffers::Offset<EntitySnapshot> CreateEntitySnapshotDirect(
   auto summonerSpellCooldowns__ = summonerSpellCooldowns ? _fbb.CreateVector<float>(*summonerSpellCooldowns) : 0;
   auto summonerSpellCooldownDurations__ = summonerSpellCooldownDurations ? _fbb.CreateVector<float>(*summonerSpellCooldownDurations) : 0;
   auto aiDebugTrace__ = aiDebugTrace ? _fbb.CreateVector<::flatbuffers::Offset<Shared::Schema::AIDebugTraceRow>>(*aiDebugTrace) : 0;
+  auto aiDebugCandidateKinds__ = aiDebugCandidateKinds ? _fbb.CreateVector<uint8_t>(*aiDebugCandidateKinds) : 0;
+  auto aiDebugCandidateFlags__ = aiDebugCandidateFlags ? _fbb.CreateVector<uint8_t>(*aiDebugCandidateFlags) : 0;
+  auto aiDebugCandidateTargets__ = aiDebugCandidateTargets ? _fbb.CreateVector<uint32_t>(*aiDebugCandidateTargets) : 0;
+  auto aiDebugCandidateScores__ = aiDebugCandidateScores ? _fbb.CreateVector<float>(*aiDebugCandidateScores) : 0;
+  auto aiDebugCandidateTermCounts__ = aiDebugCandidateTermCounts ? _fbb.CreateVector<uint8_t>(*aiDebugCandidateTermCounts) : 0;
+  auto aiDebugCandidateTermFeatureIds__ = aiDebugCandidateTermFeatureIds ? _fbb.CreateVector<uint16_t>(*aiDebugCandidateTermFeatureIds) : 0;
+  auto aiDebugCandidateTermRawValues__ = aiDebugCandidateTermRawValues ? _fbb.CreateVector<float>(*aiDebugCandidateTermRawValues) : 0;
+  auto aiDebugCandidateTermWeights__ = aiDebugCandidateTermWeights ? _fbb.CreateVector<float>(*aiDebugCandidateTermWeights) : 0;
+  auto aiDebugCandidateTermContributions__ = aiDebugCandidateTermContributions ? _fbb.CreateVector<float>(*aiDebugCandidateTermContributions) : 0;
   return Shared::Schema::CreateEntitySnapshot(
       _fbb,
       netId,
@@ -2067,7 +2316,28 @@ inline ::flatbuffers::Offset<EntitySnapshot> CreateEntitySnapshotDirect(
       projectileDirZ,
       projectileTraveledDist,
       championDefinitionKey,
-      sightRange);
+      sightRange,
+      respawnRemainingSec,
+      respawnDurationSec,
+      aiDebugEnemyMinionNet,
+      aiDebugAlliedWaveNet,
+      aiDebugWaveDistance,
+      aiDebugWaveSupportRange,
+      aiDebugFollowWaveSearchRange,
+      aiDebugFarmPriority,
+      aiDebugCandidateTick,
+      aiDebugSelectionTick,
+      aiDebugCandidateKinds__,
+      aiDebugCandidateFlags__,
+      aiDebugCandidateTargets__,
+      aiDebugCandidateScores__,
+      aiDebugCandidateTermCounts__,
+      aiDebugCandidateTermFeatureIds__,
+      aiDebugCandidateTermRawValues__,
+      aiDebugCandidateTermWeights__,
+      aiDebugCandidateTermContributions__,
+      objectiveStateFlags,
+      visualScaleMultiplier);
 }
 
 struct GameplayStateSnapshot FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {

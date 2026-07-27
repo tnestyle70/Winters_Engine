@@ -89,15 +89,23 @@ namespace
         u16_t durationMs,
         u64_t startTick)
     {
+        u16_t hookVariant = GameplayHookVariant::BA_CastFrame;
+        switch (static_cast<eSkillSlot>(slot))
+        {
+        case eSkillSlot::Q: hookVariant = GameplayHookVariant::Q_CastFrame; break;
+        case eSkillSlot::W: hookVariant = GameplayHookVariant::W_CastFrame; break;
+        case eSkillSlot::E: hookVariant = GameplayHookVariant::E_CastFrame; break;
+        case eSkillSlot::R: hookVariant = GameplayHookVariant::R_CastFrame; break;
+        default: break;
+        }
+
         ReplicatedEventComponent event{};
         event.kind = eReplicatedEventKind::EffectTrigger;
         event.sourceEntity = source;
         event.targetEntity = target;
         event.effectId = MakeGameplayHookId(
             eChampion::SYLAS,
-            slot == static_cast<u8_t>(eSkillSlot::R)
-                ? GameplayHookVariant::R_CastFrame
-                : GameplayHookVariant::BA_CastFrame);
+            hookVariant);
         event.skillId = MakeSylasSkillId(slot);
         event.slot = slot;
         event.rank = rank;
@@ -132,6 +140,163 @@ namespace
         move.bHasTarget = false;
         move.pathCount = 0;
         move.pathIndex = 0;
+    }
+
+    void TickPendingQExplosions(CWorld& world, const TickContext& tc)
+    {
+        const auto pendingEntities =
+            DeterministicEntityIterator<SylasQExplosionComponent>::CollectSorted(world);
+        for (const EntityID pendingEntity : pendingEntities)
+        {
+            if (!world.IsAlive(pendingEntity) ||
+                !world.HasComponent<SylasQExplosionComponent>(pendingEntity))
+            {
+                continue;
+            }
+
+            const SylasQExplosionComponent pending =
+                world.GetComponent<SylasQExplosionComponent>(pendingEntity);
+            if (tc.tickIndex < pending.uDetonateTick)
+                continue;
+
+            world.RemoveComponent<SylasQExplosionComponent>(pendingEntity);
+            if (!world.IsAlive(pending.hCaster) ||
+                pending.hCaster.GetIndex() != pendingEntity ||
+                !world.HasComponent<ChampionComponent>(pendingEntity))
+            {
+                continue;
+            }
+
+            const EntityID caster = pendingEntity;
+            const eTeam casterTeam =
+                world.GetComponent<ChampionComponent>(caster).team;
+            const f32_t radius = std::max(0.f, ResolveSylasSkillEffectParam(
+                world,
+                tc,
+                caster,
+                eSkillSlot::Q,
+                eSkillEffectParamId::Radius,
+                1.65f));
+            const f32_t radiusSq = radius * radius;
+            const u8_t rank = std::max<u8_t>(1u, pending.uRank);
+
+            const auto targets =
+                DeterministicEntityIterator<HealthComponent>::CollectSorted(world);
+            for (const EntityID target : targets)
+            {
+                if (target == caster ||
+                    !world.IsAlive(target) ||
+                    !world.HasComponent<TransformComponent>(target))
+                {
+                    continue;
+                }
+
+                const HealthComponent& health =
+                    world.GetComponent<HealthComponent>(target);
+                if (health.bIsDead || health.fCurrent <= 0.f ||
+                    ResolveTeam(world, target) == casterTeam ||
+                    !GameplayStateQuery::CanBeTargetedBy(world, caster, target) ||
+                    !GameplayStateQuery::CanReceiveDamage(world, caster, target) ||
+                    WintersMath::DistanceSqXZ(
+                        pending.vCenter,
+                        world.GetComponent<TransformComponent>(target).GetPosition()) > radiusSq)
+                {
+                    continue;
+                }
+
+                DamageRequest request{};
+                if (GameplayDefinitionQuery::BuildSkillDamageRequest(
+                    world,
+                    caster,
+                    target,
+                    tc,
+                    eChampion::SYLAS,
+                    static_cast<u8_t>(eSkillSlot::Q),
+                    rank,
+                    casterTeam,
+                    eDamageSourceKind::Skill,
+                    request))
+                {
+                    EnqueueDamageRequest(world, request);
+                }
+            }
+
+            EmitSylasEffect(
+                world,
+                caster,
+                NULL_ENTITY,
+                static_cast<u8_t>(eSkillSlot::Q),
+                rank,
+                2u,
+                pending.vCenter,
+                {},
+                620u,
+                tc.tickIndex);
+        }
+    }
+
+    void OnQ(GameplayHookContext& ctx)
+    {
+        if (!ctx.pWorld || !ctx.pCommand || !ctx.pTickCtx ||
+            ctx.casterEntity == NULL_ENTITY ||
+            !ctx.pWorld->IsAlive(ctx.casterEntity))
+        {
+            return;
+        }
+
+        const f32_t delaySec = std::max(0.f, ResolveSylasSkillEffectParam(
+            ctx,
+            eSkillSlot::Q,
+            eSkillEffectParamId::FormationDelaySec,
+            0.5f));
+        const f32_t tickSec = std::max(0.0001f, ctx.pTickCtx->fDt);
+        const u64_t delayTicks = static_cast<u64_t>(
+            std::max(1.0, std::ceil(static_cast<double>(delaySec / tickSec))));
+
+        SylasQExplosionComponent pending{};
+        pending.hCaster = ctx.pWorld->GetEntityHandle(ctx.casterEntity);
+        pending.vCenter = ctx.pCommand->groundPos;
+        pending.uDetonateTick = ctx.pTickCtx->tickIndex + delayTicks;
+        pending.uRank = std::max<u8_t>(1u, ctx.skillRank);
+        if (ctx.pWorld->HasComponent<SylasQExplosionComponent>(ctx.casterEntity))
+            ctx.pWorld->GetComponent<SylasQExplosionComponent>(ctx.casterEntity) = pending;
+        else
+            ctx.pWorld->AddComponent<SylasQExplosionComponent>(ctx.casterEntity, pending);
+    }
+
+    void OnW(GameplayHookContext& ctx)
+    {
+        if (!ctx.pWorld || !ctx.pCommand || !ctx.pTickCtx)
+            return;
+
+        CWorld& world = *ctx.pWorld;
+        const EntityID target = ctx.pCommand->targetEntity;
+        if (target == NULL_ENTITY || !world.IsAlive(target) ||
+            !world.HasComponent<HealthComponent>(target) ||
+            world.GetComponent<HealthComponent>(target).bIsDead ||
+            world.GetComponent<HealthComponent>(target).fCurrent <= 0.f ||
+            ResolveTeam(world, target) == ctx.casterTeam ||
+            !GameplayStateQuery::CanBeTargetedBy(world, ctx.casterEntity, target) ||
+            !GameplayStateQuery::CanReceiveDamage(world, ctx.casterEntity, target))
+        {
+            return;
+        }
+
+        DamageRequest request{};
+        if (GameplayDefinitionQuery::BuildSkillDamageRequest(
+            world,
+            ctx.casterEntity,
+            target,
+            *ctx.pTickCtx,
+            eChampion::SYLAS,
+            static_cast<u8_t>(eSkillSlot::W),
+            std::max<u8_t>(1u, ctx.skillRank),
+            ctx.casterTeam,
+            eDamageSourceKind::Skill,
+            request))
+        {
+            EnqueueDamageRequest(world, request);
+        }
     }
 
     Vec3 ResolveCommandDirection(const GameplayHookContext& ctx)
@@ -530,6 +695,10 @@ namespace SylasGameSim
             return;
 
         CGameplayHookRegistry::Instance().Register(
+            MakeGameplayHookId(eChampion::SYLAS, GameplayHookVariant::Q_CastFrame), &OnQ);
+        CGameplayHookRegistry::Instance().Register(
+            MakeGameplayHookId(eChampion::SYLAS, GameplayHookVariant::W_CastFrame), &OnW);
+        CGameplayHookRegistry::Instance().Register(
             MakeGameplayHookId(eChampion::SYLAS, GameplayHookVariant::E_CastFrame), &OnE);
         CGameplayHookRegistry::Instance().Register(
             MakeGameplayHookId(eChampion::SYLAS, GameplayHookVariant::R_CastFrame), &OnR);
@@ -539,6 +708,8 @@ namespace SylasGameSim
 
     void Tick(CWorld& world, const TickContext& tc)
     {
+        TickPendingQExplosions(world, tc);
+
         world.ForEach<SylasSimComponent>(
             std::function<void(EntityID, SylasSimComponent&)>(
                 [&](EntityID, SylasSimComponent& sylas)
@@ -622,6 +793,48 @@ namespace SylasGameSim
     bool_t CanHijackUltimate(CWorld& world, const TickContext& tc, EntityID caster, EntityID target)
     {
         return CanHijackUltimateInternal(world, tc, caster, target);
+    }
+
+    void OnDamageResolved(
+        CWorld& world,
+        const TickContext& tc,
+        const DamageRequest& request,
+        const DamageResult& result)
+    {
+        const u8_t slot = request.iSourceSlot != 0u
+            ? request.iSourceSlot
+            : static_cast<u8_t>(request.skillId & 0xffu);
+        if (static_cast<eChampion>(request.skillId >> 8u) != eChampion::SYLAS ||
+            slot != static_cast<u8_t>(eSkillSlot::W) ||
+            result.finalAmount <= 0.f ||
+            request.source == NULL_ENTITY ||
+            !world.IsAlive(request.source) ||
+            !world.HasComponent<HealthComponent>(request.source))
+        {
+            return;
+        }
+
+        HealthComponent& health = world.GetComponent<HealthComponent>(request.source);
+        if (health.bIsDead || health.fCurrent <= 0.f)
+            return;
+
+        const f32_t ratio = std::max(0.f, ResolveSylasSkillEffectParam(
+            world,
+            tc,
+            request.source,
+            eSkillSlot::W,
+            eSkillEffectParamId::HealDamageRatio,
+            0.f));
+        health.fCurrent = std::min(
+            health.fMaximum,
+            health.fCurrent + result.finalAmount * ratio);
+        if (world.HasComponent<ChampionComponent>(request.source))
+        {
+            ChampionComponent& champion =
+                world.GetComponent<ChampionComponent>(request.source);
+            champion.hp = health.fCurrent;
+            champion.maxHp = health.fMaximum;
+        }
     }
 
     void ArmPassiveOnSkillCast(CWorld& world, const TickContext& tc, EntityID caster)

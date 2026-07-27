@@ -76,6 +76,12 @@ namespace
         u64_t partSize = 0u;
     };
 
+    struct GameSessionReadyNotification
+    {
+        std::string gameSessionID;
+        std::string matchID;
+    };
+
     bool_t ReadEnvironment(const char* name, std::string& outValue)
     {
         char* value = nullptr;
@@ -476,6 +482,7 @@ namespace
             participants.push_back({
                 {"user_id", participant.userID},
                 {"result", participant.result},
+                {"perspective_net_id", participant.perspectiveNetId},
                 {"kills", participant.kills},
                 {"deaths", participant.deaths},
                 {"assists", participant.assists},
@@ -525,6 +532,8 @@ namespace
                 participant.kills = item.value("kills", 0);
                 participant.deaths = item.value("deaths", 0);
                 participant.assists = item.value("assists", 0);
+                participant.perspectiveNetId =
+                    item.value("perspective_net_id", 0u);
                 outArtifact.participants.push_back(std::move(participant));
             }
         }
@@ -569,6 +578,74 @@ namespace
         }
     }
 
+    std::filesystem::path ReadySidecarPath(
+        const GameSessionReadyNotification& notification)
+    {
+        return std::filesystem::path(L"Replay") /
+            (L"match_ready_" + Utf8ToWide(notification.matchID) +
+                L".ready.pending.json");
+    }
+
+    nlohmann::json ReadyNotificationToJson(
+        const GameSessionReadyNotification& notification)
+    {
+        return {
+            {"game_session_id", notification.gameSessionID},
+            {"match_id", notification.matchID},
+        };
+    }
+
+    bool_t JsonToReadyNotification(
+        const nlohmann::json& document,
+        GameSessionReadyNotification& outNotification)
+    {
+        outNotification = {};
+        try
+        {
+            outNotification.gameSessionID =
+                document.at("game_session_id").get<std::string>();
+            outNotification.matchID = document.at("match_id").get<std::string>();
+        }
+        catch (...)
+        {
+            return false;
+        }
+        return !outNotification.gameSessionID.empty() &&
+            !outNotification.matchID.empty();
+    }
+
+    bool_t PersistReadyNotification(
+        const GameSessionReadyNotification& notification)
+    {
+        const std::filesystem::path sidecar = ReadySidecarPath(notification);
+        const std::filesystem::path temporary = sidecar.wstring() + L".tmp";
+        try
+        {
+            std::filesystem::create_directories(sidecar.parent_path());
+            std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
+            if (!output)
+                return false;
+            output << ReadyNotificationToJson(notification).dump();
+            output.flush();
+            if (!output.good())
+                return false;
+            output.close();
+            if (!MoveFileExW(
+                temporary.c_str(), sidecar.c_str(),
+                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+            {
+                std::error_code ignored;
+                std::filesystem::remove(temporary, ignored);
+                return false;
+            }
+            return true;
+        }
+        catch (...)
+        {
+            return false;
+        }
+    }
+
     bool_t ParseSuccessResponse(
         const HttpResponse& response,
         nlohmann::json& outData)
@@ -592,13 +669,20 @@ struct CReplayUploadQueue::Impl
     mutable std::mutex mutex;
     std::condition_variable cv;
     std::deque<ReplayUploadArtifact> queue;
+    std::deque<GameSessionReadyNotification> readyQueue;
     std::thread worker;
     std::string serviceUrl;
     std::string internalToken;
+    std::string matchmakingUrl;
+    std::string matchmakingToken;
+    std::string gameSessionID;
     bool_t bStarted = false;
     bool_t bEnabled = false;
+    bool_t bUploadEnabled = false;
+    bool_t bReadyEnabled = false;
     bool_t bStopRequested = false;
     bool_t bDrain = false;
+    u64_t gameSessionGenerationFloor = 0u;
 
     std::string Url(const std::string& path) const
     {
@@ -609,6 +693,97 @@ struct CReplayUploadQueue::Impl
         if (serviceUrl.back() != '/' && !path.empty() && path.front() != '/')
             return serviceUrl + "/" + path;
         return serviceUrl + path;
+    }
+
+    std::string MatchmakingUrl(const std::string& path) const
+    {
+        if (matchmakingUrl.empty())
+            return {};
+        if (matchmakingUrl.back() == '/' && !path.empty() && path.front() == '/')
+            return matchmakingUrl.substr(0u, matchmakingUrl.size() - 1u) + path;
+        if (matchmakingUrl.back() != '/' && !path.empty() && path.front() != '/')
+            return matchmakingUrl + "/" + path;
+        return matchmakingUrl + path;
+    }
+
+    bool_t PublishReadyOnce(
+        const GameSessionReadyNotification& notification)
+    {
+        const nlohmann::json request = {{"match_id", notification.matchID}};
+        HttpResponse response{};
+        if (!SendJsonRequest(
+            MatchmakingUrl(
+                "/internal/game-sessions/" + notification.gameSessionID +
+                "/ready"),
+            L"POST", matchmakingToken, request.dump(), response))
+        {
+            return false;
+        }
+        nlohmann::json data;
+        return ParseSuccessResponse(response, data) &&
+            data.value("status", "") == "ready";
+    }
+
+    bool_t ReconcileFreshServerCapacity()
+    {
+        HttpResponse response{};
+        if (!SendJsonRequest(
+            MatchmakingUrl(
+                "/internal/game-sessions/" + gameSessionID + "/active"),
+            L"GET", matchmakingToken, {}, response))
+        {
+            return false;
+        }
+        nlohmann::json data;
+        if (!ParseSuccessResponse(response, data))
+            return false;
+        const i64_t generation = data.value("generation", 0ll);
+        if (generation < 0)
+            return false;
+        gameSessionGenerationFloor = (std::max)(
+            gameSessionGenerationFloor,
+            static_cast<u64_t>(generation));
+        if (!data.value("occupied", false))
+            return true;
+        const std::string activeMatchID = data.value("match_id", "");
+        const std::string status = data.value("status", "");
+        if (activeMatchID.empty() || generation <= 0)
+            return false;
+
+        const bool_t bPendingReplay = std::any_of(
+            queue.begin(), queue.end(),
+            [&activeMatchID](const ReplayUploadArtifact& artifact)
+            {
+                return artifact.matchID == activeMatchID;
+            });
+        if (bPendingReplay)
+        {
+            // The authoritative result already exists locally. Preserve the
+            // capacity until CompleteMatch, upload, and MarkReady all succeed.
+            return PersistReadyNotification({gameSessionID, activeMatchID});
+        }
+		if (status != "completed")
+		{
+			const nlohmann::json request = {
+				{"match_id", activeMatchID},
+				{"generation", generation},
+			};
+			HttpResponse abortResponse{};
+			if (!SendJsonRequest(
+				MatchmakingUrl(
+					"/internal/game-sessions/" + gameSessionID + "/abort"),
+				L"POST", matchmakingToken, request.dump(), abortResponse))
+			{
+				return false;
+			}
+			nlohmann::json abortData;
+			return ParseSuccessResponse(abortResponse, abortData) &&
+				abortData.value("status", "") == "aborted";
+		}
+        const GameSessionReadyNotification notification{
+            gameSessionID, activeMatchID,
+        };
+        return PersistReadyNotification(notification);
     }
 
     bool_t BeginUpload(
@@ -726,6 +901,7 @@ struct CReplayUploadQueue::Impl
             players.push_back({
                 {"user_id", participant.userID},
                 {"result", participant.result},
+                {"perspective_net_id", participant.perspectiveNetId},
                 {"kills", participant.kills},
                 {"deaths", participant.deaths},
                 {"assists", participant.assists},
@@ -746,6 +922,11 @@ struct CReplayUploadQueue::Impl
 
     bool_t ProcessOnce(const ReplayUploadArtifact& artifact)
     {
+		// Finalize the authoritative account roster before reserving the replay.
+		// MarkReady derives its per-account ACL from match_participants.
+		if (!CompleteMatch(artifact))
+			return false;
+
         u64_t actualSize = 0u;
         std::string checksum;
         if (!ComputeFileSha256(artifact.path, actualSize, checksum) ||
@@ -791,7 +972,7 @@ struct CReplayUploadQueue::Impl
             if (!CompleteUpload(artifact, checksum, session, completedParts))
                 return false;
         }
-        return CompleteMatch(artifact);
+		return true;
     }
 
     bool_t ProcessWithRetry(const ReplayUploadArtifact& artifact)
@@ -799,6 +980,19 @@ struct CReplayUploadQueue::Impl
         for (u32_t attempt = 0u; attempt < 3u; ++attempt)
         {
             if (ProcessOnce(artifact))
+                return true;
+            if (attempt + 1u < 3u)
+                std::this_thread::sleep_for(std::chrono::seconds(1u << attempt));
+        }
+        return false;
+    }
+
+    bool_t PublishReadyWithRetry(
+        const GameSessionReadyNotification& notification)
+    {
+        for (u32_t attempt = 0u; attempt < 3u; ++attempt)
+        {
+            if (PublishReadyOnce(notification))
                 return true;
             if (attempt + 1u < 3u)
                 std::this_thread::sleep_for(std::chrono::seconds(1u << attempt));
@@ -819,27 +1013,87 @@ struct CReplayUploadQueue::Impl
         for (;;)
         {
             ReplayUploadArtifact artifact{};
+            GameSessionReadyNotification readyNotification{};
+            bool_t bProcessReady = false;
             {
                 std::unique_lock lock(mutex);
                 cv.wait(lock, [this]
                 {
-                    return bStopRequested || !queue.empty();
+                    return bStopRequested || !readyQueue.empty() || !queue.empty();
                 });
-                if (bStopRequested && (!bDrain || queue.empty()))
+                if (bStopRequested &&
+                    (!bDrain || (queue.empty() && readyQueue.empty())))
                     return;
-                artifact = std::move(queue.front());
-                queue.pop_front();
+				// A completed replay creates the participant ACL that makes the
+				// capacity safe to release. Do not let ready notifications starve it.
+				if (!queue.empty())
+				{
+					artifact = std::move(queue.front());
+					queue.pop_front();
+				}
+				else if (!readyQueue.empty())
+                {
+                    readyNotification = std::move(readyQueue.front());
+                    readyQueue.pop_front();
+                    bProcessReady = true;
+                }
+            }
+
+            if (bProcessReady)
+            {
+                const bool_t bPublished =
+                    PublishReadyWithRetry(readyNotification);
+                if (bPublished)
+                {
+                    std::error_code ignored;
+                    std::filesystem::remove(
+                        ReadySidecarPath(readyNotification), ignored);
+                }
+                else
+                {
+                    std::unique_lock lock(mutex);
+                    if (!bStopRequested &&
+                        readyQueue.size() < kMaximumQueuedArtifacts)
+                    {
+                        readyQueue.push_back(readyNotification);
+                        lock.unlock();
+                        std::this_thread::sleep_for(std::chrono::seconds(5u));
+                        cv.notify_one();
+                    }
+                }
+                std::ostringstream message;
+                message << "[MatchmakingReady] session="
+                    << readyNotification.gameSessionID
+                    << " match=" << readyNotification.matchID
+                    << " status=" << (bPublished ? "ready" : "deferred")
+                    << "\n";
+                const std::string text = message.str();
+                OutputDebugStringA(text.c_str());
+                std::cout << text << std::flush;
+                continue;
             }
 
             const bool_t bCompleted = ProcessWithRetry(artifact);
             if (bCompleted)
+            {
                 RemoveCompletedArtifact(artifact);
+            }
+            else
+            {
+                std::unique_lock lock(mutex);
+                if (bStopRequested)
+                    return;
+                queue.push_front(artifact);
+                lock.unlock();
+                std::this_thread::sleep_for(std::chrono::seconds(5u));
+                cv.notify_one();
+            }
             std::ostringstream message;
             message << "[ReplayUpload] match=" << artifact.matchID
                 << " status=" << (bCompleted ? "ready" : "deferred") << "\n";
             const std::string text = message.str();
             OutputDebugStringA(text.c_str());
-            std::cout << text;
+            std::cout << text << std::flush;
         }
     }
 
@@ -877,6 +1131,40 @@ struct CReplayUploadQueue::Impl
             }
         }
     }
+
+    void LoadPendingReadyNotifications()
+    {
+        std::error_code error;
+        const std::filesystem::path replayDirectory(L"Replay");
+        if (!std::filesystem::exists(replayDirectory, error))
+            return;
+        for (const auto& entry : std::filesystem::directory_iterator(
+            replayDirectory, error))
+        {
+            if (error || !entry.is_regular_file())
+                continue;
+            const std::wstring name = entry.path().filename().wstring();
+            if (!name.ends_with(L".ready.pending.json"))
+                continue;
+            try
+            {
+                std::ifstream input(entry.path(), std::ios::binary);
+                const nlohmann::json document = nlohmann::json::parse(
+                    input, nullptr, false);
+                GameSessionReadyNotification notification{};
+                if (!document.is_discarded() &&
+                    JsonToReadyNotification(document, notification) &&
+                    readyQueue.size() < kMaximumQueuedArtifacts)
+                {
+                    readyQueue.push_back(std::move(notification));
+                }
+            }
+            catch (...)
+            {
+                // Leave an unreadable sidecar in place for operator inspection.
+            }
+        }
+    }
 };
 
 CReplayUploadQueue& CReplayUploadQueue::Instance()
@@ -905,24 +1193,56 @@ bool_t CReplayUploadQueue::StartFromEnvironment()
         "WINTERS_REPLAY_SERVICE_URL", m_impl->serviceUrl);
     const bool_t bHasToken = ReadEnvironment(
         "WINTERS_REPLAY_INTERNAL_TOKEN", m_impl->internalToken);
-    if (!bHasUrl && !bHasToken)
+    const bool_t bHasMatchmakingUrl = ReadEnvironment(
+        "WINTERS_MATCHMAKING_SERVICE_URL", m_impl->matchmakingUrl);
+    const bool_t bHasMatchmakingToken = ReadEnvironment(
+        "WINTERS_MATCHMAKING_INTERNAL_TOKEN", m_impl->matchmakingToken);
+    const bool_t bHasGameSessionID = ReadEnvironment(
+        "WINTERS_GAME_SESSION_ID", m_impl->gameSessionID);
+
+    if (!bHasUrl && !bHasToken &&
+        !bHasMatchmakingUrl && !bHasMatchmakingToken)
     {
         m_impl->bStarted = true;
         m_impl->bEnabled = false;
         return true;
     }
-    ParsedUrl parsed{};
-    if (!bHasUrl || !bHasToken || m_impl->internalToken.size() < 32u ||
-        !ParseUrl(Utf8ToWide(m_impl->serviceUrl), parsed))
+    ParsedUrl replayParsed{};
+    if ((bHasUrl != bHasToken) ||
+        (bHasUrl && (m_impl->internalToken.size() < 32u ||
+            !ParseUrl(Utf8ToWide(m_impl->serviceUrl), replayParsed))))
+    {
+        return false;
+    }
+    ParsedUrl matchmakingParsed{};
+    if ((bHasMatchmakingUrl != bHasMatchmakingToken) ||
+        (bHasMatchmakingUrl &&
+            (!bHasGameSessionID || m_impl->gameSessionID.size() > 64u ||
+                m_impl->matchmakingToken.size() < 32u ||
+                !ParseUrl(
+                    Utf8ToWide(m_impl->matchmakingUrl), matchmakingParsed))))
     {
         return false;
     }
 
     while (m_impl->serviceUrl.size() > 1u && m_impl->serviceUrl.back() == '/')
         m_impl->serviceUrl.pop_back();
+    while (m_impl->matchmakingUrl.size() > 1u &&
+        m_impl->matchmakingUrl.back() == '/')
+    {
+        m_impl->matchmakingUrl.pop_back();
+    }
+    m_impl->bUploadEnabled = bHasUrl;
+    m_impl->bReadyEnabled = bHasMatchmakingUrl;
+    if (m_impl->bUploadEnabled)
+        m_impl->LoadPendingArtifacts();
+    if (m_impl->bReadyEnabled && !m_impl->ReconcileFreshServerCapacity())
+        return false;
+
     m_impl->bStarted = true;
-    m_impl->bEnabled = true;
-    m_impl->LoadPendingArtifacts();
+    m_impl->bEnabled = m_impl->bUploadEnabled || m_impl->bReadyEnabled;
+    if (m_impl->bReadyEnabled)
+        m_impl->LoadPendingReadyNotifications();
     m_impl->worker = std::thread([this]
     {
         m_impl->WorkerLoop();
@@ -934,13 +1254,52 @@ bool_t CReplayUploadQueue::StartFromEnvironment()
 bool_t CReplayUploadQueue::Enqueue(ReplayUploadArtifact artifact)
 {
     std::lock_guard lock(m_impl->mutex);
-    if (!m_impl->bEnabled || m_impl->bStopRequested ||
+    if (!m_impl->bUploadEnabled || m_impl->bStopRequested ||
         m_impl->queue.size() >= kMaximumQueuedArtifacts ||
         !PersistArtifact(artifact))
     {
         return false;
     }
     m_impl->queue.push_back(std::move(artifact));
+    m_impl->cv.notify_one();
+    return true;
+}
+
+bool_t CReplayUploadQueue::StageGameSessionReady(
+    const std::string& gameSessionID,
+    const std::string& matchID)
+{
+    std::lock_guard lock(m_impl->mutex);
+    if (!m_impl->bReadyEnabled || m_impl->bStopRequested ||
+        gameSessionID.empty() || matchID.empty())
+    {
+        return false;
+    }
+    return PersistReadyNotification({gameSessionID, matchID});
+}
+
+bool_t CReplayUploadQueue::PublishGameSessionReady(
+    const std::string& gameSessionID,
+    const std::string& matchID)
+{
+    std::lock_guard lock(m_impl->mutex);
+    const GameSessionReadyNotification notification{gameSessionID, matchID};
+    if (!m_impl->bReadyEnabled || m_impl->bStopRequested ||
+        gameSessionID.empty() || matchID.empty() ||
+        !std::filesystem::exists(ReadySidecarPath(notification)) ||
+        m_impl->readyQueue.size() >= kMaximumQueuedArtifacts)
+    {
+        return false;
+    }
+    const auto duplicate = std::find_if(
+        m_impl->readyQueue.begin(), m_impl->readyQueue.end(),
+        [&notification](const GameSessionReadyNotification& queued)
+        {
+            return queued.gameSessionID == notification.gameSessionID &&
+                queued.matchID == notification.matchID;
+        });
+    if (duplicate == m_impl->readyQueue.end())
+        m_impl->readyQueue.push_back(notification);
     m_impl->cv.notify_one();
     return true;
 }
@@ -960,16 +1319,28 @@ void CReplayUploadQueue::Shutdown(bool_t bDrain)
 
     std::lock_guard lock(m_impl->mutex);
     m_impl->bEnabled = false;
+    m_impl->bUploadEnabled = false;
+    m_impl->bReadyEnabled = false;
     m_impl->bStarted = false;
     m_impl->bStopRequested = false;
     m_impl->bDrain = false;
     m_impl->serviceUrl.clear();
     m_impl->internalToken.clear();
+    m_impl->matchmakingUrl.clear();
+    m_impl->matchmakingToken.clear();
+    m_impl->gameSessionID.clear();
     m_impl->queue.clear();
+    m_impl->readyQueue.clear();
 }
 
 bool_t CReplayUploadQueue::IsEnabled() const
 {
     std::lock_guard lock(m_impl->mutex);
     return m_impl->bEnabled;
+}
+
+u64_t CReplayUploadQueue::GetGameSessionGenerationFloor() const
+{
+    std::lock_guard lock(m_impl->mutex);
+    return m_impl->gameSessionGenerationFloor;
 }

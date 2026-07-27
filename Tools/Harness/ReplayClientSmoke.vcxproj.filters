@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="_Imported">
+      <UniqueIdentifier>{053BB756-A327-5229-8815-E0148C995EF8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_Imported\Client">
+      <UniqueIdentifier>{9D5219EE-3F27-5671-AA29-E4000BCC4B50}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_Imported\Client\Private">
+      <UniqueIdentifier>{FAD63560-EA0A-5458-81C8-44426AF3B25A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_Imported\Client\Private\Network">
+      <UniqueIdentifier>{51A37679-F0A9-5CEB-9552-B2D97F482099}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_Imported\Client\Private\Network\Backend">
+      <UniqueIdentifier>{3F4D611C-669B-50C5-B5FD-41B8DC7E5872}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_Imported\Client\Private\Replay">
+      <UniqueIdentifier>{51E494EE-C7E4-561E-9063-11B6BC636963}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\Client\Private\Network\Backend\CHttpClient.cpp">
+      <Filter>_Imported\Client\Private\Network\Backend</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Client\Private\Network\Backend\ReplayClient.cpp">
+      <Filter>_Imported\Client\Private\Network\Backend</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Client\Private\Replay\ReplayLibrary.cpp">
+      <Filter>_Imported\Client\Private\Replay</Filter>
+    </ClCompile>
+    <ClCompile Include="ReplayClientSmoke.cpp" />
+  </ItemGroup>
+</Project>

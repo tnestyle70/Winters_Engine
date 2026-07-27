@@ -108,9 +108,8 @@
     <ClCompile Include="..\..\Engine\Private\Resource\Animation.cpp" />
     <ClCompile Include="..\..\Engine\Private\Resource\Bone.cpp" />
     <ClCompile Include="..\..\Engine\Private\Resource\Skeleton.cpp" />
-    <ClCompile Include="..\..\Engine\Private\Tools\AssetConverter\main.cpp" />
+    <ClCompile Include="Private\main.cpp" />
   </ItemGroup>
-
   <!-- 런타임 Assimp DLL 복사 -->
   <Target Name="CopyAssimpDlls" AfterTargets="Build">
     <Exec Condition="'$(Configuration)'=='Debug'"

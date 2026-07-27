@@ -75,6 +75,11 @@ public:
         const u8_t* payload,
         u32_t len);
 
+    void ResetForReplaySeek(
+        CWorld& world,
+        EntityIdMap& entityMap,
+        u64_t targetTick);
+
     u64_t GetLastAppliedServerTick() const { return m_lastServerTick; }
     u64_t GetLastAppliedSnapshotTick() const { return m_lastSnapshotTick; }
     u32_t GetLastHelloNetId() const { return m_lastHelloNetId; }

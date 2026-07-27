@@ -1,5 +1,12 @@
 # 11. UI · 툴 · 에디터
 
+> **2026-07-19 정정:** 이 문서는 기존 각론이므로 현재 구현 판단은
+> [`CONQUEST_09_UI_TOOLS_EDITOR.md`](CONQUEST_09_UI_TOOLS_EDITOR.md)를 우선한다.
+> 현재 runtime UI는 순수 ImGui가 아니라 RHI quad·ImGui overlay·Lua가 공존하는 hybrid 구조이며,
+> retained `Engine/Public/UI` 계층은 목표 설계일 뿐 아직 구현되지 않았다.
+> 또한 별도 `WintersLoLEditor`와 `WintersEldenRingEditor`가 존재하고,
+> undo/redo는 LoL editor에는 없지만 Elden editor의 Add/Delete/Transform transaction에는 구현돼 있다.
+
 > 면접 대본 겸 지식 베이스. 코드 문법이 아니라 **구조·설계 결정·문제 해결**을 설명한다.
 > 모든 인용은 실제 코드를 열어 검증했다. 경로는 repo-relative.
 

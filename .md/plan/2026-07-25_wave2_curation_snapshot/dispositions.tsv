@@ -1,0 +1,110 @@
+Client\Private\ClientShell\ClientShellBackendService.cpp	Client	R2a: 물리 도메인(ClientShell)이 구 필터(10. Shell)에 없음 - 무이동
+Client\Private\ClientShell\ClientShellDataStore.cpp	Client	R2a: 물리 도메인(ClientShell)이 구 필터(10. Shell)에 없음 - 무이동
+Client\Private\ClientShell\ClientShellSession.cpp	Client	R2a: 물리 도메인(ClientShell)이 구 필터(10. Shell)에 없음 - 무이동
+Client\Private\DynamicCamera.cpp	Client	R2b: 루트 직속 무이동
+Client\Private\GameApp.cpp	Client	R2b: 루트 직속 무이동
+Client\Private\GamePlay\VisualHookRegistry.cpp	Client	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Client\Private\UI\EffectTuner.cpp	Client	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Client\Private\UI\RenderDebug.cpp	Client	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Client\Private\main.cpp	Client	R2b: 루트 직속 무이동
+Client\Public\ClientShell\ClientShellBackendService.h	Client	R2a: 물리 도메인(ClientShell)이 구 필터(10. Shell)에 없음 - 무이동
+Client\Public\ClientShell\ClientShellDataStore.h	Client	R2a: 물리 도메인(ClientShell)이 구 필터(10. Shell)에 없음 - 무이동
+Client\Public\ClientShell\ClientShellSession.h	Client	R2a: 물리 도메인(ClientShell)이 구 필터(10. Shell)에 없음 - 무이동
+Client\Public\ClientShell\ClientShellTypes.h	Client	R2a: 물리 도메인(ClientShell)이 구 필터(10. Shell)에 없음 - 무이동
+Client\Public\Defines.h	Client	R2b: 루트 직속 무이동
+Client\Public\DynamicCamera.h	Client	R2b: 루트 직속 무이동
+Client\Public\GameApp.h	Client	R2b: 루트 직속 무이동
+Client\Public\GameModule\GameProduct.h	Client	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Client\Public\GamePlay\VisualHookRegistry.h	Client	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Client\Public\UI\EffectTuner.h	Client	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Client\Public\UI\RenderDebug.h	Client	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Include\EngineConfig.h	Engine	R3-frozen: Include SDK 진입 헤더
+Engine\Include\GameInstance.h	Engine	R3-frozen: Include SDK 진입 헤더
+Engine\Include\IScene.h	Engine	R3-frozen: Include SDK 진입 헤더
+Engine\Include\IWintersApp.h	Engine	R3-frozen: Include SDK 진입 헤더
+Engine\Include\ProfilerAPI.h	Engine	R3-frozen: Include SDK 진입 헤더
+Engine\Include\WintersAPI.h	Engine	R3-frozen: Include SDK 진입 헤더
+Engine\Include\WintersEngine.h	Engine	R3-frozen: Include SDK 진입 헤더
+Engine\Include\WintersMath.h	Engine	R3-frozen: Include SDK 진입 헤더
+Engine\Include\WintersPaths.h	Engine	R3-frozen: Include SDK 진입 헤더
+Engine\Include\WintersTypes.h	Engine	R3-frozen: Include SDK 진입 헤더
+Engine\Private\Core\CTimer.cpp	Engine	R3-frozen: Engine Core 도메인 (include 계약/페어 동결)
+Engine\Private\Core\CTransform.cpp	Engine	R3-frozen: Engine Core 도메인 (include 계약/페어 동결)
+Engine\Private\Core\JobSystem.cpp	Engine	R3-frozen: Engine Core 도메인 (include 계약/페어 동결)
+Engine\Private\Core\WintersPCH.cpp	Engine	R3-frozen: Engine Core 도메인 (include 계약/페어 동결)
+Engine\Private\Core\WintersPaths.cpp	Engine	R3-frozen: Engine Core 도메인 (include 계약/페어 동결)
+Engine\Private\ECS\CommandBuffer.cpp	Engine	R3-frozen: Engine ECS 도메인 (include 계약/페어 동결)
+Engine\Private\ECS\ConcealmentVolumeIndex.cpp	Engine	R3-frozen: Engine ECS 도메인 (include 계약/페어 동결)
+Engine\Private\ECS\SpatialIndex.cpp	Engine	R3-frozen: Engine ECS 도메인 (include 계약/페어 동결)
+Engine\Private\ECS\SystemScheduler.cpp	Engine	R3-frozen: Engine ECS 도메인 (include 계약/페어 동결)
+Engine\Private\ECS\World.cpp	Engine	R3-frozen: Engine ECS 도메인 (include 계약/페어 동결)
+Engine\Private\FX\DeterministicRandom.cpp	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Private\FX\ParticlePool.cpp	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Private\Framework\CEngineApp.cpp	Engine	R2a: 물리 도메인(Framework)이 구 필터(01. Runtime\00. EngineApp)에 없음 - 무이동
+Engine\Private\GameInstance.cpp	Engine	R2b: 루트 직속 무이동
+Engine\Private\Platform\CInput.cpp	Engine	R2a: 물리 도메인(Platform)이 구 필터(00. Core\04. Input)에 없음 - 무이동
+Engine\Private\Renderer\UIRenderer.cpp	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Private\Resource\Animation.cpp	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Private\Resource\Animator.cpp	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Private\Resource\Bone.cpp	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Private\Resource\Mesh.cpp	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Private\Resource\Model.cpp	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Private\Resource\ResourceCache.cpp	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Private\Resource\Skeleton.cpp	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Private\Resource\Texture.cpp	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Private\Sound\Sound_Manager.cpp	Engine	R3-frozen: Engine Sound 도메인 (include 계약/페어 동결)
+Engine\Private\Timer_Manager.cpp	Engine	R2b: 루트 직속 무이동
+Engine\Private\WintersEngine.cpp	Engine	R2b: 루트 직속 무이동
+Engine\Public\Core\CInput.h	Engine	R3-frozen: Engine Core 도메인 (include 계약/페어 동결)
+Engine\Public\Core\CTimer.h	Engine	R3-frozen: Engine Core 도메인 (include 계약/페어 동결)
+Engine\Public\Core\CTransform.h	Engine	R3-frozen: Engine Core 도메인 (include 계약/페어 동결)
+Engine\Public\Core\JobCounter.h	Engine	R3-frozen: Engine Core 도메인 (include 계약/페어 동결)
+Engine\Public\Core\JobSystem.h	Engine	R3-frozen: Engine Core 도메인 (include 계약/페어 동결)
+Engine\Public\Core\Timer_Manager.h	Engine	R3-frozen: Engine Core 도메인 (include 계약/페어 동결)
+Engine\Public\ECS\CCommandBuffer.h	Engine	R3-frozen: Engine ECS 도메인 (include 계약/페어 동결)
+Engine\Public\ECS\ComponentStore.h	Engine	R3-frozen: Engine ECS 도메인 (include 계약/페어 동결)
+Engine\Public\ECS\ConcealmentVolumeIndex.h	Engine	R3-frozen: Engine ECS 도메인 (include 계약/페어 동결)
+Engine\Public\ECS\Entity.h	Engine	R3-frozen: Engine ECS 도메인 (include 계약/페어 동결)
+Engine\Public\ECS\ISystem.h	Engine	R3-frozen: Engine ECS 도메인 (include 계약/페어 동결)
+Engine\Public\ECS\SpatialIndex.h	Engine	R3-frozen: Engine ECS 도메인 (include 계약/페어 동결)
+Engine\Public\ECS\SystemAccess.h	Engine	R3-frozen: Engine ECS 도메인 (include 계약/페어 동결)
+Engine\Public\ECS\SystemScheduler.h	Engine	R3-frozen: Engine ECS 도메인 (include 계약/페어 동결)
+Engine\Public\ECS\World.h	Engine	R3-frozen: Engine ECS 도메인 (include 계약/페어 동결)
+Engine\Public\Engine_Defines.h	Engine	R2b: 루트 직속 무이동
+Engine\Public\Engine_Enum.h	Engine	R2b: 루트 직속 무이동
+Engine\Public\Engine_Function.h	Engine	R2b: 루트 직속 무이동
+Engine\Public\Engine_Macro.h	Engine	R2b: 루트 직속 무이동
+Engine\Public\Engine_Struct.h	Engine	R2b: 루트 직속 무이동
+Engine\Public\Engine_Typedef.h	Engine	R2b: 루트 직속 무이동
+Engine\Public\FX\DeterministicRandom.h	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Public\FX\ParameterMap.h	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Public\FX\ParticlePool.h	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Public\Framework\CEngineApp.h	Engine	R2a: 물리 도메인(Framework)이 구 필터(01. Runtime\00. EngineApp)에 없음 - 무이동
+Engine\Public\Renderer\UIRenderer.h	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Public\Resource\Animation.h	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Public\Resource\Animator.h	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Public\Resource\Bone.h	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Public\Resource\Mesh.h	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Public\Resource\Model.h	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Public\Resource\ResourceCache.h	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Public\Resource\Skeleton.h	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Public\Resource\Texture.h	Engine	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Engine\Public\Sound\SoundChannel.h	Engine	R3-frozen: Engine Sound 도메인 (include 계약/페어 동결)
+Engine\Public\Sound\Sound_Manager.h	Engine	R3-frozen: Engine Sound 도메인 (include 계약/페어 동결)
+Engine\Public\WintersCore.h	Engine	R2b: 루트 직속 무이동
+Engine\Public\WintersPCH.h	Engine	R2b: 루트 직속 무이동
+Server\Private\Backend\ReplayUploadQueue.cpp	Server	R2a: 물리 도메인(Backend)이 구 필터(02. Game\07. Replay)에 없음 - 무이동
+Server\Private\Game\GameRoom.cpp	Server	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Server\Private\Game\ServerEntry.cpp	Server	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Server\Private\Game\SnapshotBuilder.cpp	Server	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Server\Private\Network\FrameParser.cpp	Server	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Server\Private\Network\PacketDispatcher.cpp	Server	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Server\Private\Security\LagCompensation.cpp	Server	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Server\Private\main.cpp	Server	R2b: 루트 직속 무이동
+Server\Public\Backend\ReplayUploadQueue.h	Server	R2a: 물리 도메인(Backend)이 구 필터(02. Game\07. Replay)에 없음 - 무이동
+Server\Public\Game\GameRoom.h	Server	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Server\Public\Game\ServerEntry.h	Server	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Server\Public\Game\SnapshotBuilder.h	Server	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Server\Public\Network\FrameParser.h	Server	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Server\Public\Network\PacketDispatcher.h	Server	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동
+Server\Public\Security\LagCompensation.h	Server	R7: 단일파일 폴더 흡수 결과 원위치 - 무이동

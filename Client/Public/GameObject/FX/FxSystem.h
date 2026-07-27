@@ -4,12 +4,12 @@
 #include "ECS/Entity.h"
 
 #include "FxBillboardComponent.h"
-#include "FX/FxAsset.h"
+#include "FX/Asset/FxAsset.h"
 #include <memory>
 #include <unordered_map>
 #include <string>
-#include "RHI/IRHIDevice.h"
-#include "Renderer/RHIFxSpriteRenderer.h"
+#include "RHI/Interface/IRHIDevice.h"
+#include "Renderer/RHIResources/RHIFxSpriteRenderer.h"
 
 class CWorld;
 class CCommandBuffer;

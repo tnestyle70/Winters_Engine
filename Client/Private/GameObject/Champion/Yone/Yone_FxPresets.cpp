@@ -62,7 +62,7 @@ void YoneFx::SpawnSpiritCleave(CWorld& world, Engine::CFxStaticMeshRenderer* pRe
 {
     const Vec3 vVisualForward = WintersMath::RotateXZ(
         NormalizeForward(vForward),
-        -WintersMath::kPi * 0.5f);
+        WintersMath::kPi * 0.5f);
     PlayCue(world, kCueSpiritCleave,
         MakeCue(caster, pRenderer, vOrigin, vVisualForward));
 }

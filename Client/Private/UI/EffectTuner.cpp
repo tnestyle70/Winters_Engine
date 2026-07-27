@@ -1,14 +1,14 @@
 #include "UI/EffectTuner.h"
-#include "Scene/Scene_InGame.h"
+#include "Scene/InGame/Scene_InGame.h"
 #include "GameObject/Champion/Irelia/IreliaFxPresets.h"
 #include "GameObject/Champion/Irelia/Irelia_Tuning.h"
 #include "GameObject/FX/FxLegacyAssetDumper.h"
 #include "GameObject/FX/LegacyFxAdapter.h"
 #include "GameObject/FX/FxMeshSystem.h"
 #include "GameObject/FX/FxSystem.h"
-#include "Renderer/FxStaticMeshRenderer.h"
+#include "Renderer/StaticMeshRenderer/FxStaticMeshRenderer.h"
 #include "ECS/World.h"
-#include "FX/FxDepthMode.h"
+#include "FX/DepthMode/FxDepthMode.h"
 
 #pragma push_macro("new")
 #undef new

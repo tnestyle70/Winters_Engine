@@ -65,11 +65,14 @@ type JWTConfig struct {
 }
 
 type GameSessionConfig struct {
-	Host         string
-	Port         int
-	Transport    string
-	TicketSecret string
-	TicketTTL    time.Duration
+	Host                string
+	Port                int
+	Transport           string
+	TicketSecret        string
+	TicketTTL           time.Duration
+	GameSessionID       string
+	MatchMaxSize        int
+	InternalTokenSecret string
 }
 
 type ReplayConfig struct {
@@ -110,6 +113,7 @@ func Load() (*Config, error) {
 	accessTTL, _ := time.ParseDuration(getEnv("JWT_ACCESS_TTL", "1h"))
 	refreshTTL, _ := time.ParseDuration(getEnv("JWT_REFRESH_TTL", "168h"))
 	gamePort, _ := strconv.Atoi(getEnv("WINTERS_GAME_PORT", "9000"))
+	matchMaxSize, _ := strconv.Atoi(getEnv("WINTERS_MATCH_MAX_SIZE", "10"))
 	matchTicketTTL, _ := time.ParseDuration(getEnv("WINTERS_MATCH_TICKET_TTL", "5m"))
 	replayUploadTTL, _ := time.ParseDuration(getEnv("REPLAY_UPLOAD_URL_TTL", "15m"))
 	replayDownloadTTL, _ := time.ParseDuration(getEnv("REPLAY_DOWNLOAD_URL_TTL", "5m"))
@@ -145,11 +149,14 @@ func Load() (*Config, error) {
 			RefreshTTL:    refreshTTL,
 		},
 		GameSession: GameSessionConfig{
-			Host:         getEnv("WINTERS_GAME_HOST", "127.0.0.1"),
-			Port:         gamePort,
-			Transport:    getEnv("WINTERS_GAME_TRANSPORT", "udp"),
-			TicketSecret: getEnv("WINTERS_MATCH_TICKET_SECRET", "winters-match-ticket-secret-change-in-production"),
-			TicketTTL:    matchTicketTTL,
+			Host:                getEnv("WINTERS_GAME_HOST", "127.0.0.1"),
+			Port:                gamePort,
+			Transport:           getEnv("WINTERS_GAME_TRANSPORT", "udp"),
+			TicketSecret:        getEnv("WINTERS_MATCH_TICKET_SECRET", "winters-match-ticket-secret-change-in-production"),
+			TicketTTL:           matchTicketTTL,
+			GameSessionID:       getEnv("WINTERS_GAME_SESSION_ID", "winters-local-game-session"),
+			MatchMaxSize:        matchMaxSize,
+			InternalTokenSecret: getEnv("MATCHMAKING_INTERNAL_TOKEN", "winters-matchmaking-internal-token-change-in-production"),
 		},
 		Replay: ReplayConfig{
 			Bucket:               getEnv("REPLAY_BUCKET", "winters-replays"),
@@ -196,13 +203,23 @@ func Load() (*Config, error) {
 	if cfg.GameSession.TicketTTL <= 0 {
 		return nil, fmt.Errorf("WINTERS_MATCH_TICKET_TTL must be positive")
 	}
+	if cfg.GameSession.GameSessionID == "" || len(cfg.GameSession.GameSessionID) > 64 {
+		return nil, fmt.Errorf("WINTERS_GAME_SESSION_ID must contain 1 to 64 bytes")
+	}
+	if cfg.GameSession.MatchMaxSize < 1 || cfg.GameSession.MatchMaxSize > 10 {
+		return nil, fmt.Errorf("WINTERS_MATCH_MAX_SIZE must be between 1 and 10")
+	}
+	if len(cfg.GameSession.InternalTokenSecret) < 32 {
+		return nil, fmt.Errorf("MATCHMAKING_INTERNAL_TOKEN must be at least 32 bytes")
+	}
 	if cfg.Environment == "production" {
 		if cfg.DB.SSLMode == "disable" {
 			return nil, fmt.Errorf("DB_SSL_MODE=disable is forbidden in production")
 		}
 		if cfg.JWT.AccessSecret == "winters-access-secret-change-in-production" ||
 			cfg.JWT.RefreshSecret == "winters-refresh-secret-change-in-production" ||
-			cfg.GameSession.TicketSecret == "winters-match-ticket-secret-change-in-production" {
+			cfg.GameSession.TicketSecret == "winters-match-ticket-secret-change-in-production" ||
+			cfg.GameSession.InternalTokenSecret == "winters-matchmaking-internal-token-change-in-production" {
 			return nil, fmt.Errorf("production secrets must be configured explicitly")
 		}
 		if !cfg.Redis.UseTLS || !cfg.Kafka.UseTLS {

@@ -26,6 +26,7 @@ namespace Engine
         f32_t fManaMaximum = 0.f;
         eUIResourceKind ResourceKind = eUIResourceKind::None;
         f32_t fWidthScale = 1.f;
+        u8_t iLevel = 0u;
         u8_t iTeam = 255u;
         bool_t bDead = false;
     };

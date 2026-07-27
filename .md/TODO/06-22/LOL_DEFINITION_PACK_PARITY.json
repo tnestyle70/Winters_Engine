@@ -1,7 +1,7 @@
 {
   "status": "PASS",
   "source": "Data/Gameplay/ChampionGameData/champions.json",
-  "buildHash": 4266036126,
+  "buildHash": 3352692398,
   "championCount": 17,
   "skillCount": 85,
   "summonerSpellCount": 1,

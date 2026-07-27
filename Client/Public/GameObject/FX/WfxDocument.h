@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Defines.h"
-#include "FX/FxAsset.h"
+#include "FX/Asset/FxAsset.h"
 
 #include <string>
 

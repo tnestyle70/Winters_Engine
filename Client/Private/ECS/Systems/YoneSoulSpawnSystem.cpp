@@ -8,7 +8,7 @@
 #include "ECS/Components/TransformComponent.h"
 #include "GameObject/Champion/Yone/Yone_Components.h"
 #include "GameObject/Champion/Yone/Yone_MeshGroups.h"
-#include "Renderer/ModelRenderer.h"
+#include "Renderer/Model/Renderer/ModelRenderer.h"
 #include "Shared/GameSim/Definitions/LoLMatchContext.h"
 
 #include "GameObject/FX/FxBillboardComponent.h"

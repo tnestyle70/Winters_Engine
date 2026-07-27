@@ -2,6 +2,7 @@
 #include "Network/Client/NetworkEventTrace.h"
 #include "GameInstance.h"
 #include "Client/Private/Data/LoLVisualDefinitionPack.h"
+#include "Client/Private/Data/RuntimeVisualDefinitionOverlay.h"
 
 #pragma push_macro("min")
 #pragma push_macro("max")
@@ -18,31 +19,35 @@
 #include "Map/MapDataFormats.h"
 #include "Shared/GameSim/Components/GameplayComponents.h"
 #include "ECS/Components/RenderComponent.h"
-#include "GameObject/ChampionDef.h"
+#include "GameObject/Champions/Def/ChampionDef.h"
 #include "GameObject/FX/FxCuePlayer.h"
 #include "GameObject/FX/FxBillboardComponent.h"
 #include "GameObject/FX/FxMeshComponent.h"
 #include "GameObject/Champion/Yasuo/YasuoFxPresets.h"
 #include "GameObject/Projectile/ProjectileKind.h"
 #include "GameObject/Projectile/ProjectileVisualCatalog.h"
-#include "GamePlay/ChampionCatalog.h"
-#include "GamePlay/ChampionRegistry.h"
-#include "GamePlay/SkillRegistry.h"
+#include "GamePlay/Champion/Catalog/ChampionCatalog.h"
+#include "GamePlay/Champion/Registry/ChampionRegistry.h"
+#include "GamePlay/Skill/Registry/SkillRegistry.h"
 #include "GamePlay/VisualHookRegistry.h"
 #include "GameObject/Champion/Ezreal/Ezreal_FxPresets.h"
 #include "Resource/Animator.h"
-#include "Renderer/ModelRenderer.h"
+#include "Renderer/Model/Renderer/ModelRenderer.h"
 #include "Shared/GameSim/Components/FormOverrideComponent.h"
 #include "Shared/GameSim/Components/HealthComponent.h"
+#include "Shared/GameSim/Components/ProjectileKindComponent.h"
 #include "Shared/GameSim/Components/ReplicatedActionComponent.h"
 #include "Shared/GameSim/Components/ReplicatedEventComponent.h"
 #include "Shared/GameSim/Feedback/GameplayFeedback.h"
-#include "UI/AttackSpeedLab.h"
+#include "Shared/GameSim/Definitions/SnapshotStateFlags.h"
+#include "UI/ChampionTuner/AttackSpeedLab.h"
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <limits>
 #include <string>
 #include <utility>
@@ -56,6 +61,39 @@ namespace
     constexpr u8_t kKillFeedObjectObjective = 3;
     constexpr u8_t kKillFeedObjectDragon = 4;
     constexpr u8_t kKillFeedObjectBaron = 5;
+
+    constexpr f32_t kElderBasicAttackVolume = 0.70f;
+    constexpr f32_t kElderExecuteVolume = 0.85f;
+    constexpr f32_t kObjectiveDeathLayerVolume = 0.55f;
+    constexpr f32_t kFlashSoundVolume = 0.85f;
+
+    constexpr const wchar_t* kElderBasicAttackSounds[] = {
+        L"LoL/Map/MAP/npc_map11_dragons_elder_sfx_audio_14_494176989.wav",
+        L"LoL/Map/MAP/npc_map11_dragons_elder_sfx_audio_20_705068370.wav",
+        L"LoL/Map/MAP/npc_map11_dragons_elder_sfx_audio_4_91742228.wav",
+    };
+    constexpr const wchar_t* kElderExecuteSound =
+        L"LoL/Map/MAP/env_map11_srx_elemental_global_sfx_audio_10_436038687.wav";
+    constexpr const wchar_t* kElderDeathSounds[] = {
+        L"LoL/Map/MAP/npc_map11_dragons_elder_sfx_audio_21_731899421.wav",
+        L"LoL/Map/MAP/npc_map11_dragons_elder_sfx_audio_12_450420562.wav",
+        L"LoL/Map/MAP/npc_map11_dragons_elder_sfx_audio_5_96367683.wav",
+    };
+    constexpr const wchar_t* kBaronDeathSounds[] = {
+        L"LoL/Map/MAP/npc_map11_baron_sfx_audio_55_805446954.wav",
+        L"LoL/Map/MAP/npc_map11_baron_sfx_audio_59_869424594.wav",
+    };
+    constexpr const wchar_t* kFlashSound =
+        L"LoL/Global/summoner_flash.wav";
+
+    template <std::size_t N>
+    void PlayObjectiveSoundLayers(
+        const wchar_t* const (&sounds)[N],
+        f32_t volume)
+    {
+        for (const wchar_t* sound : sounds)
+            CGameInstance::Get()->PlayEffect(sound, volume);
+    }
 
     eTeam TeamFromWire(u8_t value)
     {
@@ -355,6 +393,10 @@ namespace
 
     bool_t ShouldKeepEffectEventPosition(eChampion hookChampion, u8_t slot)
     {
+        if (hookChampion == eChampion::FIORA)
+            return static_cast<eSkillSlot>(slot) == eSkillSlot::W;
+        if (hookChampion == eChampion::SYLAS)
+            return static_cast<eSkillSlot>(slot) == eSkillSlot::Q;
         if (hookChampion != eChampion::KINDRED)
             return false;
 
@@ -570,17 +612,26 @@ void CEventApplier::RebaseTimeline(
     m_yasuoWindWallAnchors.clear();
     m_yasuoWindWallVisualEntities.clear();
     m_yasuoWindWallExpireTicks.clear();
+    for (const auto& [_, visuals] : m_objectiveVisualEntities)
+    {
+        for (EntityID entity : visuals)
+            DestroyEntityIfAlive(world, entity);
+    }
+    m_objectiveVisualEntities.clear();
     m_lastActionSeq.clear();
     m_seenEffectCueKeys.clear();
     m_seenKillFeedKeys.clear();
     m_snapshotProjectileNetIds.clear();
     m_snapshotEzrealFluxKeys.clear();
     m_snapshotYasuoWindWallKeys.clear();
+    m_snapshotObjectiveKeys.clear();
     m_seenProjectileHitCueKeys.clear();
     m_projectileMutationStamps.clear();
     m_ezrealFluxMutationStamps.clear();
     m_reconcileServerTick = 0u;
     m_bReconcileFullSnapshot = false;
+    m_bGameEndPending = false;
+    m_uGameEndWinningTeam = 0u;
 }
 
 void CEventApplier::OnEvent(
@@ -800,6 +851,34 @@ void CEventApplier::ApplyProjectileHit(
         m_seenProjectileHitCueKeys.clear();
     if (!m_seenProjectileHitCueKeys.insert(cueKey).second)
         return;
+
+    if (ev->kind() == static_cast<u16_t>(eProjectileKind::LeeSinQ) &&
+        ev->contactReason() == Shared::Schema::ProjectileContactReason::UnitHit)
+    {
+        const EntityID localEntity = FindLocalPlayerEntity(world);
+        const EntityID ownerEntity = ev->ownerNet() != NULL_NET_ENTITY
+            ? ResolveLiveEntity(world, entityMap, ev->ownerNet())
+            : NULL_ENTITY;
+        if (localEntity != NULL_ENTITY &&
+            ownerEntity == localEntity &&
+            world.HasComponent<ChampionComponent>(localEntity) &&
+            world.HasComponent<SkillStateComponent>(localEntity) &&
+            world.GetComponent<ChampionComponent>(localEntity).id == eChampion::LEESIN)
+        {
+            constexpr u8_t kQSlot = static_cast<u8_t>(eSkillSlot::Q);
+            SkillGameAtomBundle gameData{};
+            if (CSkillRegistry::Instance().ResolveGameAtoms(
+                    eChampion::LEESIN,
+                    kQSlot,
+                    gameData))
+            {
+                SkillSlotRuntime& qSlot =
+                    world.GetComponent<SkillStateComponent>(localEntity).slots[kQSlot];
+                qSlot.currentStage = 1u;
+                qSlot.stageWindow = gameData.stage.stageWindowSec;
+            }
+        }
+    }
 
     const Vec3 pos{ ev->posX(), ev->posY(), ev->posZ() };
     const ProjectileVisualDesc& visual = ProjectileVisualCatalog::Resolve(ev->kind());
@@ -1067,6 +1146,64 @@ void CEventApplier::BeginSnapshotReconciliation(
     m_snapshotProjectileNetIds.clear();
     m_snapshotEzrealFluxKeys.clear();
     m_snapshotYasuoWindWallKeys.clear();
+    m_snapshotObjectiveKeys.clear();
+}
+
+void CEventApplier::DestroyObjectiveVisuals(CWorld& world, u64_t objectiveKey)
+{
+    const auto it = m_objectiveVisualEntities.find(objectiveKey);
+    if (it == m_objectiveVisualEntities.end())
+        return;
+    for (EntityID visual : it->second)
+        DestroyEntityIfAlive(world, visual);
+    m_objectiveVisualEntities.erase(it);
+}
+
+void CEventApplier::ReconcileObjectiveSnapshot(
+    CWorld& world,
+    NetEntityId uNetId,
+    EntityID entity,
+    u32_t objectiveStateFlags)
+{
+    if (uNetId == NULL_NET_ENTITY || entity == NULL_ENTITY || !world.IsAlive(entity))
+        return;
+
+    struct CueFlag { u32_t flag; const char* cue; };
+    static constexpr CueFlag kCues[] =
+    {
+        { kObjectiveStateBaronFlag, "Objective.Baron.Buff" },
+        { kObjectiveStateElderFlag, "Objective.Elder.Buff" },
+        { kObjectiveStateBlueFlag, "Objective.Blue.Buff" },
+        { kObjectiveStateRedFlag, "Objective.Red.Buff" },
+        { kObjectiveStateBaronMinionFlag, "Objective.Baron.Minion" },
+    };
+    for (u8_t index = 0u;
+        index < static_cast<u8_t>(sizeof(kCues) / sizeof(kCues[0]));
+        ++index)
+    {
+        const u64_t key = (static_cast<u64_t>(uNetId) << 8u) | index;
+        if ((objectiveStateFlags & kCues[index].flag) == 0u)
+        {
+            DestroyObjectiveVisuals(world, key);
+            continue;
+        }
+        m_snapshotObjectiveKeys.insert(key);
+        const auto it = m_objectiveVisualEntities.find(key);
+        if (it != m_objectiveVisualEntities.end() && HasLiveVisualEntity(world, it->second))
+            continue;
+
+        DestroyObjectiveVisuals(world, key);
+        FxCueContext fx{};
+        fx.attachTo = entity;
+        if (world.HasComponent<TransformComponent>(entity))
+            fx.vWorldPos = world.GetComponent<TransformComponent>(entity).GetPosition();
+        fx.bOverrideLifetime = true;
+        fx.fLifetimeOverride = 3600.f;
+        fx.pFxMeshRenderer = m_pFxMeshRenderer;
+        std::vector<EntityID> spawned;
+        CFxCuePlayer::PlayAll(world, kCues[index].cue, fx, &spawned);
+        m_objectiveVisualEntities.emplace(key, std::move(spawned));
+    }
 }
 
 void CEventApplier::UpsertProjectileSnapshot(
@@ -1355,6 +1492,16 @@ void CEventApplier::EndSnapshotReconciliation(
     }
     for (u64_t wallKey : staleWallKeys)
         DestroyYasuoWindWallVisuals(world, wallKey);
+
+    std::vector<u64_t> staleObjectiveKeys;
+    staleObjectiveKeys.reserve(m_objectiveVisualEntities.size());
+    for (const auto& [objectiveKey, _] : m_objectiveVisualEntities)
+    {
+        if (m_snapshotObjectiveKeys.find(objectiveKey) == m_snapshotObjectiveKeys.end())
+            staleObjectiveKeys.push_back(objectiveKey);
+    }
+    for (u64_t objectiveKey : staleObjectiveKeys)
+        DestroyObjectiveVisuals(world, objectiveKey);
 }
 
 void CEventApplier::ApplyEffectTrigger(
@@ -1368,6 +1515,45 @@ void CEventApplier::ApplyEffectTrigger(
         return;
 
     const u32_t effectId = ev->effectId();
+    if (effectId == kObjectiveEffectElderExecute)
+    {
+        const u64_t cueKey = BuildCueKey(
+            ev->effectId(),
+            ev->sourceNet(),
+            ev->targetNet(),
+            ev->startTick(),
+            ev->flags());
+        if (m_seenEffectCueKeys.size() > 4096u)
+            m_seenEffectCueKeys.clear();
+        if (!m_seenEffectCueKeys.insert(cueKey).second)
+            return;
+
+        const EntityID target = ResolveLiveEntity(world, entityMap, ev->targetNet());
+        const EntityID source = ResolveLiveEntity(world, entityMap, ev->sourceNet());
+        FxCueContext fx{};
+        fx.attachTo = target;
+        if (target != NULL_ENTITY && world.HasComponent<TransformComponent>(target))
+            fx.vWorldPos = world.GetComponent<TransformComponent>(target).GetPosition();
+        if (source != NULL_ENTITY && world.HasComponent<TransformComponent>(source))
+        {
+            const Vec3 sourcePos = world.GetComponent<TransformComponent>(source).GetPosition();
+            const f32_t dx = fx.vWorldPos.x - sourcePos.x;
+            const f32_t dz = fx.vWorldPos.z - sourcePos.z;
+            const f32_t length = std::sqrt(dx * dx + dz * dz);
+            fx.vForward = length > 0.0001f
+                ? Vec3{ dx / length, 0.f, dz / length }
+                : Vec3{ 0.f, 0.f, 1.f };
+        }
+        fx.pFxMeshRenderer = m_pFxMeshRenderer;
+        std::vector<EntityID> spawned;
+        CFxCuePlayer::PlayAll(world, "Objective.Elder.Execute", fx, &spawned);
+        CGameInstance::Get()->PlayEffect(
+            kElderExecuteSound,
+            kElderExecuteVolume);
+        for (EntityID entity : spawned)
+            m_timelineVisualEntities.push_back(world.GetEntityHandle(entity));
+        return;
+    }
     if (effectId == kGlobalGameEndEffect)
     {
         // 넥서스 파괴 게임 종료 — 엔티티 해석 없이 latch만 세운다 (S030).
@@ -1415,6 +1601,33 @@ void CEventApplier::ApplyEffectTrigger(
                 &spawned);
             for (EntityID fxEntity : spawned)
                 m_timelineVisualEntities.push_back(world.GetEntityHandle(fxEntity));
+        }
+        return;
+    }
+
+    if (effectId == kGlobalEffectFlashBlink)
+    {
+        const u64_t cueKey = BuildCueKey(
+            ev->effectId(),
+            ev->sourceNet(),
+            ev->targetNet(),
+            ev->startTick(),
+            ev->flags());
+        if (m_seenEffectCueKeys.size() > 4096u)
+            m_seenEffectCueKeys.clear();
+        if (!m_seenEffectCueKeys.insert(cueKey).second)
+            return;
+
+        const EntityID source = ResolveLiveEntity(
+            world,
+            entityMap,
+            ev->sourceNet());
+        if (source != NULL_ENTITY &&
+            source == FindLocalPlayerEntity(world))
+        {
+            CGameInstance::Get()->PlayEffect(
+                kFlashSound,
+                kFlashSoundVolume);
         }
         return;
     }
@@ -1613,6 +1826,35 @@ void CEventApplier::ApplyEffectTrigger(
         : NULL_ENTITY;
 
     if (eventSlot == static_cast<u8_t>(eSkillSlot::BasicAttack) &&
+        source != NULL_ENTITY &&
+        world.HasComponent<JungleComponent>(source) &&
+        world.GetComponent<JungleComponent>(source).subKind == 1u)
+    {
+        const EntityID target = ev->targetNet() != NULL_NET_ENTITY
+            ? ResolveLiveEntity(world, entityMap, ev->targetNet())
+            : NULL_ENTITY;
+        FxCueContext fx{};
+        fx.attachTo = target;
+        fx.vWorldPos = pos;
+        fx.vForward = WintersMath::Normalize3D(
+            Vec3{ ev->dirX(), ev->dirY(), ev->dirZ() });
+        fx.pFxMeshRenderer = m_pFxMeshRenderer;
+        std::vector<EntityID> spawned;
+        CFxCuePlayer::PlayAll(
+            world, "Objective.Elder.BasicAttack", fx, &spawned);
+        for (EntityID spawnedEntity : spawned)
+        {
+            m_timelineVisualEntities.push_back(
+                world.GetEntityHandle(spawnedEntity));
+        }
+        const std::size_t soundIndex = static_cast<std::size_t>(
+            cueKey % std::size(kElderBasicAttackSounds));
+        CGameInstance::Get()->PlayEffect(
+            kElderBasicAttackSounds[soundIndex],
+            kElderBasicAttackVolume);
+    }
+
+    if (eventSlot == static_cast<u8_t>(eSkillSlot::BasicAttack) &&
         source != NULL_ENTITY)
     {
         const bool_t bAlreadyDrivenByAction =
@@ -1666,6 +1908,8 @@ void CEventApplier::ApplyEffectTrigger(
         ctx.fEffectLifetimeSec = ev->durationMs() > 0u
             ? static_cast<f32_t>(ev->durationMs()) / 1000.f
             : 0.f;
+        ctx.fEffectLength = ev->effectLength();
+        ctx.fEffectHalfWidth = ev->effectHalfWidth();
         ctx.pFxMeshRenderer = m_pFxMeshRenderer;
         ctx.bAuthoritativeEvent = true;
 
@@ -1803,6 +2047,19 @@ void CEventApplier::ApplyKillFeed(
     if (!m_seenKillFeedKeys.insert(killFeedKey).second)
         return;
 
+    if (objectKind == kKillFeedObjectDragon)
+    {
+        PlayObjectiveSoundLayers(
+            kElderDeathSounds,
+            kObjectiveDeathLayerVolume);
+    }
+    else if (objectKind == kKillFeedObjectBaron)
+    {
+        PlayObjectiveSoundLayers(
+            kBaronDeathSounds,
+            kObjectiveDeathLayerVolume);
+    }
+
     const eTeam localTeam = ResolveLocalTeamForKillFeed(world);
     const eTeam sourceTeam = TeamFromWire(ev->sourceTeam());
     const eTeam targetTeam = TeamFromWire(ev->targetTeam());
@@ -1888,9 +2145,13 @@ bool_t CEventApplier::PlayReplicatedActionVisual(
     const auto& champion = world.GetComponent<ChampionComponent>(entity);
     eChampion animationChampion = champion.id;
     u8_t replicatedSourceSlot = SlotFromReplicatedAction(actionId);
+    u32_t actionSequence = 0u;
+    u8_t basicAttackVariantIndex = 0u;
+    u8_t basicAttackVariantCount = 0u;
     if (world.HasComponent<ReplicatedActionComponent>(entity))
     {
         const auto& action = world.GetComponent<ReplicatedActionComponent>(entity);
+        actionSequence = action.sequence;
         replicatedSourceSlot = action.sourceSlot;
         if (action.sourceChampion != eChampion::NONE &&
             action.sourceChampion != eChampion::END)
@@ -1943,9 +2204,17 @@ bool_t CEventApplier::PlayReplicatedActionVisual(
                 animationChampion,
                 static_cast<u8_t>(eSkillSlot::BasicAttack));
         }
-        const char* pAnimKey = actionStage >= 2u && def && def->stage2AnimKey
+        const bool_t bStage2 =
+            actionStage >= 2u && def && def->stage2AnimKey;
+        const char* pAnimKey = bStage2
             ? def->stage2AnimKey
-            : cd->basicAttackKey;
+            : ClientData::ResolveRuntimeChampionBasicAttackAnimation(
+                animationChampion,
+                actionSequence > 0u ? actionSequence - 1u : 0u,
+                &basicAttackVariantIndex,
+                &basicAttackVariantCount);
+        if (!pAnimKey)
+            pAnimKey = cd->basicAttackKey;
         animName = PrefixAnim(*cd, pAnimKey);
         break;
     }
@@ -2029,6 +2298,25 @@ bool_t CEventApplier::PlayReplicatedActionVisual(
             false,
             playSpeed);
 #if defined(_DEBUG)
+        if (id == eReplicatedActionId::BasicAttack)
+        {
+            static u32_t s_basicAttackVariantTraceCount = 0u;
+            if (s_basicAttackVariantTraceCount < 64u)
+            {
+                char msg[256]{};
+                sprintf_s(
+                    msg,
+                    "[BasicAttackVariant][Event] champion=%u seq=%u variant=%u/%u anim=%s played=%u\n",
+                    static_cast<u32_t>(animationChampion),
+                    actionSequence,
+                    static_cast<u32_t>(basicAttackVariantIndex),
+                    static_cast<u32_t>(basicAttackVariantCount),
+                    animName.c_str(),
+                    bPlayed ? 1u : 0u);
+                OutputDebugStringA(msg);
+                ++s_basicAttackVariantTraceCount;
+            }
+        }
         if (animationChampion == eChampion::SYLAS &&
             id == eReplicatedActionId::BasicAttack &&
             actionStage >= 2u)

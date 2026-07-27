@@ -1,6 +1,6 @@
 #pragma once
 
-#include "GamePlay/SkillHookContext.h"
+#include "GamePlay/Skill/HookContext/SkillHookContext.h"
 
 namespace Zed
 {

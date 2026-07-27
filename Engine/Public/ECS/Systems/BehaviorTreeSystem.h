@@ -2,7 +2,7 @@
 
 #include "Engine_Defines.h"
 #include "WintersAPI.h"
-#include "AI/BehaviorTree.h"
+#include "AI/BT/BehaviorTree.h"
 #include "ECS/ISystem.h"
 
 #include <memory>

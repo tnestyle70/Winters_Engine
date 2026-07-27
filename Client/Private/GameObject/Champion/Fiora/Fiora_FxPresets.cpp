@@ -194,6 +194,47 @@ namespace
         return spawned;
     }
 
+    void ConfigureRiposteIndicator(
+        CWorld& world,
+        EntityID owner,
+        const Vec3& direction,
+        f32_t length,
+        f32_t halfWidth,
+        const std::vector<EntityID>& spawned)
+    {
+        const Vec3 origin = ResolvePosition(world, owner);
+        const Vec3 forward = ResolveForward(direction);
+        const Vec3 midpoint{
+            origin.x + forward.x * length * 0.5f,
+            origin.y + 0.05f,
+            origin.z + forward.z * length * 0.5f
+        };
+
+        for (const EntityID entity : spawned)
+        {
+            if (!world.HasComponent<FxBillboardComponent>(entity))
+                continue;
+
+            FxBillboardComponent& fx =
+                world.GetComponent<FxBillboardComponent>(entity);
+            if (fx.renderType != eFxRenderType::GroundDecal)
+                continue;
+
+            fx.attachTo = NULL_ENTITY;
+            fx.vAttachOffset = {};
+            fx.anchor.eAnchorType = eFxAnchorType::World;
+            fx.anchor.eFallback = eFxAnchorFallback::WorldPosition;
+            fx.anchor.vAnchorOffset = {};
+            fx.vWorldPos = midpoint;
+            fx.fWidth = length;
+            fx.fHeight = halfWidth * 2.f;
+            fx.fYaw = WintersMath::YawFromDirectionXZ(forward) -
+                WintersMath::kPi * 0.5f;
+            fx.bDestroyWhenAttachInvalid = false;
+            fx.lifecycle.bKillWhenAnchorInvalid = false;
+        }
+    }
+
     void ApplyVitalOffset(CWorld& world, const std::vector<EntityID>& spawned, u8_t direction)
     {
         const Vec3 outward = ResolveCardinalOutward(direction);
@@ -277,26 +318,48 @@ namespace Fiora::Fx
         PlayAttached(world, kCueQCast, owner, dir, lifetime);
     }
 
-    void SpawnWParryActive(CWorld& world, EntityID owner, const Vec3& dir, f32_t duration)
+    void SpawnWParryActive(CWorld& world, EntityID owner, const Vec3& dir,
+        f32_t length, f32_t halfWidth, f32_t duration)
     {
         ClearOwnerVisual(world, s_vecWParryVisuals, owner);
         const std::vector<EntityID> spawned =
             PlayAttached(world, kCueWCast, owner, dir, duration);
+        ConfigureRiposteIndicator(
+            world, owner, dir, length, halfWidth, spawned);
         StoreOwnerVisual(world, s_vecWParryVisuals, owner, spawned);
     }
 
-    void SpawnWParrySuccess(CWorld& world, EntityID owner, const Vec3& dir, f32_t duration)
+    void SpawnWParrySuccess(CWorld& world, EntityID owner, const Vec3& dir,
+        f32_t length, f32_t halfWidth, f32_t duration)
     {
         ClearOwnerVisual(world, s_vecWParryVisuals, owner);
         const std::vector<EntityID> spawned =
             PlayAttached(world, kCueWParrySuccess, owner, dir, duration);
+        ConfigureRiposteIndicator(
+            world, owner, dir, length, halfWidth, spawned);
         StoreOwnerVisual(world, s_vecWParryVisuals, owner, spawned);
     }
 
-    void SpawnWRelease(CWorld& world, EntityID owner, const Vec3& dir, f32_t lifetime)
+    void SpawnWRelease(CWorld& world, EntityID owner, const Vec3& dir,
+        const Vec3& endWorldPos, f32_t halfWidth, f32_t lifetime)
     {
         ClearOwnerVisual(world, s_vecWParryVisuals, owner);
-        PlayAttached(world, kCueWRelease, owner, dir, lifetime);
+        if (owner == NULL_ENTITY || !world.IsAlive(owner))
+            return;
+
+        FxCueContext cue{};
+        cue.vWorldPos = ResolvePosition(world, owner);
+        cue.vForward = ResolveForward(dir);
+        cue.vEndWorldPos = endWorldPos;
+        cue.bOverrideEndWorldPos = true;
+        cue.bOverrideSize = true;
+        cue.fWidthOverride = halfWidth * 2.f;
+        if (lifetime > 0.f)
+        {
+            cue.bOverrideLifetime = true;
+            cue.fLifetimeOverride = lifetime;
+        }
+        CFxCuePlayer::PlayAll(world, kCueWRelease, cue, nullptr);
     }
 
     void SpawnEBladeworkBuff(CWorld& world, EntityID owner, f32_t duration)

@@ -15,8 +15,9 @@ import (
 )
 
 type fakeRepository struct {
-	item       Replay
-	readyCalls int
+	item             Replay
+	readyCalls       int
+	completedPlayers []MatchCompletionPlayer
 }
 
 func (f *fakeRepository) ReserveUpload(
@@ -73,7 +74,12 @@ func (f *fakeRepository) ListAuthorized(
 
 func (f *fakeRepository) MarkDownloaded(context.Context, uuid.UUID, uuid.UUID) error { return nil }
 func (f *fakeRepository) Hide(context.Context, uuid.UUID, uuid.UUID) error           { return nil }
-func (f *fakeRepository) CompleteMatch(context.Context, uuid.UUID, []MatchCompletionPlayer) error {
+func (f *fakeRepository) CompleteMatch(
+	_ context.Context,
+	_ uuid.UUID,
+	players []MatchCompletionPlayer,
+) error {
+	f.completedPlayers = append([]MatchCompletionPlayer(nil), players...)
 	return nil
 }
 
@@ -196,6 +202,43 @@ func TestInternalRoutesRequireCredential(t *testing.T) {
 	handler.InternalRoutes().ServeHTTP(responseRecorder, request)
 	if responseRecorder.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want %d", responseRecorder.Code, http.StatusUnauthorized)
+	}
+}
+
+func TestCompleteMatchAcceptsDynamicParticipantCounts(t *testing.T) {
+	for _, count := range []int{1, 2, 3, 4, 10} {
+		t.Run(fmt.Sprintf("players_%d", count), func(t *testing.T) {
+			repository := &fakeRepository{}
+			service := NewService(repository, &fakeStorage{}, testReplayConfig())
+			players := make([]MatchCompletionPlayer, 0, count)
+			for index := 0; index < count; index++ {
+				players = append(players, MatchCompletionPlayer{
+					UserID: uuid.New(), Result: "win",
+					PerspectiveNetID: int64(index + 1),
+				})
+			}
+			if err := service.CompleteMatch(
+				context.Background(), uuid.New(),
+				MatchCompletionRequest{Players: players}); err != nil {
+				t.Fatal(err)
+			}
+			if len(repository.completedPlayers) != count {
+				t.Fatalf("repository players = %d, want %d",
+					len(repository.completedPlayers), count)
+			}
+		})
+	}
+}
+
+func TestCompleteMatchRejectsDuplicatePerspective(t *testing.T) {
+	service := NewService(&fakeRepository{}, &fakeStorage{}, testReplayConfig())
+	err := service.CompleteMatch(
+		context.Background(), uuid.New(), MatchCompletionRequest{Players: []MatchCompletionPlayer{
+			{UserID: uuid.New(), Result: "win", PerspectiveNetID: 7},
+			{UserID: uuid.New(), Result: "loss", PerspectiveNetID: 7},
+		}})
+	if !errors.Is(err, apperr.ErrInvalidInput) {
+		t.Fatalf("duplicate perspective error = %v, want invalid input", err)
 	}
 }
 

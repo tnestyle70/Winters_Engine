@@ -49,7 +49,72 @@ HRESULT CSound_Manager::Initialize()
 
 void CSound_Manager::Tick()
 {
-    if (m_pSystem) m_pSystem->update();
+    if (!m_pSystem)
+        return;
+
+    UpdateApplicationFocusMute();
+    m_pSystem->update();
+}
+
+void CSound_Manager::SetMuteWhenApplicationInactive(bool_t bEnabled)
+{
+    m_bMuteWhenApplicationInactive = bEnabled;
+    m_bFocusMuteInitialized = false;
+    if (!bEnabled)
+        ApplyApplicationFocusMute(false);
+}
+
+bool_t CSound_Manager::ApplyApplicationFocusMute(bool_t bMuted)
+{
+    if (!m_pSystem)
+        return false;
+
+    FMOD::ChannelGroup* pMaster = nullptr;
+    const FMOD_RESULT groupResult =
+        m_pSystem->getMasterChannelGroup(&pMaster);
+    if (groupResult != FMOD_OK || !pMaster)
+    {
+        OutputDebugStringA("[Sound][FocusMute] master group unavailable\n");
+        return false;
+    }
+
+    const FMOD_RESULT muteResult = pMaster->setMute(bMuted);
+    if (muteResult != FMOD_OK)
+    {
+        OutputDebugStringA("[Sound][FocusMute] setMute failed\n");
+        return false;
+    }
+
+    m_bFocusMuted = bMuted;
+    m_bFocusMuteInitialized = true;
+    return true;
+}
+
+void CSound_Manager::UpdateApplicationFocusMute()
+{
+    if (!m_bMuteWhenApplicationInactive)
+        return;
+
+    const HWND hForeground = GetForegroundWindow();
+    DWORD foregroundProcessId = 0u;
+    if (hForeground)
+        GetWindowThreadProcessId(hForeground, &foregroundProcessId);
+
+    const bool_t bShouldMute =
+        foregroundProcessId != GetCurrentProcessId();
+    if (m_bFocusMuteInitialized && m_bFocusMuted == bShouldMute)
+        return;
+    if (!ApplyApplicationFocusMute(bShouldMute))
+        return;
+
+    char message[128]{};
+    sprintf_s(
+        message,
+        "[Sound][FocusMute] pid=%lu foregroundPid=%lu muted=%u\n",
+        static_cast<unsigned long>(GetCurrentProcessId()),
+        static_cast<unsigned long>(foregroundProcessId),
+        bShouldMute ? 1u : 0u);
+    OutputDebugStringA(message);
 }
 
 // ─────────────────────────────────────────────────────────────

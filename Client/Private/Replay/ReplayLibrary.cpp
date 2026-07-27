@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <fstream>
+#include <limits>
 #include <utility>
 
 namespace
@@ -52,6 +54,12 @@ namespace
 
 			std::error_code sizeEc;
 			item.fileSizeBytes = entry.file_size(sizeEc);
+			if (!bLocalDebug)
+			{
+				CReplayLibrary::ReadReplayPerspectiveMetadata(
+					item.path,
+					item.perspectiveNetId);
+			}
 			items.push_back(std::move(item));
 		}
 
@@ -101,6 +109,102 @@ wstring_t CReplayLibrary::GetAccountReplayCacheDirectory(
 wstring_t CReplayLibrary::GetLocalDebugReplayDirectory()
 {
 	return L"Replay";
+}
+
+eReplayPerspectiveMetadataStatus CReplayLibrary::ReadReplayPerspectiveMetadata(
+	const wstring_t& replayPath,
+	u32_t& outPerspectiveNetId)
+{
+	outPerspectiveNetId = 0u;
+	if (replayPath.empty())
+		return eReplayPerspectiveMetadataStatus::Invalid;
+
+	const std::filesystem::path sidecar = replayPath + L".perspective";
+	std::error_code ec;
+	const bool_t exists = std::filesystem::exists(sidecar, ec);
+	if (ec)
+		return eReplayPerspectiveMetadataStatus::Invalid;
+	if (!exists)
+		return eReplayPerspectiveMetadataStatus::Missing;
+
+	std::ifstream input(sidecar, std::ios::binary);
+	u64_t value = 0u;
+	if (!(input >> value) || value == 0u ||
+		value > (std::numeric_limits<u32_t>::max)())
+	{
+		return eReplayPerspectiveMetadataStatus::Invalid;
+	}
+	input >> std::ws;
+	if (!input.eof())
+		return eReplayPerspectiveMetadataStatus::Invalid;
+
+	outPerspectiveNetId = static_cast<u32_t>(value);
+	return eReplayPerspectiveMetadataStatus::Valid;
+}
+
+bool_t CReplayLibrary::PublishAccountReplayCache(
+	const wstring_t& temporaryReplayPath,
+	const wstring_t& finalReplayPath,
+	u32_t perspectiveNetId,
+	std::string& outError)
+{
+	outError.clear();
+	const std::filesystem::path temporaryReplay(temporaryReplayPath);
+	const std::filesystem::path finalReplay(finalReplayPath);
+	if (perspectiveNetId == 0u || temporaryReplay.empty() ||
+		finalReplay.empty() || temporaryReplay == finalReplay)
+	{
+		outError = "invalid replay cache publish metadata";
+		return false;
+	}
+
+	std::error_code ec;
+	if (!std::filesystem::is_regular_file(temporaryReplay, ec) || ec)
+	{
+		outError = "temporary replay cache file is unavailable";
+		return false;
+	}
+	const bool_t finalReplayExisted = std::filesystem::exists(finalReplay, ec);
+	if (ec)
+	{
+		outError = "replay cache destination is unavailable";
+		return false;
+	}
+
+	const std::filesystem::path sidecar =
+		finalReplay.wstring() + L".perspective";
+	const std::filesystem::path temporarySidecar =
+		sidecar.wstring() + L".part";
+	std::filesystem::remove(temporarySidecar, ec);
+	ec.clear();
+	std::ofstream output(
+		temporarySidecar,
+		std::ios::binary | std::ios::trunc);
+	output << perspectiveNetId << '\n';
+	output.flush();
+	const bool_t outputGood = output.good();
+	output.close();
+	if (!outputGood || !MoveFileExW(
+		temporarySidecar.c_str(),
+		sidecar.c_str(),
+		MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+	{
+		std::filesystem::remove(temporarySidecar, ec);
+		outError = "replay perspective metadata write failed";
+		return false;
+	}
+
+	if (!MoveFileExW(
+		temporaryReplay.c_str(),
+		finalReplay.c_str(),
+		MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+	{
+		if (!finalReplayExisted)
+			std::filesystem::remove(sidecar, ec);
+		outError = "downloaded replay cache publish failed";
+		return false;
+	}
+	return true;
 }
 
 std::vector<ReplayListItem> CReplayLibrary::ListAccountReplayCache(

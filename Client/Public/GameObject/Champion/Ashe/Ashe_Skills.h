@@ -1,6 +1,6 @@
 #pragma once
 
-#include "GamePlay/SkillHookContext.h"
+#include "GamePlay/Skill/HookContext/SkillHookContext.h"
 #include "GamePlay/VisualHookRegistry.h"
 #include "Shared/GameSim/Systems/GameplayHookRegistry/GameplayHookRegistry.h"
 

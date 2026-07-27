@@ -3,7 +3,7 @@
 #include "ActorHUDPanel.h"
 #include "Framework/CEngineApp.h"
 #include "Manager/UI/LuaUIHost.h"
-#include "RHI/RHITypes.h"
+#include "RHI/Interface/RHITypes.h"
 #include "Core/CInput.h"
 #include "ProfilerAPI.h"
 #include "WintersMath.h"
@@ -60,6 +60,8 @@ namespace
     constexpr const wchar_t* kPathPingMissing = L"Resource/Texture/UI/ux/minimap/pings/mia_new.png";
     constexpr const wchar_t* kPathOffscreenPingAtlas = L"Resource/Texture/UI/HUD/offscreenping_atlas.png";
     constexpr const wchar_t* kPathStatsPanelAtlas = L"Resource/Texture/UI/HUD/statspanel_atlas.png";
+    constexpr const wchar_t* kPathObjectiveAlignmentAtlas =
+        L"Resource/Texture/UI/HUD/objectivealignment_atlas.png";
     constexpr const wchar_t* kPathAbilityAtlas = L"Resource/Texture/UI/HUD/clarity_abilityatlas.png";
     constexpr const wchar_t* kPathActorHUDDefault = L"Resource/Texture/UI/HUD_Irelia_2.png";
     constexpr const wchar_t* kPathSkillRankPip = L"Resource/Texture/Character/Irelia/particles/defaultcoloroverlifetime.png";
@@ -133,6 +135,22 @@ namespace
 
         OutPath = std::filesystem::path(LocalAppData) /
             L"Winters" / L"Developer" / L"status_panel_layout.ini";
+        return true;
+    }
+
+    bool_t BuildWorldHealthBarLayoutSettingsPath(
+        std::filesystem::path& outPath)
+    {
+        wchar_t localAppData[32768]{};
+        const DWORD length = GetEnvironmentVariableW(
+            L"LOCALAPPDATA",
+            localAppData,
+            static_cast<DWORD>(std::size(localAppData)));
+        if (length == 0u || length >= std::size(localAppData))
+            return false;
+
+        outPath = std::filesystem::path(localAppData) /
+            L"Winters" / L"Developer" / L"world_health_bars.ini";
         return true;
     }
 
@@ -250,6 +268,71 @@ namespace
 
         OutValue = Parsed;
         return true;
+    }
+
+    bool_t DrawLabeledSliderFloat(
+        const char* pLabel,
+        f32_t* pValue,
+        f32_t minimum,
+        f32_t maximum,
+        const char* pFormat)
+    {
+        if (!pLabel || !pValue)
+            return false;
+
+        bool_t changed = false;
+        ImGui::PushID(pLabel);
+        if (ImGui::BeginTable(
+                "##ScalarRow",
+                2,
+                ImGuiTableFlags_SizingStretchProp |
+                    ImGuiTableFlags_NoSavedSettings))
+        {
+            ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 175.f);
+            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(pLabel);
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            changed = ImGui::SliderFloat(
+                "##Value", pValue, minimum, maximum, pFormat);
+            ImGui::EndTable();
+        }
+        ImGui::PopID();
+        return changed;
+    }
+
+    bool_t DrawLabeledCombo(
+        const char* pLabel,
+        i32_t* pSelected,
+        const char* const* ppItems,
+        i32_t itemCount)
+    {
+        if (!pLabel || !pSelected || !ppItems || itemCount <= 0)
+            return false;
+
+        bool_t changed = false;
+        ImGui::PushID(pLabel);
+        if (ImGui::BeginTable(
+                "##ComboRow",
+                2,
+                ImGuiTableFlags_SizingStretchProp |
+                    ImGuiTableFlags_NoSavedSettings))
+        {
+            ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 175.f);
+            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(pLabel);
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            changed = ImGui::Combo(
+                "##Value", pSelected, ppItems, itemCount);
+            ImGui::EndTable();
+        }
+        ImGui::PopID();
+        return changed;
     }
 
 
@@ -862,6 +945,122 @@ bool_t CUI_Manager::SaveStatusPanelLayoutSettings()
     return true;
 }
 
+bool_t CUI_Manager::LoadWorldHealthBarLayoutSettings()
+{
+    std::filesystem::path path;
+    if (!BuildWorldHealthBarLayoutSettingsPath(path))
+        return false;
+    std::error_code existsError;
+    if (!std::filesystem::exists(path, existsError) || existsError)
+        return false;
+
+    std::unordered_map<std::string, std::string> values;
+    if (!ReadStatusPanelSettingValues(path, values))
+        return false;
+
+    u32_t version = 0u;
+    bool_t show = true;
+    f32_t championWidth = 0.f;
+    f32_t championHeight = 0.f;
+    f32_t championYOffset = 0.f;
+    f32_t championLevelX = 0.f;
+    f32_t championLevelY = 0.f;
+    f32_t championLevelFontScale = 0.f;
+    f32_t minionWidth = 0.f;
+    f32_t minionHeight = 0.f;
+    f32_t minionYOffset = 0.f;
+    f32_t structureWidth = 0.f;
+    f32_t structureHeight = 0.f;
+    f32_t structureYOffset = 0.f;
+    f32_t structureScreenX = 0.f;
+    f32_t structureScreenY = 0.f;
+    const bool_t valid =
+        ReadStatusPanelU32(values, "version", version) && version == 1u &&
+        ReadStatusPanelBool(values, "show", show) &&
+        ReadStatusPanelFloat(values, "championWidth", 20.f, 200.f, championWidth) &&
+        ReadStatusPanelFloat(values, "championHeight", 3.f, 32.f, championHeight) &&
+        ReadStatusPanelFloat(values, "championYOffset", 0.5f, 6.f, championYOffset) &&
+        ReadStatusPanelFloat(values, "championLevelX", -80.f, 20.f, championLevelX) &&
+        ReadStatusPanelFloat(values, "championLevelY", -30.f, 30.f, championLevelY) &&
+        ReadStatusPanelFloat(values, "championLevelFontScale", 0.5f, 2.f, championLevelFontScale) &&
+        ReadStatusPanelFloat(values, "minionWidth", 20.f, 100.f, minionWidth) &&
+        ReadStatusPanelFloat(values, "minionHeight", 3.f, 16.f, minionHeight) &&
+        ReadStatusPanelFloat(values, "minionYOffset", 0.5f, 3.f, minionYOffset) &&
+        ReadStatusPanelFloat(values, "structureWidth", 50.f, 240.f, structureWidth) &&
+        ReadStatusPanelFloat(values, "structureHeight", 6.f, 40.f, structureHeight) &&
+        ReadStatusPanelFloat(values, "structureYOffset", 1.f, 8.f, structureYOffset) &&
+        ReadStatusPanelFloat(values, "structureScreenX", -120.f, 120.f, structureScreenX) &&
+        ReadStatusPanelFloat(values, "structureScreenY", -120.f, 120.f, structureScreenY);
+    if (!valid)
+        return false;
+
+    m_bShowHealthBars = show;
+    m_fHPBarWidth = championWidth;
+    m_fHPBarHeight = championHeight;
+    m_fHPBarYOffset = championYOffset;
+    m_fChampionLevelOffsetX = championLevelX;
+    m_fChampionLevelOffsetY = championLevelY;
+    m_fChampionLevelFontScale = championLevelFontScale;
+    m_fUnitHPBarWidth = minionWidth;
+    m_fUnitHPBarHeight = minionHeight;
+    m_fUnitHPBarYOffset = minionYOffset;
+    m_fStructureHPBarWidth = structureWidth;
+    m_fStructureHPBarHeight = structureHeight;
+    m_fStructureHPBarYOffset = structureYOffset;
+    m_fStructureHPBarScreenOffsetX = structureScreenX;
+    m_fStructureHPBarScreenOffsetY = structureScreenY;
+    return true;
+}
+
+bool_t CUI_Manager::SaveWorldHealthBarLayoutSettings()
+{
+    std::filesystem::path path;
+    if (!BuildWorldHealthBarLayoutSettingsPath(path))
+        return false;
+    std::error_code directoryError;
+    std::filesystem::create_directories(path.parent_path(), directoryError);
+    if (directoryError)
+        return false;
+
+    std::filesystem::path temporaryPath = path;
+    temporaryPath += L".tmp";
+    FILE* file = nullptr;
+    if (_wfopen_s(&file, temporaryPath.c_str(), L"wb") != 0 || !file)
+        return false;
+    const i32_t writeResult = fprintf(
+        file,
+        "version=1\nshow=%u\n"
+        "championWidth=%.9g\nchampionHeight=%.9g\nchampionYOffset=%.9g\n"
+        "championLevelX=%.9g\nchampionLevelY=%.9g\nchampionLevelFontScale=%.9g\n"
+        "minionWidth=%.9g\nminionHeight=%.9g\nminionYOffset=%.9g\n"
+        "structureWidth=%.9g\nstructureHeight=%.9g\nstructureYOffset=%.9g\n"
+        "structureScreenX=%.9g\nstructureScreenY=%.9g\n",
+        m_bShowHealthBars ? 1u : 0u,
+        m_fHPBarWidth, m_fHPBarHeight, m_fHPBarYOffset,
+        m_fChampionLevelOffsetX, m_fChampionLevelOffsetY,
+        m_fChampionLevelFontScale,
+        m_fUnitHPBarWidth, m_fUnitHPBarHeight, m_fUnitHPBarYOffset,
+        m_fStructureHPBarWidth, m_fStructureHPBarHeight,
+        m_fStructureHPBarYOffset,
+        m_fStructureHPBarScreenOffsetX, m_fStructureHPBarScreenOffsetY);
+    const i32_t flushResult = fflush(file);
+    const i32_t closeResult = fclose(file);
+    if (writeResult < 0 || flushResult != 0 || closeResult != 0)
+    {
+        DeleteFileW(temporaryPath.c_str());
+        return false;
+    }
+    if (!MoveFileExW(
+            temporaryPath.c_str(),
+            path.c_str(),
+            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+    {
+        DeleteFileW(temporaryPath.c_str());
+        return false;
+    }
+    return true;
+}
+
 HRESULT CUI_Manager::Initialize(CWorld* pWorld,
     IRHIDevice* pDevice,
     uint32_t iWinSizeX, uint32_t iWinSizeY)
@@ -875,6 +1074,8 @@ HRESULT CUI_Manager::Initialize(CWorld* pWorld,
     m_StatusPanelLayout = StatusPanelLayout{};
     m_strStatusPanelLayoutSaveMessage.clear();
     LoadStatusPanelLayoutSettings();
+    m_strWorldHealthBarLayoutSaveMessage.clear();
+    LoadWorldHealthBarLayoutSettings();
 
     m_pRHIUIRenderer = CUIRenderer::Create(pDevice);
     if (!m_pRHIUIRenderer)
@@ -1016,6 +1217,7 @@ void CUI_Manager::Shutdown()
     ReleaseSRV(m_pSRV_KillFeedTowerRed);
     ReleaseSRV(m_pSRV_KillFeedInhibitorBlue);
     ReleaseSRV(m_pSRV_KillFeedInhibitorRed);
+    ReleaseSRV(m_pSRV_KillFeedObjectiveAtlas);
     m_KillFeedPortraits.clear();
     m_KillFeedBanners.clear();
     m_InGameShopAtlasManifest.ForEachTexture(
@@ -1184,6 +1386,7 @@ void CUI_Manager::LoadActorHUDAssets()
     {
         OutputDebugStringA("[UI_Manager] hud_irelia_layout.json load failed - using built-in HUD layout\n");
     }
+    m_fHUDReferenceAlpha = m_pActorHudPanel->GetReferenceAlpha();
 
     const u8_t iInitialActorContentId =
         (m_iPlayerActorContentId != kUIContentEnd) ? m_iPlayerActorContentId : kUIContentDefault;
@@ -3060,6 +3263,12 @@ void* CUI_Manager::FindOrLoadKillFeedObjectIcon(
             pPath = kPathKillFeedInhibitorRed;
         }
     }
+    else if (iObjectKind == kKillFeedObjectDragon ||
+        iObjectKind == kKillFeedObjectBaron)
+    {
+        ppSRV = &m_pSRV_KillFeedObjectiveAtlas;
+        pPath = kPathObjectiveAlignmentAtlas;
+    }
 
     if (!ppSRV || !pPath)
         return nullptr;
@@ -3069,7 +3278,8 @@ void* CUI_Manager::FindOrLoadKillFeedObjectIcon(
 }
 
 void CUI_Manager::DrawKillFeedCircleImage(ImDrawList* pDraw, const ImVec2& vCenter,
-    f32_t fRadius, void* pSRV, ImU32 iTintColor, ImU32 iBorderColor)
+    f32_t fRadius, void* pSRV, ImU32 iTintColor, ImU32 iBorderColor,
+    const ImVec2& vUVMin, const ImVec2& vUVMax)
 {
     if (!pDraw || fRadius <= 0.f)
         return;
@@ -3082,8 +3292,8 @@ void CUI_Manager::DrawKillFeedCircleImage(ImDrawList* pDraw, const ImVec2& vCent
             pSRV,
             min,
             max,
-            ImVec2(0.f, 0.f),
-            ImVec2(1.f, 1.f),
+            vUVMin,
+            vUVMax,
             iTintColor,
             fRadius,
             ImDrawFlags_RoundCornersAll);
@@ -3217,19 +3427,40 @@ void CUI_Manager::DrawKillFeedBanners(ImDrawList* pDraw, f32_t fDeltaTime)
         }
 
         if (banner.iObjectKind == kKillFeedObjectStructure ||
-            banner.iObjectKind == kKillFeedObjectObjective)
+            banner.iObjectKind == kKillFeedObjectObjective ||
+            banner.iObjectKind == kKillFeedObjectDragon ||
+            banner.iObjectKind == kKillFeedObjectBaron)
         {
             if (void* pObjectIcon = FindOrLoadKillFeedObjectIcon(
                     banner.iObjectKind,
                     banner.iTargetTeam))
             {
+                ImVec2 uvMin(0.f, 0.f);
+                ImVec2 uvMax(1.f, 1.f);
+                if (banner.iObjectKind == kKillFeedObjectDragon)
+                {
+                    uvMin = UI_StatsPanelAtlasUV(284.f, 164.f);
+                    uvMax = UI_StatsPanelAtlasUV(352.f, 232.f);
+                }
+                else if (banner.iObjectKind == kKillFeedObjectBaron)
+                {
+                    uvMin = UI_StatsPanelAtlasUV(436.f, 240.f);
+                    uvMax = UI_StatsPanelAtlasUV(504.f, 308.f);
+                }
+                const ImU32 objectBorderColor =
+                    (banner.iObjectKind == kKillFeedObjectDragon ||
+                        banner.iObjectKind == kKillFeedObjectBaron)
+                    ? neutralColor
+                    : (banner.bSourceAlly ? enemyColor : allyColor);
                 DrawKillFeedCircleImage(
                     pDraw,
                     targetCenter,
                     kRadius,
                     pObjectIcon,
                     tintColor,
-                    banner.bSourceAlly ? enemyColor : allyColor);
+                    objectBorderColor,
+                    uvMin,
+                    uvMax);
                 continue;
             }
         }
@@ -4160,10 +4391,10 @@ static HealthBarScreenRects BuildHealthBarScreenRects(
     const f32_t effectiveHeight = bHasResource ? height : height * 0.68f;
     rects.BarMin = ImVec2(
         center.x - width * 0.5f,
-        center.y - effectiveHeight * 0.5f);
+        center.y - height * 0.5f);
     rects.BarMax = ImVec2(
         center.x + width * 0.5f,
-        center.y + effectiveHeight * 0.5f);
+        rects.BarMin.y + effectiveHeight);
     rects.FillMin = ImVec2(
         rects.BarMin.x + width * 0.012f,
         rects.BarMin.y + effectiveHeight * 0.08f);
@@ -4179,6 +4410,34 @@ static HealthBarScreenRects BuildHealthBarScreenRects(
         rects.BarMax.x - width * 0.012f,
         rects.BarMax.y - height * 0.10f);
     return rects;
+}
+
+static void DrawChampionLevelText(
+    ImDrawList* pDraw,
+    ImFont* pFont,
+    const HealthBarScreenRects& rects,
+    u8_t iLevel,
+    f32_t fOffsetX,
+    f32_t fOffsetY,
+    f32_t fFontScale)
+{
+    if (!pDraw || !pFont || iLevel == 0u)
+        return;
+
+    char levelText[4]{};
+    sprintf_s(levelText, "%u", static_cast<u32_t>(iLevel));
+    const f32_t fontSize =
+        (std::max)(8.f, pFont->LegacySize * fFontScale);
+    const ImVec2 position(
+        rects.BarMin.x + fOffsetX,
+        rects.BarMin.y + fOffsetY);
+    UI_DrawOutlinedText(
+        pDraw,
+        pFont,
+        fontSize,
+        position,
+        IM_COL32(245, 245, 238, 255),
+        levelText);
 }
 
 static void DrawHealthBarcode(ImDrawList* pDraw,
@@ -4242,6 +4501,7 @@ void CUI_Manager::DrawHealthBars(ImDrawList* pDraw, const DirectX::XMMATRIX& mVP
     const f32_t w = m_fHPBarWidth;
     const f32_t h = m_fHPBarHeight;
     const f32_t yOff = m_fHPBarYOffset;
+    ImFont* pLevelFont = FindUIFont("hud");
 
     for (const UIWorldHealthBarDesc& Bar : m_WorldHealthBars)
     {
@@ -4342,6 +4602,14 @@ void CUI_Manager::DrawHealthBars(ImDrawList* pDraw, const DirectX::XMMATRIX& mVP
 
         DrawHealthBarcode(pDraw, rects.FillMin, rects.FillMax, Bar.fMaximum);
         pDraw->AddRect(rects.BarMin, rects.BarMax, IM_COL32(0, 0, 0, 240), 0.f, 0, 1.25f);
+        DrawChampionLevelText(
+            pDraw,
+            pLevelFont,
+            rects,
+            Bar.iLevel,
+            m_fChampionLevelOffsetX,
+            m_fChampionLevelOffsetY,
+            m_fChampionLevelFontScale);
     }
 }
 
@@ -4780,6 +5048,7 @@ void CUI_Manager::DrawHealthBarBarcodeOverlay(ImDrawList* pDraw, const DirectX::
     const f32_t w = m_fHPBarWidth;
     const f32_t h = m_fHPBarHeight;
     const f32_t yOff = m_fHPBarYOffset;
+    ImFont* pLevelFont = FindUIFont("hud");
 
     for (const UIWorldHealthBarDesc& Bar : m_WorldHealthBars)
     {
@@ -4805,6 +5074,14 @@ void CUI_Manager::DrawHealthBarBarcodeOverlay(ImDrawList* pDraw, const DirectX::
             Bar.ResourceKind != eUIResourceKind::None);
         DrawHealthBarcode(pDraw, rects.FillMin, rects.FillMax, Bar.fMaximum);
         pDraw->AddRect(rects.BarMin, rects.BarMax, IM_COL32(0, 0, 0, 240), 0.f, 0, 1.25f);
+        DrawChampionLevelText(
+            pDraw,
+            pLevelFont,
+            rects,
+            Bar.iLevel,
+            m_fChampionLevelOffsetX,
+            m_fChampionLevelOffsetY,
+            m_fChampionLevelFontScale);
     }
 }
 void CUI_Manager::OnImGui_StatusPanelLayoutTuner()
@@ -4919,6 +5196,237 @@ void CUI_Manager::OnImGui_StatusPanelLayoutTuner()
     ImGui::End();
 }
 
+void CUI_Manager::OnImGui_Tuner(
+    ImGuiExternalTabCallback pfnExternalTabs,
+    ImGuiExternalSaveAllCallback pfnExternalSaveAll,
+    void* pExternalUser)
+{
+    ImGui::SetNextWindowSize(ImVec2(520.f, 430.f), ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin("UI Manager"))
+    {
+        ImGui::End();
+        return;
+    }
+
+    const f32_t fFooterHeight =
+        ImGui::GetFrameHeightWithSpacing() * 2.f +
+        ImGui::GetStyle().ItemSpacing.y;
+    if (ImGui::BeginChild(
+            "UIManagerScrollBody",
+            ImVec2(0.f, -fFooterHeight),
+            false,
+            ImGuiWindowFlags_AlwaysVerticalScrollbar))
+    {
+        if (ImGui::BeginTabBar("UIManagerEssentials"))
+        {
+            if (ImGui::BeginTabItem("HUD"))
+            {
+                ImGui::Checkbox("Show HUD", &m_bShowActorHUD);
+                ImGui::Checkbox("Reference", &m_bShowActorHUDReference);
+                const bool_t bReferenceAlphaChanged =
+                    DrawLabeledSliderFloat(
+                        "Reference Alpha",
+                        &m_fHUDReferenceAlpha,
+                        0.f,
+                        1.f,
+                        "%.2f");
+                if (m_pActorHudPanel)
+                {
+                    if (bReferenceAlphaChanged)
+                        m_pActorHudPanel->SetReferenceAlpha(m_fHUDReferenceAlpha);
+                    m_pActorHudPanel->DrawLayoutTunerImGui();
+                }
+                ImGui::EndTabItem();
+            }
+
+            if (ImGui::BeginTabItem("Health Bars"))
+            {
+                bool bShow = m_bShowHealthBars != 0;
+                if (ImGui::Checkbox("Show", &bShow))
+                    m_bShowHealthBars = bShow;
+
+            static i32_t s_SelectedBarType = 0;
+            static const char* const kBarTypes[3] = {
+                "Champion", "Minion", "Structure"
+            };
+            DrawLabeledCombo(
+                "Target", &s_SelectedBarType, kBarTypes, 3);
+
+            f32_t* pWidth = &m_fHPBarWidth;
+            f32_t* pHeight = &m_fHPBarHeight;
+            f32_t* pYOffset = &m_fHPBarYOffset;
+            f32_t widthMin = 20.f;
+            f32_t widthMax = 200.f;
+            f32_t heightMin = 3.f;
+            f32_t heightMax = 32.f;
+            f32_t yMin = 0.5f;
+            f32_t yMax = 6.f;
+            if (s_SelectedBarType == 1)
+            {
+                pWidth = &m_fUnitHPBarWidth;
+                pHeight = &m_fUnitHPBarHeight;
+                pYOffset = &m_fUnitHPBarYOffset;
+                widthMax = 100.f;
+                heightMax = 16.f;
+                yMax = 3.f;
+            }
+            else if (s_SelectedBarType == 2)
+            {
+                pWidth = &m_fStructureHPBarWidth;
+                pHeight = &m_fStructureHPBarHeight;
+                pYOffset = &m_fStructureHPBarYOffset;
+                widthMin = 50.f;
+                widthMax = 240.f;
+                heightMin = 6.f;
+                heightMax = 40.f;
+                yMin = 1.f;
+                yMax = 8.f;
+            }
+
+            DrawLabeledSliderFloat(
+                "Width", pWidth, widthMin, widthMax, "%.0f px");
+            DrawLabeledSliderFloat(
+                "Height", pHeight, heightMin, heightMax, "%.0f px");
+            DrawLabeledSliderFloat(
+                "Y Offset", pYOffset, yMin, yMax, "%.2f m");
+            if (s_SelectedBarType == 2)
+            {
+                DrawLabeledSliderFloat(
+                    "Screen X", &m_fStructureHPBarScreenOffsetX,
+                    -120.f, 120.f, "%.0f px");
+                DrawLabeledSliderFloat(
+                    "Screen Y", &m_fStructureHPBarScreenOffsetY,
+                    -120.f, 120.f, "%.0f px");
+            }
+            if (s_SelectedBarType == 0)
+            {
+                ImGui::SeparatorText("Champion Level");
+                DrawLabeledSliderFloat(
+                    "Level X", &m_fChampionLevelOffsetX,
+                    -80.f, 20.f, "%+.0f px");
+                DrawLabeledSliderFloat(
+                    "Level Y", &m_fChampionLevelOffsetY,
+                    -30.f, 30.f, "%+.0f px");
+                DrawLabeledSliderFloat(
+                    "Level Font Scale", &m_fChampionLevelFontScale,
+                    0.5f, 2.f, "%.2f");
+            }
+
+            if (ImGui::Button("Reset Selected"))
+            {
+                if (s_SelectedBarType == 0)
+                {
+                    m_fHPBarWidth = 104.f;
+                    m_fHPBarHeight = 20.f;
+                    m_fHPBarYOffset = 2.75f;
+                    m_fChampionLevelOffsetX = -24.f;
+                    m_fChampionLevelOffsetY = 1.f;
+                    m_fChampionLevelFontScale = 0.85f;
+                }
+                else if (s_SelectedBarType == 1)
+                {
+                    m_fUnitHPBarWidth = 43.088f;
+                    m_fUnitHPBarHeight = 3.f;
+                    m_fUnitHPBarYOffset = 1.189f;
+                }
+                else
+                {
+                    m_fStructureHPBarWidth = 125.5f;
+                    m_fStructureHPBarHeight = 14.f;
+                    m_fStructureHPBarYOffset = 4.75f;
+                    m_fStructureHPBarScreenOffsetX = 0.f;
+                    m_fStructureHPBarScreenOffsetY = 0.f;
+                }
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Reset All"))
+            {
+                m_bShowHealthBars = true;
+                m_fHPBarWidth = 104.f;
+                m_fHPBarHeight = 20.f;
+                m_fHPBarYOffset = 2.75f;
+                m_fChampionLevelOffsetX = -24.f;
+                m_fChampionLevelOffsetY = 1.f;
+                m_fChampionLevelFontScale = 0.85f;
+                m_fUnitHPBarWidth = 43.088f;
+                m_fUnitHPBarHeight = 3.f;
+                m_fUnitHPBarYOffset = 1.189f;
+                m_fStructureHPBarWidth = 125.5f;
+                m_fStructureHPBarHeight = 14.f;
+                m_fStructureHPBarYOffset = 4.75f;
+                m_fStructureHPBarScreenOffsetX = 0.f;
+                m_fStructureHPBarScreenOffsetY = 0.f;
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Save"))
+            {
+                m_strWorldHealthBarLayoutSaveMessage =
+                    SaveWorldHealthBarLayoutSettings()
+                    ? "Saved to %LOCALAPPDATA%/Winters/Developer/world_health_bars.ini"
+                    : "Save failed";
+            }
+            if (!m_strWorldHealthBarLayoutSaveMessage.empty())
+                ImGui::TextWrapped(
+                    "%s", m_strWorldHealthBarLayoutSaveMessage.c_str());
+                ImGui::EndTabItem();
+            }
+
+            if (ImGui::BeginTabItem("Cursor"))
+            {
+                ImGui::Checkbox("Show Cursor", &m_bShowMouseCursor);
+                DrawLabeledSliderFloat(
+                    "Size", &m_fCursorSize, 16.f, 64.f, "%.0f px");
+                ImGui::EndTabItem();
+            }
+            if (pfnExternalTabs)
+                pfnExternalTabs(pExternalUser);
+            ImGui::EndTabBar();
+        }
+    }
+    ImGui::EndChild();
+
+    ImGui::Separator();
+    if (ImGui::Button("Save All"))
+    {
+        std::vector<const char*> failedScopes;
+        if (m_pActorHudPanel)
+            m_pActorHudPanel->SetReferenceAlpha(m_fHUDReferenceAlpha);
+        const bool_t bHudSaved =
+            m_pActorHudPanel && m_pActorHudPanel->SaveLayout();
+        const bool_t bHealthBarsSaved =
+            SaveWorldHealthBarLayoutSettings();
+        const bool_t bMinimapSaved =
+            pfnExternalSaveAll && pfnExternalSaveAll(pExternalUser);
+        if (!bHudSaved)
+            failedScopes.push_back("HUD Layout");
+        if (!bHealthBarsSaved)
+            failedScopes.push_back("Health Bars");
+        if (!bMinimapSaved)
+            failedScopes.push_back("Minimap");
+
+        if (failedScopes.empty())
+        {
+            m_strSaveAllMessage =
+                "Saved HUD Layout, Health Bars, and Minimap.";
+        }
+        else
+        {
+            m_strSaveAllMessage = "Save All failed: ";
+            for (std::size_t i = 0; i < failedScopes.size(); ++i)
+            {
+                if (i > 0u)
+                    m_strSaveAllMessage += ", ";
+                m_strSaveAllMessage += failedScopes[i];
+            }
+        }
+    }
+    if (!m_strSaveAllMessage.empty())
+        ImGui::TextWrapped("%s", m_strSaveAllMessage.c_str());
+
+    ImGui::End();
+}
+
+#if 0 // Legacy all-in-one UI diagnostics retained as backend reference only.
 void CUI_Manager::OnImGui_Tuner()
 {
     if (!ImGui::Begin("UI Manager")) { ImGui::End(); return; }
@@ -4994,5 +5502,6 @@ void CUI_Manager::OnImGui_Tuner()
 
     ImGui::End();
 }
+#endif
 
 NS_END

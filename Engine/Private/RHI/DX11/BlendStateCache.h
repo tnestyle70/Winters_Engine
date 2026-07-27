@@ -1,7 +1,7 @@
 #pragma once
 #include "WintersAPI.h"
 #include "WintersTypes.h"
-#include "Renderer/BlendTypes.h"
+#include "Renderer/Material/BlendTypes.h"
 #include <d3d11.h>
 #include <wrl/client.h>
 #include <memory>

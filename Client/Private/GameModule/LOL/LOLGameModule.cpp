@@ -1,16 +1,16 @@
 #include "GameModule/LOL/LOLGameModule.h"
 
-#include "GameMode/GameModeCatalog.h"
+#include "GameMode/Catalog/GameModeCatalog.h"
 #include "GameMode/LOL/LOLGameModeRuntime.h"
-#include "GameObject/ChampionDef.h"
-#include "GamePlay/ChampionCatalog.h"
-#include "GamePlay/ChampionModuleBootstrap.h"
-#include "Manager/Bush_Manager.h"
-#include "Manager/Jungle_Manager.h"
-#include "Manager/Minion_Manager.h"
-#include "Manager/Structure_Manager.h"
-#include "Scene/Scene_CustomMode.h"
-#include "Scene/Scene_Loading.h"
+#include "GameObject/Champions/Def/ChampionDef.h"
+#include "GamePlay/Champion/Catalog/ChampionCatalog.h"
+#include "GamePlay/Champion/ModuleBootstrap/ChampionModuleBootstrap.h"
+#include "Manager/Bush/Bush_Manager.h"
+#include "Manager/Jungle/Jungle_Manager.h"
+#include "Manager/Minion/Minion_Manager.h"
+#include "Manager/Structure/Structure_Manager.h"
+#include "Scene/CustomMode/Scene_CustomMode.h"
+#include "Scene/Loading/Scene_Loading.h"
 
 std::unique_ptr<CLOLGameModule> CLOLGameModule::Create()
 {

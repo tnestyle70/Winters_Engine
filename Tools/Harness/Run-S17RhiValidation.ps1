@@ -213,7 +213,7 @@ function Invoke-RuntimeSmoke {
     $failed = $false
 
     $tests = @(
-        @{ Name = "WintersElden_probe_dx12"; Exe = "EldenRingClient\Bin\$Configuration\WintersElden.exe"; Args = @("--scene=probe"); Cwd = "EldenRingClient\Bin\$Configuration" },
+        @{ Name = "WintersElden_probe_default"; Exe = "EldenRingClient\Bin\$Configuration\WintersElden.exe"; Args = @("--scene=probe"); Cwd = "EldenRingClient\Bin\$Configuration" },
         @{ Name = "WintersElden_probe_dx11"; Exe = "EldenRingClient\Bin\$Configuration\WintersElden.exe"; Args = @("--scene=probe", "--rhi=dx11"); Cwd = "EldenRingClient\Bin\$Configuration" },
         @{ Name = "WintersEldenRingEditor"; Exe = "EldenRingEditor\Bin\$Configuration\WintersEldenRingEditor.exe"; Args = @(); Cwd = "EldenRingEditor\Bin\$Configuration" },
         @{ Name = "WintersGame"; Exe = "Client\Bin\$Configuration\WintersGame.exe"; Args = @(); Cwd = "Client\Bin\$Configuration" },
@@ -335,10 +335,10 @@ try {
     )
 
     Invoke-RgNoMatchStep "Focused common RHI public header audit" @(
-        "Engine\Public\Renderer\RenderWorldSnapshot.h",
-        "Engine\Public\Renderer\RHISceneRenderer.h",
-        "Engine\Public\Renderer\RHIMeshResource.h",
-        "Engine\Public\Renderer\RHIMaterialResource.h",
+        "Engine\Public\Renderer\RHIResources\RenderWorldSnapshot.h",
+        "Engine\Public\Renderer\RHIResources\RHISceneRenderer.h",
+        "Engine\Public\Renderer\RHIResources\RHIMeshResource.h",
+        "Engine\Public\Renderer\RHIResources\RHIMaterialResource.h",
         "Engine\Public\Resource\Mesh.h",
         "Engine\Public\Resource\Model.h"
     )

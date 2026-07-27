@@ -15,7 +15,7 @@ import (
 
 const (
 	Version        = "v1"
-	MaxTicketBytes = 256
+	MaxTicketBytes = 384
 )
 
 var (
@@ -27,6 +27,7 @@ type Claims struct {
 	MatchID       uuid.UUID
 	UserID        uuid.UUID
 	GameSessionID string
+	Generation    int64
 	ExpiresAt     time.Time
 }
 
@@ -34,6 +35,7 @@ type wireClaims struct {
 	MatchID       string `json:"m"`
 	UserID        string `json:"u"`
 	GameSessionID string `json:"g"`
+	Generation    int64  `json:"n"`
 	ExpiresAt     int64  `json:"e"`
 }
 
@@ -57,8 +59,8 @@ func NewSigner(secret string, ttl time.Duration) (*Signer, error) {
 	}, nil
 }
 
-func (s *Signer) Issue(matchID, userID uuid.UUID, gameSessionID string) (string, error) {
-	if matchID == uuid.Nil || userID == uuid.Nil || gameSessionID == "" {
+func (s *Signer) Issue(matchID, userID uuid.UUID, gameSessionID string, generation int64) (string, error) {
+	if matchID == uuid.Nil || userID == uuid.Nil || gameSessionID == "" || generation <= 0 {
 		return "", ErrInvalidTicket
 	}
 
@@ -66,6 +68,7 @@ func (s *Signer) Issue(matchID, userID uuid.UUID, gameSessionID string) (string,
 		MatchID:       matchID.String(),
 		UserID:        userID.String(),
 		GameSessionID: gameSessionID,
+		Generation:    generation,
 		ExpiresAt:     s.now().Add(s.ttl).Unix(),
 	})
 	if err != nil {
@@ -108,7 +111,8 @@ func (s *Signer) Verify(ticket string) (*Claims, error) {
 	userID, userErr := uuid.Parse(wire.UserID)
 	expiresAt := time.Unix(wire.ExpiresAt, 0)
 	now := s.now()
-	if matchErr != nil || userErr != nil || wire.GameSessionID == "" || wire.ExpiresAt <= 0 {
+	if matchErr != nil || userErr != nil || wire.GameSessionID == "" ||
+		wire.Generation <= 0 || wire.ExpiresAt <= 0 {
 		return nil, ErrInvalidTicket
 	}
 	if !expiresAt.After(now) {
@@ -122,6 +126,7 @@ func (s *Signer) Verify(ticket string) (*Claims, error) {
 		MatchID:       matchID,
 		UserID:        userID,
 		GameSessionID: wire.GameSessionID,
+		Generation:    wire.Generation,
 		ExpiresAt:     expiresAt,
 	}, nil
 }

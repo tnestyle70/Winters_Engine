@@ -6,17 +6,12 @@ import (
 	"github.com/google/uuid"
 )
 
-type QueueEntry struct {
-	UserID   uuid.UUID `json:"user_id"`
-	MMR      int       `json:"mmr"`
-	JoinedAt time.Time `json:"joined_at"`
-}
-
 type MatchStatus struct {
-	// queued, matched, none
+	// matched, none
 	Status        string `json:"status"`
 	MatchID       string `json:"match_id,omitempty"`
 	GameSessionID string `json:"game_session_id,omitempty"`
+	Generation    int64  `json:"generation,omitempty"`
 	Host          string `json:"host,omitempty"`
 	Port          int    `json:"port,omitempty"`
 	Transport     string `json:"transport,omitempty"`
@@ -25,9 +20,10 @@ type MatchStatus struct {
 }
 
 type GameAllocation struct {
-	Host      string
-	Port      int
-	Transport string
+	Host          string
+	Port          int
+	Transport     string
+	GameSessionID string
 }
 
 type MatchCreatedEvent struct {
@@ -36,4 +32,16 @@ type MatchCreatedEvent struct {
 	Players   []uuid.UUID `json:"players"`
 	AvgMMR    int         `json:"avg_mmr"`
 	CreatedAt time.Time   `json:"created_at"`
+}
+
+type LobbyStartPlayer struct {
+	UserID uuid.UUID `json:"user_id"`
+	Slot   int16     `json:"slot"`
+	Team   int16     `json:"team"`
+}
+
+type ActiveGameSession struct {
+	MatchID    uuid.UUID
+	Generation int64
+	Status     string
 }

@@ -150,6 +150,11 @@ EXPECTED_EMPTY_SLOTS = {
     ("Fiora", "skillE"),
 }
 
+# Product-selected voice lines that intentionally narrow a larger Wwise event pool.
+CURATED_SLOT_SOURCE_IDS: dict[tuple[str, str], tuple[int, ...]] = {
+    ("Viego", "skillE"): (825284449,),
+}
+
 
 def parse_args() -> argparse.Namespace:
     repo_root = Path(__file__).resolve().parents[2]
@@ -369,6 +374,10 @@ def build_champion(
             })
             if not event_sources:
                 warnings.append(f"{spec.name}:{slot}: explicit event has no WEM sources: {event_id}")
+
+        curated_source_ids = CURATED_SLOT_SOURCE_IDS.get((spec.name, slot))
+        if curated_source_ids is not None:
+            source_ids = set(curated_source_ids)
 
         paths: list[str] = []
         for source_id in sorted(source_ids):

@@ -7,7 +7,7 @@
 #include "ECS/World.h"
 #include "Shared/GameSim/Components/GameplayComponents.h"
 #include "ECS/Components/TransformComponent.h"
-#include "Renderer/ModelRenderer.h"
+#include "Renderer/Model/Renderer/ModelRenderer.h"
 #include "Resource/Animation.h"
 #include "Resource/Animator.h"
 

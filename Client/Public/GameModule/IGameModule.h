@@ -1,6 +1,6 @@
 #pragma once
 #include "Defines.h"
-#include "GameModule/GameLaunchConfig.h"
+#include "GameModule/LaunchConfig/GameLaunchConfig.h"
 #include "IScene.h"
 #include <memory>
 

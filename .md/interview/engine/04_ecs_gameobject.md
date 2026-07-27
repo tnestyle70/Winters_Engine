@@ -36,7 +36,8 @@
 - Add는 dense 끝에 push, Remove는 **마지막 원소를 빈 자리로 옮기는 swap-remove로 O(1)**.
 - `INVALID = UINT32_MAX` 센티넬로 Has 판정.
 - 파생 제약 두 가지: (a) 삭제 시 원소 순서가 바뀌므로 **순서 의존 로직 금지**,
-  (b) 순회 중 삭제는 이터레이터를 깨므로 **CommandBuffer로 지연**해야 한다.
+  (b) 순회 중 삭제는 이터레이터를 깨므로 구조 변경을 순회 밖으로 미뤄야 한다.
+  이를 위한 `CommandBuffer` 메커니즘은 구현돼 있지만, 현재 프로덕션 흐름에서 `Flush()` 연결은 확인되지 않았다.
 
 **System — Phase + 접근권 선언** (`Engine/Public/ECS/ISystem.h`)
 
@@ -71,8 +72,11 @@ virtual void DescribeAccess(CSystemAccessBuilder& b) const   // 병렬 배칭 �
        Phase 8   BehaviorTree
        Phase 9   (커스텀 gameplay pass 예약)
        Phase 10  MCTS                         ← 5초 간격·50 iteration 저빈도
-  └─ CommandBuffer::Flush(world)              ← 순회 중 생성/삭제 지연분 일괄 반영
 ```
+
+> **현재 배선 주의:** `CCommandBuffer::Flush(CWorld&)` 구현은 존재하지만, 2026-07-19 코드 검색에서는
+> `CScene_InGame` 또는 스케줄러 뒤에서 이를 호출하는 프로덕션 배선을 찾지 못했다. 위 흐름에
+> `CommandBuffer::Flush(world)`를 이미 연결된 단계처럼 넣어 설명하면 안 된다.
 
 Phase 번호는 코드에서 직접 확인 가능한 계약이다:
 `Engine/Public/ECS/Systems/CoreSystems.h`(Player/AI=0, Movement=1, Collision=2, Health=3),
@@ -110,8 +114,10 @@ sparse set의 swap-remove 때문에 System이 `ForEach`로 dense 배열을 순�
 `DeferCreate/DeferDestroy/DeferCommand`로 명령을 mutex 보호 벡터에 기록하고, 순회가 끝난 뒤
 `Flush`에서 swap으로 로컬 이동 후 **creates → handleCreates → commands → destroys** 순서로 일괄 실행한다.
 병렬 잡에서 여러 워커가 동시에 defer할 수 있으므로 각 Defer가 `lock_guard`로 보호된다.
-대표 사용처는 `CHealthSystem` — hp ≤ 0 엔티티를 `m_pCmdBuf->DeferDestroy(e)`로 지연 파괴한다
-(`Engine/Private/ECS/Systems/CoreSystems.cpp:119`). EnTT/Unity ECS의 command buffer와 같은 패턴이다.
+`CHealthSystem`에는 hp ≤ 0 엔티티를 `m_pCmdBuf->DeferDestroy(e)`로 기록하는 코드가 있다
+(`Engine/Private/ECS/Systems/CoreSystems.cpp:119`). 그러나 현재 프로덕션 검색에서는
+`CHealthSystem` 등록과 `CCommandBuffer::Flush()` 호출을 찾지 못했다. 즉 EnTT/Unity ECS의 command
+buffer와 같은 **구현 골격은 존재하지만, 실제 프레임 안전장치로 완결됐다고 주장할 수는 없다**.
 
 ### 2.5 계층(Transform)과 삭제 무결성
 
@@ -250,13 +256,15 @@ construct_at 컴파일 에러를 냈다. 원인은 위 ③-7 — MSVC의 특수 
 해결(명시적 copy delete)을 찾은 뒤 한 클래스만 고치고 끝내지 않고, `SystemScheduler.h`에
 "★ 중요" 주석으로 이유까지 남기고 gotchas 규칙으로 승격해 같은 사고의 재발을 막았다.
 
-### 4-3. 순회 중 삭제 — 제약을 API로 격리
+### 4-3. 순회 중 삭제 — API 골격은 구현, 런타임 연결은 미완료
 
 sparse set을 선택한 순간 "순회 중 구조 변경 금지"라는 제약이 파생됐다. 이걸 호출자 주의사항
-(주석)으로 남기는 대신 CommandBuffer라는 **명시적 API로 격리**했다. HealthSystem이 죽은
-엔티티를 즉시 파괴하지 않고 DeferDestroy하는 코드가 그 계약의 실행 예다. TransformSystem에는
-반대로 "실제 엔진 흐름에선 Execute 중 엔티티 파괴 없음"이라는 안전 가정을 주석으로 명시해,
-어디까지가 보장이고 어디부터가 가정인지 구분해 뒀다.
+(주석)으로만 남기지 않기 위해 CommandBuffer라는 **명시적 API 골격**을 구현했다. HealthSystem이
+죽은 엔티티를 즉시 파괴하지 않고 `DeferDestroy`하는 코드도 존재한다. 다만 현재 런타임에서 해당
+System 등록과 `Flush` 호출이 확인되지 않으므로, 아직 “제약을 완전히 API로 격리했다”고 말하면
+과장이다. 현재 정확한 상태는 **구조 변경 금지라는 계약 + 미완결 CommandBuffer 배선**이다.
+TransformSystem에는 "실제 엔진 흐름에선 Execute 중 엔티티 파괴 없음"이라는 안전 가정이 주석으로
+남아 있어, 보장과 가정도 구분해 설명해야 한다.
 
 ### 4-4. 자기 리뷰 마커를 코드에 남기는 습관
 
@@ -305,12 +313,13 @@ sparse set을 선택한 순간 "순회 중 구조 변경 금지"라는 제약이
   마이그레이션 부채를 솔직히 말하고 규칙(수명 중요하면 핸들)으로 관리 중이라고 답.
 
 **Q3. 컴포넌트 순회 중에 엔티티를 삭제하면?**
-- 골격: swap-remove가 dense 배열을 흔들어 이터레이터가 무효화되므로 금지. CommandBuffer에
-  DeferDestroy로 기록하고 순회 종료 후 Flush에서 creates→commands→destroys 순서로 일괄 실행.
-  HealthSystem의 사망 처리가 실제 사용처.
+- 골격: swap-remove가 dense 배열을 흔들어 이터레이터가 무효화되므로 금지. CommandBuffer는
+  DeferDestroy 기록과 Flush 일괄 실행을 구현했지만, 현재 프로덕션 Flush 배선은 확인되지 않음.
+  따라서 지금은 순회 중 직접 구조 변경 금지를 반드시 지켜야 하고, 배선 완료 전에는 안전장치가
+  완결됐다고 말하지 않음.
 - 꼬리질문 대비: "병렬 잡에서 defer하면?" → 각 Defer가 mutex 보호, Flush는 swap으로 로컬
-  이동 후 실행이라 수집과 실행이 분리된다. "Unity/EnTT에도 있죠?" → 같은 패턴임을 인정하고,
-  내 경우 sparse set 제약에서 스스로 도출했다는 맥락을 붙인다.
+  이동 후 실행이라 수집과 실행이 분리된다. 다만 이는 메커니즘 설명이며 현재 런타임 사용 증거가
+  아님을 구분한다.
 
 **Q4. 시스템 실행 순서는 어떻게 보장하나?**
 - 골격: 2층 계약. 순서는 Phase 정수(map 오름차순), 병렬은 같은 Phase 안에서 DescribeAccess

@@ -1128,9 +1128,9 @@ sRGB는 인간 밝기 지각에 맞춰 어두운 영역에 비트를 몰아주�
 
 **직관:** 우클릭 연타 시 스테일 Move를 전부 실행하면 캐릭터가 옛 목표들로 지그재그 조향 턴을 하는 것이 보인다. 사용자의 의도는 "마지막 클릭 지점"뿐이다.
 
-**Winters:** `CommandIngress.cpp:74`가 같은 세션의 pending Move를 최신 Move로 **제자리 교체**한다 — 큐에서 빼고 뒤에 다시 넣는 게 아니라 슬롯을 교체해, Move와 그 사이에 낀 비이동 명령(스킬 등)의 상대 순서를 보존한다. 클라 쪽에도 대칭 규칙이 있다: Move 커맨드에는 클라가 보정한 좌표가 아니라 **raw 클릭 XZ**를 실어 보내고 내비 해석은 서버가 한다(클라 보정을 보내면 서버가 원 의도를 알 수 없게 됨).
+**Winters:** `CommandIngress.cpp:74`가 같은 세션의 pending Move를 최신 Move로 **제자리 교체**해 큐 안의 Move를 하나로 제한한다. 다만 이것이 최종 실행 순서를 보존하는 장치는 아니다. `DrainSorted()`가 `(acceptedTick, sessionId, sequenceNum)`으로 다시 정렬하므로, 같은 tick·session의 `Move1 → Skill2 → Move3`는 오래된 Move1이 제거된 뒤 최종적으로 **`[Skill2, Move3]`**가 된다. 클라 쪽에도 대칭 규칙이 있다: Move 커맨드에는 클라가 보정한 좌표가 아니라 **raw 클릭 XZ**를 실어 보내고 내비 해석은 서버가 한다(클라 보정을 보내면 서버가 원 의도를 알 수 없게 됨).
 
-**함정:** "제자리 교체하면 교체된 Move의 commandSeq는?" — 최신 명령의 seq를 쓰되, ack/예측 버퍼 정리(PruneAckedNetworkMovePredictions) 쪽에서 건너뛴 seq가 문제없이 정리되는지 확인해야 한다. 또 "왜 큐 뒤에 append하면 안 되나?"에는 순서 재배열로 스킬-이동 인터리빙 의도(무빙샷)가 깨진다고 답한다.
+**함정:** "제자리 교체하면 교체된 Move의 commandSeq는?" — 최신 명령의 seq를 쓰되, ack/예측 버퍼 정리(PruneAckedNetworkMovePredictions) 쪽에서 건너뛴 seq가 문제없이 정리되는지 확인해야 한다. 또 "왜 큐 뒤에 append하면 안 되나?"에는 순서 때문이라고 답하면 틀린다. append만 하면 오래된 Move1까지 남아 `[Move1, Skill2, Move3]`가 실행되기 때문이다. 기존 Move를 erase한 뒤 append하는 대안은 같은 의미를 만들 수 있지만, 중간 원소 이동과 별도 삭제가 필요해 제자리 대입보다 단순하지 않다.
 
 ### Q. 투사체는 왜 매 틱 위치를 복제하지 않는가? dead reckoning 방식의 수식과 판정 분리를 설명하라.
 

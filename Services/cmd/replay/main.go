@@ -39,7 +39,6 @@ func main() {
 		os.Exit(1)
 	}
 	defer db.Close()
-
 	storage, err := replay.NewS3Storage(ctx, cfg.Replay)
 	if err != nil {
 		slog.Error("failed to configure replay storage", "error", err)

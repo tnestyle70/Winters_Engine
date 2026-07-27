@@ -12,6 +12,7 @@
 
 #include <cctype>
 #include <cfloat>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cwchar>
@@ -523,6 +524,8 @@ namespace Engine
             }
             if (bind == "gold")
                 return IM_COL32(255, 217, 91, 255);
+            if (bind == "respawn")
+                return IM_COL32(255, 255, 255, 255);
             if (bind == "level")
                 return IM_COL32(245, 231, 177, 255);
             if (bind == "ad" || bind == "ap" || bind == "armor" || bind == "mr")
@@ -546,6 +549,13 @@ namespace Engine
                 return std::to_string(static_cast<u32_t>(State.Level));
             if (bind == "gold")
                 return std::to_string(State.Gold);
+            if (bind == "respawn")
+            {
+                if (!State.bDead || State.RespawnRemainingSec <= 0.f)
+                    return {};
+                return std::to_string(static_cast<u32_t>(
+                    std::ceil(State.RespawnRemainingSec)));
+            }
             if (bind == "ad")
                 return ToRoundedString(State.Ad);
             if (bind == "ap")
@@ -845,6 +855,124 @@ namespace Engine
 
     void CActorHudPanel::DrawLayoutTunerImGui()
     {
+        ImGui::SeparatorText("HUD Layout");
+        static int s_EditKind = 0;
+        static const char* const kEditKinds[2] = { "Image", "Text" };
+        ImGui::SetNextItemWidth(180.f);
+        ImGui::Combo("Edit", &s_EditKind, kEditKinds, 2);
+
+        if (s_EditKind == 0)
+        {
+            if (m_Elements.empty())
+            {
+                ImGui::TextDisabled("No HUD images loaded.");
+            }
+            else
+            {
+                if (m_iTunerSelectedElement < 0 ||
+                    m_iTunerSelectedElement >= static_cast<i32_t>(m_Elements.size()))
+                {
+                    m_iTunerSelectedElement = 0;
+                }
+
+                const LayoutElement& selected =
+                    m_Elements[static_cast<std::size_t>(m_iTunerSelectedElement)];
+                ImGui::SetNextItemWidth(-1.f);
+                if (ImGui::BeginCombo("##Image", NonEmptyText(selected.strID)))
+                {
+                    for (std::size_t index = 0; index < m_Elements.size(); ++index)
+                    {
+                        const bool_t bSelected =
+                            m_iTunerSelectedElement == static_cast<i32_t>(index);
+                        std::string label = m_Elements[index].strID;
+                        label += "##image";
+                        label += std::to_string(index);
+                        if (ImGui::Selectable(label.c_str(), bSelected))
+                            m_iTunerSelectedElement = static_cast<i32_t>(index);
+                        if (bSelected)
+                            ImGui::SetItemDefaultFocus();
+                    }
+                    ImGui::EndCombo();
+                }
+
+                LayoutElement& element =
+                    m_Elements[static_cast<std::size_t>(m_iTunerSelectedElement)];
+                f32_t position[2] = { element.Rect.fX, element.Rect.fY };
+                f32_t size[2] = { element.Rect.fW, element.Rect.fH };
+                if (ImGui::DragFloat2(
+                    "Position", position, 0.25f, -512.f, 1024.f, "%.2f"))
+                {
+                    element.Rect.fX = position[0];
+                    element.Rect.fY = position[1];
+                }
+                if (ImGui::DragFloat2(
+                    "Size", size, 0.25f, 0.f, 1024.f, "%.2f"))
+                {
+                    element.Rect.fW = size[0];
+                    element.Rect.fH = size[1];
+                }
+            }
+        }
+        else
+        {
+            if (m_Texts.empty())
+            {
+                ImGui::TextDisabled("No HUD texts loaded.");
+            }
+            else
+            {
+                if (m_iTunerSelectedText < 0 ||
+                    m_iTunerSelectedText >= static_cast<i32_t>(m_Texts.size()))
+                {
+                    m_iTunerSelectedText = 0;
+                }
+
+                const LayoutText& selected =
+                    m_Texts[static_cast<std::size_t>(m_iTunerSelectedText)];
+                ImGui::SetNextItemWidth(-1.f);
+                if (ImGui::BeginCombo("##Text", NonEmptyText(selected.strID)))
+                {
+                    for (std::size_t index = 0; index < m_Texts.size(); ++index)
+                    {
+                        const bool_t bSelected =
+                            m_iTunerSelectedText == static_cast<i32_t>(index);
+                        std::string label = m_Texts[index].strID;
+                        label += "##text";
+                        label += std::to_string(index);
+                        if (ImGui::Selectable(label.c_str(), bSelected))
+                            m_iTunerSelectedText = static_cast<i32_t>(index);
+                        if (bSelected)
+                            ImGui::SetItemDefaultFocus();
+                    }
+                    ImGui::EndCombo();
+                }
+
+                LayoutText& text =
+                    m_Texts[static_cast<std::size_t>(m_iTunerSelectedText)];
+                f32_t center[2] = { text.fCenterX, text.fCenterY };
+                if (ImGui::DragFloat2(
+                    "Position", center, 0.25f, -512.f, 1024.f, "%.2f"))
+                {
+                    text.fCenterX = center[0];
+                    text.fCenterY = center[1];
+                }
+                ImGui::DragFloat(
+                    "Font Scale", &text.fFontScale, 0.01f, 0.1f, 3.f, "%.2f");
+            }
+        }
+
+        if (ImGui::Button("Save Layout", ImVec2(140.f, 0.f)))
+            SaveLayout();
+        if (!m_strLastSaveMessage.empty())
+        {
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s", m_strLastSaveMessage.c_str());
+        }
+    }
+
+#if 0 // Legacy raw JSON/UV editor retained as backend reference only.
+    void CActorHudPanel::DrawLayoutTunerImGui()
+    {
         if (!ImGui::CollapsingHeader("Actor HUD Layout"))
             return;
 
@@ -1088,6 +1216,8 @@ namespace Engine
         }
     }
 
+#endif
+
     std::string CActorHudPanel::BuildLayoutJson() const
     {
         std::string out;
@@ -1283,7 +1413,8 @@ namespace Engine
         addText("hp.text", "hpText", 447.f, 122.f, 0.92f);
         addText("mp.text", "mpText", 447.f, 143.f, 0.92f);
         addText("level.text", "level", 241.f, 139.f, 1.0f);
-        addText("gold.text", "gold", 695.f, 137.f, 0.96f);
+        addText("respawn.text", "respawn", 208.75f, 102.25f, 1.35f);
+        addText("gold.text", "gold", 707.f, 142.f, 0.96f);
     }
 
     bool_t CActorHudPanel::ComputeRoot(f32_t fScreenW, f32_t fScreenH, DrawRoot& OutRoot) const

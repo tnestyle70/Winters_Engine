@@ -45,6 +45,10 @@
     <IntDir>$(ProjectDir)..\Bin\Intermediate\Release\</IntDir>
     <TargetName>WintersServer</TargetName>
     <LocalDebuggerWorkingDirectory>$(MSBuildThisFileDirectory)..\..\</LocalDebuggerWorkingDirectory>
+    <LocalDebuggerCommandArguments>--net-transport=udp</LocalDebuggerCommandArguments>
+    <LocalDebuggerEnvironment>WINTERS_GAME_SESSION_ID=winters-local-game-session&#xA;WINTERS_MATCH_TICKET_SECRET=winters-match-ticket-secret-change-in-production&#xA;WINTERS_MATCHMAKING_SERVICE_URL=http://127.0.0.1:8083&#xA;WINTERS_MATCHMAKING_INTERNAL_TOKEN=winters-matchmaking-internal-token-change-in-production&#xA;WINTERS_REPLAY_SERVICE_URL=http://127.0.0.1:8087&#xA;WINTERS_REPLAY_INTERNAL_TOKEN=winters-replay-internal-token-change-in-production</LocalDebuggerEnvironment>
+    <LocalDebuggerMergeEnvironment>true</LocalDebuggerMergeEnvironment>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
@@ -103,78 +107,79 @@ if exist "$(MSBuildThisFileDirectory)..\..\EngineSDK\bin\$(Configuration)\*.pdb"
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\Shared\Network\UdpReliabilityChannel.cpp" />
     <ClCompile Include="..\Private\Backend\ReplayUploadQueue.cpp" />
     <ClCompile Include="..\Private\Data\Generated\LoLGameplayDefinitions.generated.cpp" />
     <ClCompile Include="..\Private\Data\RuntimeGameplayDefinitionOverlay.cpp" />
+    <ClCompile Include="..\Private\Game\ChampionAI\GameRoomChampionAI.cpp" />
+    <ClCompile Include="..\Private\Game\ChampionAI\ServerAICommandProducer.cpp" />
     <ClCompile Include="..\Private\Game\Factory\ChampionSimComponentTable.cpp" />
     <ClCompile Include="..\Private\Game\Factory\ServerChampionEntityFactory.cpp" />
-    <ClCompile Include="..\Private\Game\CommandIngress.cpp" />
     <ClCompile Include="..\Private\Game\GameRoom.cpp" />
-    <ClCompile Include="..\Private\Game\GameRoomChampionAI.cpp" />
-    <ClCompile Include="..\Private\Game\GameRoomCommands.cpp" />
-    <ClCompile Include="..\Private\Game\GameRoomInternal.cpp" />
-    <ClCompile Include="..\Private\Game\LobbyAuthority.cpp" />
-    <ClCompile Include="..\Private\Game\ReplicationEmitter.cpp" />
-    <ClCompile Include="..\Private\Game\GameRoomLobby.cpp" />
-    <ClCompile Include="..\Private\Game\GameRoomUnitAI.cpp" />
-    <ClCompile Include="..\Private\Game\GameRoomNav.cpp" />
-    <ClCompile Include="..\Private\Game\GameRoomProjectiles.cpp" />
-    <ClCompile Include="..\Private\Game\GameRoomReplication.cpp" />
-    <ClCompile Include="..\Private\Game\GameRoomSmokeRoster.cpp" />
-    <ClCompile Include="..\Private\Game\GameRoomSpawn.cpp" />
-    <ClCompile Include="..\Private\Game\GameRoomTick.cpp" />
-    <ClCompile Include="..\Private\Game\ReplayRecorder.cpp" />
-    <ClCompile Include="..\Private\Game\ServerAICommandProducer.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\Commands\CommandIngress.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\Commands\GameRoomCommands.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\Commands\SessionBinding.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\Internal\GameRoomInternal.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\Lobby\GameRoomLobby.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\Lobby\LobbyAuthority.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\Nav\GameRoomNav.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\Nav\WalkabilityAuthority.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\Projectiles\GameRoomProjectiles.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\Projectiles\ServerProjectileAuthority.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\Replication\GameRoomReplication.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\Replication\ReplicationEmitter.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\SmokeRoster\GameRoomSmokeRoster.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\Spawn\GameRoomSpawn.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\Tick\GameRoomTick.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\UnitAI\GameRoomUnitAI.cpp" />
+    <ClCompile Include="..\Private\Game\GameRoom\WorldBootstrap.cpp" />
+    <ClCompile Include="..\Private\Game\Minion\FlowField\ServerMinionFlowField.cpp" />
+    <ClCompile Include="..\Private\Game\Minion\WaveRuntime\ServerMinionWaveRuntime.cpp" />
+    <ClCompile Include="..\Private\Game\Replay\ReplayRecorder.cpp" />
     <ClCompile Include="..\Private\Game\ServerEntry.cpp" />
-    <ClCompile Include="..\Private\Game\ServerMinionFlowField.cpp" />
-    <ClCompile Include="..\Private\Game\ServerMinionWaveRuntime.cpp" />
-    <ClCompile Include="..\Private\Game\ServerProjectileAuthority.cpp" />
-    <ClCompile Include="..\Private\Game\SessionBinding.cpp" />
     <ClCompile Include="..\Private\Game\SnapshotBuilder.cpp" />
-    <ClCompile Include="..\Private\Game\WalkabilityAuthority.cpp" />
-    <ClCompile Include="..\Private\Game\WorldBootstrap.cpp" />
     <ClCompile Include="..\Private\main.cpp" />
     <ClCompile Include="..\Private\Network\FrameParser.cpp" />
-    <ClCompile Include="..\Private\Network\IOCPCore.cpp" />
+    <ClCompile Include="..\Private\Network\IOCP\IOCPCore.cpp" />
     <ClCompile Include="..\Private\Network\PacketDispatcher.cpp" />
-    <ClCompile Include="..\Private\Network\ServerSessionHub.cpp" />
-    <ClCompile Include="..\Private\Network\Session.cpp" />
-    <ClCompile Include="..\Private\Network\Session_Manager.cpp" />
-    <ClCompile Include="..\Private\Network\UdpIocpCore.cpp" />
-    <ClCompile Include="..\..\Shared\Network\UdpReliabilityChannel.cpp" />
+    <ClCompile Include="..\Private\Network\Session\ServerSessionHub.cpp" />
+    <ClCompile Include="..\Private\Network\Session\Session.cpp" />
+    <ClCompile Include="..\Private\Network\Session\Session_Manager.cpp" />
+    <ClCompile Include="..\Private\Network\UDP\UdpIocpCore.cpp" />
     <ClCompile Include="..\Private\Security\LagCompensation.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\Public\Backend\ReplayUploadQueue.h" />
-    <ClInclude Include="..\Public\Game\CommandIngress.h" />
-    <ClInclude Include="..\Public\Game\GameRoom.h" />
-    <ClInclude Include="..\Public\Game\LobbyAuthority.h" />
-    <ClInclude Include="..\Public\Game\ReplicationEmitter.h" />
+    <ClInclude Include="..\..\Shared\Network\UdpReliabilityChannel.h" />
+    <ClInclude Include="..\Private\Data\LoLGameplayDefinitionPack.h" />
     <ClInclude Include="..\Private\Data\RuntimeGameplayDefinitionOverlay.h" />
-    <ClInclude Include="..\Private\Game\GameRoomInternal.h" />
-    <ClInclude Include="..\Private\Game\GameRoomSmokeRoster.h" />
+    <ClInclude Include="..\Private\Data\ThirdParty\json.hpp" />
     <ClInclude Include="..\Private\Game\Factory\ChampionSimComponentTable.h" />
     <ClInclude Include="..\Private\Game\Factory\ServerChampionEntityFactory.h" />
-    <ClInclude Include="..\Public\Game\ReplayRecorder.h" />
-    <ClInclude Include="..\Public\Game\ServerAICommandProducer.h" />
+    <ClInclude Include="..\Private\Game\GameRoom\Internal\GameRoomInternal.h" />
+    <ClInclude Include="..\Private\Game\GameRoom\SmokeRoster\GameRoomSmokeRoster.h" />
+    <ClInclude Include="..\Public\Backend\ReplayUploadQueue.h" />
+    <ClInclude Include="..\Public\Game\ChampionAI\ServerAICommandProducer.h" />
+    <ClInclude Include="..\Public\Game\GameRoom.h" />
+    <ClInclude Include="..\Public\Game\GameRoom\Commands\CommandIngress.h" />
+    <ClInclude Include="..\Public\Game\GameRoom\Commands\SessionBinding.h" />
+    <ClInclude Include="..\Public\Game\GameRoom\Lobby\LobbyAuthority.h" />
+    <ClInclude Include="..\Public\Game\GameRoom\Nav\WalkabilityAuthority.h" />
+    <ClInclude Include="..\Public\Game\GameRoom\Projectiles\ServerProjectileAuthority.h" />
+    <ClInclude Include="..\Public\Game\GameRoom\Replication\ReplicationEmitter.h" />
+    <ClInclude Include="..\Public\Game\GameRoom\WorldBootstrap.h" />
+    <ClInclude Include="..\Public\Game\Minion\FlowField\ServerMinionFlowField.h" />
+    <ClInclude Include="..\Public\Game\Minion\WaveRuntime\ServerMinionWaveRuntime.h" />
+    <ClInclude Include="..\Public\Game\Replay\ReplayRecorder.h" />
     <ClInclude Include="..\Public\Game\ServerEntry.h" />
-    <ClInclude Include="..\Public\Game\ServerMinionFlowField.h" />
-    <ClInclude Include="..\Public\Game\ServerMinionWaveRuntime.h" />
-    <ClInclude Include="..\Public\Game\ServerProjectileAuthority.h" />
-    <ClInclude Include="..\Public\Game\SessionBinding.h" />
     <ClInclude Include="..\Public\Game\SnapshotBuilder.h" />
-    <ClInclude Include="..\Public\Game\WalkabilityAuthority.h" />
-    <ClInclude Include="..\Public\Game\WorldBootstrap.h" />
     <ClInclude Include="..\Public\Network\FrameParser.h" />
-    <ClInclude Include="..\Public\Network\IOCPCore.h" />
+    <ClInclude Include="..\Public\Network\IOCP\IOCPCore.h" />
     <ClInclude Include="..\Public\Network\PacketDispatcher.h" />
-    <ClInclude Include="..\Public\Network\ServerSessionHub.h" />
-    <ClInclude Include="..\Public\Network\Session.h" />
-    <ClInclude Include="..\Public\Network\Session_Manager.h" />
-    <ClInclude Include="..\Public\Network\UdpIocpCore.h" />
+    <ClInclude Include="..\Public\Network\Session\ServerSessionHub.h" />
+    <ClInclude Include="..\Public\Network\Session\Session.h" />
+    <ClInclude Include="..\Public\Network\Session\Session_Manager.h" />
+    <ClInclude Include="..\Public\Network\UDP\UdpIocpCore.h" />
     <ClInclude Include="..\Public\Security\LagCompensation.h" />
-    <ClInclude Include="..\Private\Data\LoLGameplayDefinitionPack.h" />
-    <ClInclude Include="..\Private\Data\ThirdParty\json.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Engine\Include\Engine.vcxproj">

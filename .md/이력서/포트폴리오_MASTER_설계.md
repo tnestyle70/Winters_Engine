@@ -65,7 +65,7 @@
 - **[문제 정의]** 멀티플레이 MOBA의 본질 문제 = 치팅 방지 + 동기화 + 결정성 → 서버 권위 구조 선택
 - **["왜 UE 데디 서버가 아닌가"]** (한정훈 확장, 사용자 계획): 데디 서버의 제약(틱 제어·relevancy 커스터마이즈·운영 비용) → 자체 30Hz 틱·커맨드 검증·시야 기반 스냅샷 필터 → 실운영 확장에 필요한 것(버전 핸드셰이크·크래시 리포팅 — 감사로 파악 완료)까지 언급 = "운영을 생각해본 사람" 신호
 - **[해결 구조]** 5단 파이프라인 + GameCommandWire/GameCommand 분리 + 봇도 커맨드 생산자 + Lag Compensation + 예측 보호(12스냅샷 한도)
-- **[결과 수치 — 확보됨]** 17.8ms→9ms(프로파일러 계측) / 300틱 결정성 해시 무회귀 / FBX 27종 FAIL 0 / 60MB→1.2MB
+- **[결과 수치 — 확보됨]** 17.8ms→9ms(Debug 역사 수치, 원인 분리 주의) / 300틱 결정성 해시 무회귀 / 2026-04 FBX 27종 batch FAIL 0 / Irelia geometry 48.1배·animation 포함 cooked 3.15배 감소
 - **[결과 수치 — 추가 계측하면 김태호식 표 완성]** FOW 스냅샷 필터 Before/After (엔티티 수·바이트/틱), 커맨드 코얼레싱 전후 패킷 수
 - **[한계 및 개선점 (정직)]** JobSystem: Client ThreadOnly 활성 + 과거 owner-race 경로 수정, 전용 stress/formal validation·FiberFull은 미완료 / UDP 미이관(TCP) / 에디터 원자적 저장 부재 — 각각 완료와 검증 부채를 분리해 서술
 - **[예상 역질문 준비]** "서버 권위인데 반응성은?"(예측 보호 trade-off), "30Hz 근거는?", "FlatBuffers 선택 이유는?(protobuf 대비)"

@@ -316,6 +316,39 @@ f32_t ApplyResistance(f32_t amount, f32_t resistance)
     return CCombatFormula::ApplyResistance(amount, resistance);
 }
 
+f32_t ResolvePostMitigationDamageAmount(
+    CWorld& world,
+    const DamageRequest& req,
+    f32_t rawAmount,
+    bool_t bWasCrit)
+{
+    f32_t amount = std::max(0.f, rawAmount);
+    if (bWasCrit &&
+        req.source != NULL_ENTITY &&
+        world.HasComponent<StatComponent>(req.source))
+    {
+        const StatComponent& sourceStat =
+            world.GetComponent<StatComponent>(req.source);
+        const f32_t multiplier = req.critDamageMultiplierOverride > 0.f
+            ? req.critDamageMultiplierOverride
+            : sourceStat.critDamage;
+        if ((req.flags & DamageFlag_ForceCrit) != 0u &&
+            req.critEligibleAmountOverride > 0.f)
+        {
+            const f32_t eligible = std::min(
+                amount,
+                req.critEligibleAmountOverride);
+            amount += eligible * (std::max(1.f, multiplier) - 1.f);
+        }
+        else
+        {
+            amount *= std::max(1.f, multiplier);
+        }
+    }
+
+    return ApplyTypedResistance(world, req, ResolveDamageType(req), amount);
+}
+
 bool_t WouldNonCriticalDamageRequestKill(
     CWorld& world,
     const TickContext& tc,
@@ -473,6 +506,29 @@ DamageResult ApplyDamageRequest(CWorld& world, const TickContext& tc, const Dama
     }
 
     return result;
+}
+
+bool_t PromoteDamageResultToExecution(
+    CWorld& world,
+    EntityID target,
+    DamageResult& result)
+{
+    if (!result.bApplied || result.bKilled || target == NULL_ENTITY ||
+        !world.IsAlive(target) || !world.HasComponent<HealthComponent>(target))
+    {
+        return false;
+    }
+
+    auto& hp = world.GetComponent<HealthComponent>(target);
+    if (hp.bIsDead || hp.fCurrent <= 0.f)
+        return false;
+
+    result.finalAmount += hp.fCurrent;
+    hp.fCurrent = 0.f;
+    hp.bIsDead = true;
+    result.bKilled = true;
+    MirrorHealth(world, target, hp.fCurrent, hp.fMaximum);
+    return true;
 }
 
 void EnqueueDamageRequest(CWorld& world, const DamageRequest& req)

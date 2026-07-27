@@ -44,8 +44,8 @@ PBR의 1차 원리: 표면을 거울 같은 미세면(microfacet)들의 통계�
 
 ### 1-4. GPU Skinning — 본 팔레트가 왜 cbuffer→StructuredBuffer로 갔나
 스키닝은 정점마다 "영향 본 4개의 변환을 가중 합성(LBS, Linear Blend Skinning)"해 정점을 움직인다. 본 행렬 팔레트를 GPU에 올려야 하는데:
-- **cbuffer 한계**: D3D11 상수버퍼는 64KB. float4x4(64B) × 1024본 = 64KB로 **딱 한계**. Elden Ring 보스 같은 1024본 리그가 들어오면 터진다.
-- **StructuredBuffer SRV**: 크기 제약이 사실상 없고, VS에서 인덱스 접근. 그래서 본 팔레트를 SRV(t8)로 옮겼다. `row_major`를 명시해 기존 cbuffer 메모리 레이아웃을 그대로 보존(ABI 안전).
+- **cbuffer 제약**: D3D11 상수버퍼는 최대 64KB이고 float4x4(64B) × 1024본이 정확히 64KB다. 팔레트만으로 상한을 모두 사용하므로 더 큰 rig나 추가 상수와 함께 확장하기 어렵다.
+- **StructuredBuffer SRV**: 상수버퍼 레이아웃에서 분리해 VS가 index로 읽는다. 현재 구현은 SRV(t8)에 정확히 1,024개 행렬을 할당하고 초과 업로드는 clamp한다. `row_major`를 명시해 기존 행렬 메모리 배치를 보존했다.
 
 ### 1-5. Fog of War — MOBA 가시성의 본질
 FoW는 "내 시야 밖은 안 보임"을 렌더링으로 구현. 본질은 **per-cell 가시성 값(R8)을 텍스처로 업로드 → 월드/미니맵에 합성**. 게임플레이 truth(어디가 보이나)는 ECS/서버가 정하고, 렌더러는 그 값을 시각화만 한다(권위 분리).
@@ -78,8 +78,8 @@ FoW는 "내 시야 밖은 안 보임"을 렌더링으로 구현. 본질은 **per
 ### 2-4. cbuffer vs StructuredBuffer 본 팔레트
 | 선택지 | 장점 | 단점 | 내 결정 |
 |---|---|---|---|
-| cbuffer (이전) | 빠른 상수 접근 | **64KB = 1024본 한계**, Elden 보스 불가 | 한계로 폐기 |
-| **StructuredBuffer SRV (선택)** | 큰 팔레트, 1드로우 스키닝 | SRV 슬롯·바인딩 관리 | 1024본 리그 수용 위해 전환 |
+| cbuffer (이전) | 빠른 상수 접근 | **64KB = float4x4 1024개의 절대 상한**, 다른 상수와 확장하기 어려움 | 팔레트 계약에서 제외 |
+| **StructuredBuffer SRV (선택)** | 팔레트를 상수버퍼에서 분리, VS index 접근 | SRV 슬롯·바인딩 관리, 현재도 1,024개 cap | 큰 rig를 palette 분할 없이 참조하기 위해 전환 |
 
 ### 2-5. 왜 "신입 1인 프로젝트 범위"에서 이게 합리적인가
 RenderGraph/GI/디퍼드를 먼저 깔면 **자유도 3배에 디버깅 3배**다. 정직성 지도(roadmap)에 명시했듯, 지금 Winters 렌더 문제의 핵심은 고급 기법 부재가 아니라 **색공간·diffuse ramp·AO/contact·UI unlit 분리·FoW 팔레트 불일치**다. 그래서 "DX11에서 납득 가능한 기준 이미지를 먼저 고정"하는 순서를 택했다. 백엔드/기법을 늘리기 전에 한 경로를 완성하는 것이 1인 범위에서 합리적이다.
@@ -144,7 +144,7 @@ RenderGraph/GI/디퍼드를 먼저 깔면 **자유도 3배에 디버깅 3배**�
 ## 5. 최적화
 
 ### 실제로 한 것
-- **본 팔레트 cbuffer→StructuredBuffer**: 64KB 한계 제거 + **1드로우 스키닝**(메시 분할 없이 1024본). 코드 근거 ModelRenderer L30–64.
+- **본 팔레트 cbuffer→StructuredBuffer**: 상수버퍼 제약에서 bone palette를 분리하고, 한 draw가 최대 1,024본 행렬을 참조하도록 구현. 여러 submesh의 draw 수까지 1개가 되는 것은 아니다. 코드 근거 ModelRenderer L30–137.
 - **클립공간 프러스텀 컬링**: submesh 단위 가시성 마스크로 드로우콜 절감, 전부 비가시면 early-out(L455).
 - **SSAO 8×8 컴퓨트 디스패치**: GTAO를 픽셀셰이더가 아니라 컴퓨트로, 8×8 타일·point sampler·RW 해저드 언바인드.
 - **AO 텍스처 R16_FLOAT, normal R16G16B16A16**: 필요 정밀도만 — depth는 24bit, AO는 half로 대역폭 절약.
@@ -204,7 +204,7 @@ Forward는 지오메트리를 그리며 그 자리에서 라이팅을 계산하�
 SSAO는 주변광이 기하학적으로 가려지는 정도를 depth/normal 버퍼만으로 화면공간에서 근사하는 기법입니다. 제 구현은 GTAO 계열로 8방향×4스텝 수평선각을 적분합니다. 1패스만 하면 샘플 수 한계로 노이즈가 심해서, 2패스에서 bilateral blur — 공간 가중 × 깊이 가중 — 로 물체 경계를 살리며 노이즈만 제거합니다. 코드로는 `GTAO_CS.hlsl`이 raw AO를, `GTAO_Blur_CS.hlsl`의 `exp(-|Δdepth|·80)` depth weight가 엣지 보존 블러를 합니다.
 
 ### Q3. (기본) 본 팔레트를 왜 cbuffer에서 StructuredBuffer로 바꿨나?
-D3D11 상수버퍼는 64KB 한계인데 float4x4 64B × 1024본이면 정확히 64KB로 꽉 찹니다. Elden Ring 보스 같은 1024본 리그가 들어오면 cbuffer로는 한 드로우에 못 올립니다. StructuredBuffer SRV는 크기 제약이 사실상 없어 1드로우 스키닝이 됩니다. 옮길 때 `row_major`를 명시해 기존 cbuffer 메모리 레이아웃을 그대로 보존했습니다 — ABI 안전을 위해서요.
+D3D11 상수버퍼는 64KB 한계이고 float4x4 1,024개가 정확히 그 크기를 전부 사용합니다. 그래서 bone palette를 별도 StructuredBuffer SRV(t8)로 분리해 vertex shader가 index로 읽도록 했습니다. 현재 구현도 무제한은 아니고 1,024개에서 clamp하지만, 한 draw가 그 팔레트를 참조하므로 bone palette를 작은 조각으로 나눌 필요가 없습니다. 여러 submesh라면 draw call은 여전히 여러 개일 수 있습니다.
 
 ### Q4. (설계) stylized와 PBR 두 경로를 다 둔 이유는?
 MOBA에서는 물리적 사실성보다 **챔피언 실루엣 가독성**이 우선입니다. 그래서 디폴트는 wrap ramp·top-light·rim으로 형태를 또렷하게 만드는 stylized diffuse입니다. 다만 microfacet 이론을 이해하고 구현했다는 걸 보이려 Cook-Torrance(GGX/Smith/Schlick) 경로도 `BRDF_GGX.hlsli`에 직접 작성해 두 셰이더가 모두 빌드·바인딩됩니다. 룩 디폴트가 stylized인 것이지 PBR이 미구현은 아닙니다.
@@ -219,7 +219,7 @@ depth 값과 viewProjInv를 곱해 클립공간에서 월드공간으로 역변�
 그건 **로드맵 문서이고 코드는 0줄**입니다. 정직하게 말하면 `RenderGraph.h` 헤더조차 없어 'skeleton'이라고도 못 하고 planned-only입니다. 제 판단은, 지금 Winters 렌더의 실제 문제가 고급 기법 부재가 아니라 색공간·diffuse ramp·AO·UI unlit 분리·FoW 팔레트 같은 **기준 이미지 고정**이라는 것이었습니다. 백엔드·기법을 먼저 늘리면 디버깅이 3배가 되니, DX11 한 경로를 완성하는 순서를 택했습니다. RenderGraph는 패스가 4~5개를 넘는 시점(shadow+SSAO+bloom+TAA)에 도입하는 게 맞다고 봅니다.
 
 ### Q8. (압박/adversarial) "이 렌더링이 맞게 동작한다는 걸 어떻게 증명하죠? 골든 테스트 있나요?"
-이 도메인은 **자동 골든/스모크 테스트가 없습니다** — 그게 솔직한 현황입니다. 대신 (1) 매 프레임 프로파일러 스코프로 각 패스 비용을 계측하고 F4로 JSON 캡처를 남깁니다. (2) SSAO/RHI를 런타임 토글해 on/off를 비교합니다. (3) `fxc`로 셰이더 컴파일을 게이트하고 Engine/Client/Server 빌드를 게이트합니다. (4) F5 시각 게이트에 실패 기준을 명문화했습니다 — 챔피언 하이라이트가 얼음처럼 뜨면 실패, UI가 월드 조명에 물들면 unlit 회귀. 픽셀 단위 자동 골든(reference image diff)은 다음에 추가할 검증입니다.
+빌드와 process-alive smoke는 있지만 **자동 visual golden은 없습니다** — 그게 솔직한 현황입니다. 대신 (1) 매 프레임 프로파일러 스코프로 각 패스 비용을 계측하고 F4로 JSON 캡처를 남깁니다. (2) SSAO/RHI를 런타임 토글해 on/off를 비교합니다. (3) `fxc`로 셰이더 컴파일을 게이트하고 Engine/Client/Server 빌드를 게이트합니다. (4) F5 시각 게이트에 실패 기준을 명문화했습니다. 다만 현재 S17의 DX12 이름 smoke는 실제 DX12 인자와 selected-backend 확인이 없어 strict backend/visual 증거는 아니며, pixel diff가 다음 검증입니다.
 
 ### Q9. (압박) "RHISceneRenderer가 메인 렌더러 아닌가요?"
 아닙니다. `RHISceneRenderer`는 **백엔드 포터블 프로토타입**이고 라이팅이 `saturate(normal.y*0.35+0.75)`인 가짜 반구 라이팅입니다(코드 L83). DX11/DX12 parity를 검증하려는 트랙이지 production 렌더 경로가 아닙니다. 실제 게임 룩은 `Mesh3D.hlsl`/`Skinned3D.hlsl`의 stylized diffuse가 만듭니다.
@@ -237,4 +237,4 @@ depth 값과 viewProjInv를 곱해 클립공간에서 월드공간으로 역변�
 
 ## 8. 30초 엘리베이터 피치
 
-"상용 RHI 없이 DX11 위에 포워드 렌더러를 직접 짰습니다. 핵심 경로는 Depth+Normal 프리패스 → GTAO 2-pass 컴퓨트 SSAO → stylized diffuse 메인 패스로, 매 프레임 프로파일러로 계측하면서 돕니다. 본 팔레트는 cbuffer 64KB 한계를 StructuredBuffer SRV로 넘겨 1024본 1드로우 스키닝을 했고, Cook-Torrance PBR 셰이더도 GGX/Smith/Schlick까지 직접 구현해 두 라이팅 경로를 가집니다. 중요한 건, IBL·그림자·RenderGraph·GI가 아직 없다는 걸 제가 로드맵에 정직하게 그어 뒀다는 겁니다 — MOBA에선 사실성보다 가독성이 먼저라 기준 이미지부터 고정하는 순서를 택했고, 다음은 CSM 그림자와 split-sum IBL을 path tracer를 ground-truth 삼아 붙이는 겁니다."
+"상용 RHI 없이 DX11 위에 포워드 렌더러를 직접 짰습니다. 핵심 경로는 Depth+Normal 프리패스 → GTAO 2-pass 컴퓨트 SSAO → stylized diffuse 메인 패스로, 매 프레임 프로파일러로 계측하면서 돕니다. 본 팔레트는 cbuffer의 크기·레이아웃 제약을 피해 StructuredBuffer SRV로 옮겨 한 draw가 최대 1,024본 행렬을 참조하게 했고, Cook-Torrance PBR 셰이더도 GGX/Smith/Schlick까지 직접 구현해 두 라이팅 경로를 가집니다. 중요한 건, IBL·그림자·RenderGraph·GI와 DX12 전체 시각 동등성이 아직 없다는 걸 로드맵에 정직하게 그어 뒀다는 겁니다 — MOBA에선 사실성보다 가독성이 먼저라 기준 이미지부터 고정하는 순서를 택했습니다."

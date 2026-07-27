@@ -3,6 +3,9 @@
 > 면접 대본 겸 지식 베이스. 코드 문법은 `.md/interview/cpp/` 세트가 담당하고, 여기서는 도메인 구조와 의사결정만 다룬다.
 > 모든 경로는 repo-relative. 인용한 코드는 실제 파일에서 확인한 것만 남겼다.
 
+> [!WARNING]
+> 이 문서의 `MCTS 5초 + BT 매 tick` 설명은 현재 LoL authoritative bot 경로가 아니다. 최신 소스 감사·실측·이력서 문장은 [`CONQUEST_13_AI_NAVIGATION_MOVEMENT.md`](CONQUEST_13_AI_NAVIGATION_MOVEMENT.md)를 우선한다. 현재 제품 경로는 `Perception → Utility → RuleBased/PlayerLike brain → champion profile/combo → GameCommand → authoritative executor`이며, learned policy는 Server shadow-only, active 실행은 Debug SimLab canary 범위다.
+
 ---
 
 ## ① 한 줄 정의
@@ -91,7 +94,7 @@
 ### 6) 경로 실패 = enum으로 원인 분류 (silent fail 금지)
 
 - **왜**: 실제 사고를 겪었다(④ 참조). 빈 vector 하나로 "시작 막힘/목표 막힘/길 없음/경로 파손"이 전부 뭉개지면 디버깅이 불가능하다.
-- **선택**: `Engine/Public/Manager/Navigation/Pathfinder.h`의 `ePathFindResult{Success, NullGrid, StartBlocked, GoalBlocked, NoRoute, BrokenPath}`. 헤더 주석 그대로 — "빈 vector 하나로 뭉개지던 4가지 실패 원인을 호출자가 구분할 수 있게 한다". A\* 내부의 각 실패 지점이 `pOutResult`에 원인을 기록하고, 리트레이스 중 parent가 끊기면 `BrokenPath`로 명시한다.
+- **선택**: `Engine/Public/Manager/Navigation/Pathfinder.h`의 `ePathFindResult{Success, NullGrid, StartBlocked, GoalBlocked, NoRoute, BrokenPath}`. 현재 enum은 총 6개 결과이며 `Success`를 제외하면 실패 원인은 5개다. A\* 내부의 각 실패 지점이 `pOutResult`에 원인을 기록하고, 리트레이스 중 parent가 끊기면 `BrokenPath`로 명시한다.
 - **비용**: API에 out-param 하나 추가. 사실상 공짜였고, 이걸 처음부터 안 한 게 사고 원인이었다.
 
 ### 7) 클라 병렬화: "엔티티별 독점 쓰기"가 락을 대체한다
@@ -202,7 +205,7 @@ Chase 상태 미니언이 빈 경로를 받고 제자리 걷기 애니로 stuck�
 - 꼬리질문: "매번 BFS와의 트레이드오프는?" → 메모리(그리드·반경별 보조 배열)를 내고 최악 레이턴시를 산 것. 프레임 예산 관점에서 꼬리 지연 제거가 더 중요했다.
 
 **Q4. 경로 실패 처리를 어떻게 설계했나?**
-- 골격: 실제 사고에서 출발한다 — Chase 미니언이 빈 경로를 받고 제자리 stuck. 원인 구분이 안 되는 bool/empty 반환이 문제였다. `ePathFindResult` 6종(NullGrid/StartBlocked/GoalBlocked/NoRoute/BrokenPath)으로 원인을 호출자에 넘기고, empty 시 chase fallback(직선 클리어면 직접 이동+재시도), 그래도 안 되면 목표를 명시적으로 정리. 실패 트레이스는 전부 상한 카운터로 bounded emit.
+- 골격: 실제 사고에서 출발한다 — Chase 미니언이 빈 경로를 받고 제자리 stuck. 원인 구분이 안 되는 bool/empty 반환이 문제였다. `ePathFindResult`의 총 6개 결과(`Success`+실패 원인 5개)로 원인을 호출자에 넘기고, empty 시 chase fallback(직선 클리어면 직접 이동+재시도), 그래도 안 되면 목표를 명시적으로 정리. 실패 트레이스는 전부 상한 카운터로 bounded emit.
 - 꼬리질문: "그걸 어떻게 찾았나?" → 코드 추론 3회 실패 후 프로파일러 카운터로 5분 만에 특정. 이후 '이동 버그는 계측 먼저'가 팀 규칙이 됐다.
 
 **Q5. 미니언은 어떻게 움직이나?**

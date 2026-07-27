@@ -10,6 +10,11 @@ namespace ClientData
     const ChampionVisualDefinition* FindRuntimeChampionVisualDefinition(DefinitionKey key);
     const ChampionModelVisualPack* GetRuntimeChampionModelVisualPack();
     const ChampionModelVisualDefinition* FindRuntimeChampionModelVisualDefinition(eChampion champion);
+    const char* ResolveRuntimeChampionBasicAttackAnimation(
+        eChampion champion,
+        u32_t selector,
+        u8_t* pOutVariantIndex = nullptr,
+        u8_t* pOutVariantCount = nullptr);
     const ChampionUiVisualDefinition* FindRuntimeChampionUiVisualDefinition(eChampion champion);
 
     bool_t TryReloadRuntimeVisualDefinitions(std::string& outError);

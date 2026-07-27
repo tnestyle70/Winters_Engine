@@ -19,6 +19,10 @@ enum eDamageFlags : uint32_t
     DamageFlag_OnHit = 1u << 2,
     DamageFlag_ShowCriticalIndicator = 1u << 3,
     DamageFlag_ForceCrit = 1u << 4,
+    DamageFlag_YoneSoulEcho = 1u << 5,
+    DamageFlag_ElderBurn = 1u << 6,
+    DamageFlag_RedBurn = 1u << 7,
+    DamageFlag_ElderExecute = 1u << 8,
 };
 
 enum class eDamageSourceKind : uint8_t

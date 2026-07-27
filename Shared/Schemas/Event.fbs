@@ -118,6 +118,8 @@ table EffectTriggerEvent {
     startTick:ulong;
     durationMs:ushort;
     flags:ushort;
+    effectLength:float;
+    effectHalfWidth:float;
 }
 
 enum KillFeedObjectKind : ubyte {

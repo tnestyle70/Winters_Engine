@@ -178,6 +178,25 @@ function Convert-Champ([string]$ChampRoot, [string]$Champion, [string]$Fbx) {
     Convert-SkinnedModel (Join-Path $dir $Fbx)
 }
 
+function Repair-YasuoQ3([string]$ChampRoot) {
+    $yasuoRoot = Join-Path $ChampRoot "Yasuo"
+    $source = Join-Path $yasuoRoot "yasuo_fixed.fbx"
+    $clip = Join-Path $yasuoRoot "anims\skinned_mesh_yasuo_spell1_wind.wanim"
+    $skeleton = Join-Path $yasuoRoot "yasuo_fixed.wskel"
+    $repair = Join-Path $PSScriptRoot "Anim\patch_wanim_root_track.py"
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+        return
+    }
+    if (-not (Test-Path -LiteralPath $clip -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $skeleton -PathType Leaf)) {
+        throw "Yasuo Q3 repair inputs are missing after cook"
+    }
+    & python $repair $clip $skeleton
+    if ($LASTEXITCODE -ne 0) {
+        throw "Yasuo Q3 WAnim repair failed ($LASTEXITCODE)"
+    }
+}
+
 function Convert-StaticTree([string]$TreeRoot) {
     if (-not (Test-Path -LiteralPath $TreeRoot -PathType Container)) {
         return
@@ -203,6 +222,7 @@ function Convert-ParticleFbxTree([string]$TreeRoot) {
 function Convert-Champions([string]$ChampRoot) {
     Convert-Champ $ChampRoot "Irelia" "irelia_fixed.fbx"
     Convert-Champ $ChampRoot "Yasuo" "yasuo_fixed.fbx"
+    Repair-YasuoQ3 $ChampRoot
     Convert-Champ $ChampRoot "Sylas" "sylas.fbx"
     Convert-Champ $ChampRoot "Viego" "viego_fixed.fbx"
     Convert-Champ $ChampRoot "Kalista" "kalista.fbx"

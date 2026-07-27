@@ -21,6 +21,7 @@ struct CloudReplayItem
 	i32_t formatVersion = 0;
 	i32_t tickRate = 0;
 	u64_t recordCount = 0u;
+	u32_t perspectiveNetId = 0u;
 	string createdAt;
 	bool_t downloaded = false;
 };
@@ -37,6 +38,7 @@ struct ReplayDownloadResult
 	bool_t success = false;
 	string replayId;
 	wstring_t localPath;
+	u32_t perspectiveNetId = 0u;
 	string error;
 };
 

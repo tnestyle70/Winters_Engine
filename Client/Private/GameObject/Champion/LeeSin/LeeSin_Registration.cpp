@@ -1,11 +1,11 @@
 #include "GameObject/Champion/LeeSin/LeeSin_Skills.h"
 
-#include "GamePlay/ChampionRegistry.h"
-#include "GamePlay/SkillRegistry.h"
-#include "GamePlay/SkillHookRegistry.h"
+#include "GamePlay/Champion/Registry/ChampionRegistry.h"
+#include "GamePlay/Skill/Registry/SkillRegistry.h"
+#include "GamePlay/Skill/HookRegistry/SkillHookRegistry.h"
 #include "GamePlay/VisualHookRegistry.h"
-#include "GameObject/ChampionDef.h"
-#include "GameObject/SkillDef.h"
+#include "GameObject/Champions/Def/ChampionDef.h"
+#include "GameObject/Skill/SkillDef.h"
 
 #include <Windows.h>
 

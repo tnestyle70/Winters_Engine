@@ -16,6 +16,7 @@ namespace ClientData
 
     inline constexpr u8_t kVisualTextureOverrideCount = 4u;
     inline constexpr u8_t kChampionModelTextureSlotCount = 8u;
+    inline constexpr u8_t kChampionBasicAttackAnimationMax = 4u;
 
     struct VisualAssetPathRef
     {
@@ -63,6 +64,8 @@ namespace ClientData
         const char* idleAnimation = "Idle1";
         const char* runAnimation = "run";
         const char* basicAttackAnimation = "attack_01";
+        const char* basicAttackAnimations[kChampionBasicAttackAnimationMax] = {};
+        u8_t basicAttackAnimationCount = 0u;
         f32_t basicAttackRange = 6.f;
         VisualAssetPathRef mesh{};
         VisualShaderPathRef shader{};
@@ -130,6 +133,7 @@ namespace ClientData
         u32_t team = 0u;
         VisualAssetPathRef mesh{};
         VisualShaderPathRef shader{};
+        f32_t visualScaleMultiplier = 1.f;
         VisualTexturePathRef textureAllMeshes{};
     };
 

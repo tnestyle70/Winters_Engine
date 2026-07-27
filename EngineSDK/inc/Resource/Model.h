@@ -1,6 +1,6 @@
 #pragma once
 #include "Engine_Defines.h"
-#include "RHI/IRHIDevice.h"
+#include "RHI/Interface/IRHIDevice.h"
 #include "Resource/Texture.h"
 #include "Resource/Mesh.h"
 #include "Resource/Bone.h"

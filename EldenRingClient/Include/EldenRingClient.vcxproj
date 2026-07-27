@@ -114,16 +114,16 @@ if exist "$(MSBuildThisFileDirectory)..\..\EngineSDK\bin\$(Configuration)\*.pdb"
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\Private\main.cpp" />
-    <ClCompile Include="..\Private\EldenRingApp.cpp" />
     <ClCompile Include="..\Private\EldenAssetProbeScene.cpp" />
     <ClCompile Include="..\Private\EldenLimgraveShowcaseScene.cpp" />
+    <ClCompile Include="..\Private\EldenRingApp.cpp" />
     <ClCompile Include="..\Private\EldenRingRHITestCubeRenderer.cpp" />
+    <ClCompile Include="..\Private\main.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\Public\EldenLimgraveShowcaseScene.h" />
     <ClInclude Include="..\Public\EldenRingApp.h" />
     <ClInclude Include="..\Public\EldenRingProbeScene.h" />
-    <ClInclude Include="..\Public\EldenLimgraveShowcaseScene.h" />
     <ClInclude Include="..\Public\EldenRingRenderSettings.h" />
     <ClInclude Include="..\Public\EldenRingRHITestCubeRenderer.h" />
   </ItemGroup>

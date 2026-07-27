@@ -639,6 +639,9 @@ namespace
         def.idleAnimation = "annie_2012_idle1";
         def.runAnimation = "annie_2012_run";
         def.basicAttackAnimation = "annie_2012_attack1";
+        def.basicAttackAnimations[0] = "annie_2012_attack1";
+        def.basicAttackAnimations[1] = "annie_2012_attack2";
+        def.basicAttackAnimationCount = static_cast<u8_t>(2u);
         def.basicAttackRange = 6.25f;
         def.mesh.resourceRelativePath = "Texture/Character/Annie/annie.fbx";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -668,6 +671,9 @@ namespace
         def.idleAnimation = "idle1";
         def.runAnimation = "run";
         def.basicAttackAnimation = "attack1";
+        def.basicAttackAnimations[0] = "attack1";
+        def.basicAttackAnimations[1] = "attack2";
+        def.basicAttackAnimationCount = static_cast<u8_t>(2u);
         def.basicAttackRange = 6.f;
         def.mesh.resourceRelativePath = "Texture/Character/Ashe/ashe.fbx";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -697,6 +703,11 @@ namespace
         def.idleAnimation = "idle";
         def.runAnimation = "run";
         def.basicAttackAnimation = "attack1";
+        def.basicAttackAnimations[0] = "attack1";
+        def.basicAttackAnimations[1] = "attack2";
+        def.basicAttackAnimations[2] = "attack3";
+        def.basicAttackAnimations[3] = "attack4";
+        def.basicAttackAnimationCount = static_cast<u8_t>(4u);
         def.basicAttackRange = 5.5f;
         def.mesh.resourceRelativePath = "Texture/Character/Ezreal/ezreal.fbx";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -726,6 +737,9 @@ namespace
         def.idleAnimation = "idle1";
         def.runAnimation = "run";
         def.basicAttackAnimation = "attack1";
+        def.basicAttackAnimations[0] = "attack1";
+        def.basicAttackAnimations[1] = "attack2";
+        def.basicAttackAnimationCount = static_cast<u8_t>(2u);
         def.basicAttackRange = 1.5f;
         def.mesh.resourceRelativePath = "Texture/Character/Fiora/fiora.fbx";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -755,6 +769,9 @@ namespace
         def.idleAnimation = "garen_2013_idle1";
         def.runAnimation = "garen_2013_run";
         def.basicAttackAnimation = "garen_2013_attack_01";
+        def.basicAttackAnimations[0] = "garen_2013_attack_01";
+        def.basicAttackAnimations[1] = "garen_2013_attack_02";
+        def.basicAttackAnimationCount = static_cast<u8_t>(2u);
         def.basicAttackRange = 1.5f;
         def.mesh.resourceRelativePath = "Texture/Character/Garen/garen.wmesh";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -777,6 +794,10 @@ namespace
         def.idleAnimation = "idle_01";
         def.runAnimation = "run_base";
         def.basicAttackAnimation = "attack_01";
+        def.basicAttackAnimations[0] = "attack_01";
+        def.basicAttackAnimations[1] = "attack_02";
+        def.basicAttackAnimations[2] = "attack_03";
+        def.basicAttackAnimationCount = static_cast<u8_t>(3u);
         def.basicAttackRange = 1.5f;
         def.mesh.resourceRelativePath = "Texture/Character/Irelia/irelia_fixed.wmesh";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -802,6 +823,9 @@ namespace
         def.idleAnimation = "idle1_v04";
         def.runAnimation = "jax_run2";
         def.basicAttackAnimation = "attack_1";
+        def.basicAttackAnimations[0] = "attack_1";
+        def.basicAttackAnimations[1] = "attack_2";
+        def.basicAttackAnimationCount = static_cast<u8_t>(2u);
         def.basicAttackRange = 1.5f;
         def.mesh.resourceRelativePath = "Texture/Character/Jax/jax.fbx";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -831,6 +855,8 @@ namespace
         def.idleAnimation = "idle1";
         def.runAnimation = "run";
         def.basicAttackAnimation = "attack1";
+        def.basicAttackAnimations[0] = "attack1";
+        def.basicAttackAnimationCount = static_cast<u8_t>(1u);
         def.basicAttackRange = 5.5f;
         def.mesh.resourceRelativePath = "Texture/Character/Kalista/kalista.wmesh";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -855,6 +881,10 @@ namespace
         def.idleAnimation = "skinned_mesh_lamb_idle";
         def.runAnimation = "skinned_mesh_lamb_run";
         def.basicAttackAnimation = "skinned_mesh_lamb_attack1";
+        def.basicAttackAnimations[0] = "skinned_mesh_lamb_attack1";
+        def.basicAttackAnimations[1] = "skinned_mesh_lamb_attack3";
+        def.basicAttackAnimations[2] = "skinned_mesh_lamb_attack4";
+        def.basicAttackAnimationCount = static_cast<u8_t>(3u);
         def.basicAttackRange = 5.5f;
         def.mesh.resourceRelativePath = "Texture/Character/Kindred/kindred.fbx";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -884,6 +914,11 @@ namespace
         def.idleAnimation = "skinned_mesh_idle_passive";
         def.runAnimation = "skinned_mesh_run_base";
         def.basicAttackAnimation = "skinned_mesh_attack1";
+        def.basicAttackAnimations[0] = "skinned_mesh_attack1";
+        def.basicAttackAnimations[1] = "skinned_mesh_attack2";
+        def.basicAttackAnimations[2] = "skinned_mesh_attack3";
+        def.basicAttackAnimations[3] = "skinned_mesh_attack4";
+        def.basicAttackAnimationCount = static_cast<u8_t>(4u);
         def.basicAttackRange = 1.5f;
         def.mesh.resourceRelativePath = "Texture/Character/LeeSin/leesin.fbx";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -913,6 +948,9 @@ namespace
         def.idleAnimation = "skinned_mesh_masteryi_2013_idle1";
         def.runAnimation = "skinned_mesh_masteryi_2013_run";
         def.basicAttackAnimation = "skinned_mesh_masteryi_2013_attack1";
+        def.basicAttackAnimations[0] = "skinned_mesh_masteryi_2013_attack1";
+        def.basicAttackAnimations[1] = "skinned_mesh_masteryi_2013_attack2";
+        def.basicAttackAnimationCount = static_cast<u8_t>(2u);
         def.basicAttackRange = 1.5f;
         def.mesh.resourceRelativePath = "Texture/Character/MasterYi/masteryi.fbx";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -942,6 +980,10 @@ namespace
         def.idleAnimation = "idle1";
         def.runAnimation = "run";
         def.basicAttackAnimation = "attack1";
+        def.basicAttackAnimations[0] = "attack1";
+        def.basicAttackAnimations[1] = "attack2";
+        def.basicAttackAnimations[2] = "attack3";
+        def.basicAttackAnimationCount = static_cast<u8_t>(3u);
         def.basicAttackRange = 1.5f;
         def.mesh.resourceRelativePath = "Texture/Character/Riven/riven.wmesh";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -963,6 +1005,9 @@ namespace
         def.idleAnimation = "skinned_mesh_sylas_idle";
         def.runAnimation = "skinned_mesh_sylas_run";
         def.basicAttackAnimation = "skinned_mesh_sylas_attack_01";
+        def.basicAttackAnimations[0] = "skinned_mesh_sylas_attack_01";
+        def.basicAttackAnimations[1] = "skinned_mesh_sylas_attack_02";
+        def.basicAttackAnimationCount = static_cast<u8_t>(2u);
         def.basicAttackRange = 1.5f;
         def.mesh.resourceRelativePath = "Texture/Character/Sylas/sylas.wmesh";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -990,6 +1035,9 @@ namespace
         def.idleAnimation = "idle1";
         def.runAnimation = "run";
         def.basicAttackAnimation = "attack1";
+        def.basicAttackAnimations[0] = "attack1";
+        def.basicAttackAnimations[1] = "attack2";
+        def.basicAttackAnimationCount = static_cast<u8_t>(2u);
         def.basicAttackRange = 1.5f;
         def.mesh.resourceRelativePath = "Texture/Character/Viego/viego_fixed.wmesh";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -1014,6 +1062,11 @@ namespace
         def.idleAnimation = "idle1";
         def.runAnimation = "run1";
         def.basicAttackAnimation = "attack1";
+        def.basicAttackAnimations[0] = "attack1";
+        def.basicAttackAnimations[1] = "attack2";
+        def.basicAttackAnimations[2] = "attack3";
+        def.basicAttackAnimations[3] = "attack4";
+        def.basicAttackAnimationCount = static_cast<u8_t>(4u);
         def.basicAttackRange = 1.5f;
         def.mesh.resourceRelativePath = "Texture/Character/Yasuo/yasuo_fixed.wmesh";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -1039,6 +1092,11 @@ namespace
         def.idleAnimation = "idle1";
         def.runAnimation = "run1";
         def.basicAttackAnimation = "attack1";
+        def.basicAttackAnimations[0] = "attack1";
+        def.basicAttackAnimations[1] = "attack2";
+        def.basicAttackAnimations[2] = "attack3";
+        def.basicAttackAnimations[3] = "attack4";
+        def.basicAttackAnimationCount = static_cast<u8_t>(4u);
         def.basicAttackRange = 1.5f;
         def.mesh.resourceRelativePath = "Texture/Character/Yone/yone.fbx";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -1068,6 +1126,9 @@ namespace
         def.idleAnimation = "zed_idle1";
         def.runAnimation = "zed_run";
         def.basicAttackAnimation = "zed_attack1";
+        def.basicAttackAnimations[0] = "zed_attack1";
+        def.basicAttackAnimations[1] = "zed_attack2";
+        def.basicAttackAnimationCount = static_cast<u8_t>(2u);
         def.basicAttackRange = 1.5f;
         def.mesh.resourceRelativePath = "Texture/Character/Zed/zed.wmesh";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
@@ -1261,11 +1322,11 @@ namespace
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
         def.submeshStateCount = static_cast<u8_t>(2u);
         def.submeshStates[0].submeshIndex = 0u;
-        def.submeshStates[0].bVisibleWhenDestroyed = true;
-        def.submeshStates[0].bVisibleWhenAlive = false;
+        def.submeshStates[0].bVisibleWhenDestroyed = false;
+        def.submeshStates[0].bVisibleWhenAlive = true;
         def.submeshStates[1].submeshIndex = 1u;
-        def.submeshStates[1].bVisibleWhenDestroyed = false;
-        def.submeshStates[1].bVisibleWhenAlive = true;
+        def.submeshStates[1].bVisibleWhenDestroyed = true;
+        def.submeshStates[1].bVisibleWhenAlive = false;
         return def;
     }
 
@@ -1279,11 +1340,11 @@ namespace
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
         def.submeshStateCount = static_cast<u8_t>(2u);
         def.submeshStates[0].submeshIndex = 0u;
-        def.submeshStates[0].bVisibleWhenDestroyed = true;
-        def.submeshStates[0].bVisibleWhenAlive = false;
+        def.submeshStates[0].bVisibleWhenDestroyed = false;
+        def.submeshStates[0].bVisibleWhenAlive = true;
         def.submeshStates[1].submeshIndex = 1u;
-        def.submeshStates[1].bVisibleWhenDestroyed = false;
-        def.submeshStates[1].bVisibleWhenAlive = true;
+        def.submeshStates[1].bVisibleWhenDestroyed = true;
+        def.submeshStates[1].bVisibleWhenAlive = false;
         return def;
     }
 
@@ -1553,6 +1614,7 @@ namespace
         def.team = 0u;
         def.mesh.resourceRelativePath = "Texture/Object/Minion_Order/Siege/order_siege_textured.wmesh";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
+        def.visualScaleMultiplier = 1.5f;
         return def;
     }
 
@@ -1609,6 +1671,7 @@ namespace
         def.team = 1u;
         def.mesh.resourceRelativePath = "Texture/Object/Minion_Chaos/siege/chaos_siege_textured.wmesh";
         def.shader.runtimePath = L"Shaders/Mesh3D.hlsl";
+        def.visualScaleMultiplier = 1.5f;
         return def;
     }
 
@@ -4098,7 +4161,7 @@ namespace
         def.combat.moveSpeed = 4.f;
         def.combat.attackRange = 1.5f;
         def.combat.sightRange = 12.f;
-        def.combat.attackDamage = 40.f;
+        def.combat.attackDamage = 10.f;
         def.combat.attackCooldownMax = 1.666667f;
         def.combat.maxHp = 225.f;
         return def;
@@ -4109,9 +4172,9 @@ namespace
         ClientData::LocalSmokeMinionCombatDefinition def{};
         def.roleType = static_cast<u8_t>(1u);
         def.combat.moveSpeed = 4.f;
-        def.combat.attackRange = 8.f;
+        def.combat.attackRange = 5.6f;
         def.combat.sightRange = 14.f;
-        def.combat.attackDamage = 60.f;
+        def.combat.attackDamage = 20.f;
         def.combat.attackCooldownMax = 2.f;
         def.combat.maxHp = 225.f;
         return def;
@@ -4528,7 +4591,7 @@ namespace ClientData
 {
     u32_t GetLoLClientVisualDefinitionBuildHash()
     {
-        return 0xFE468B9Eu;
+        return 0xC7D606AEu;
     }
 
     const ChampionVisualDefinition* FindChampionVisualDefinition(eChampion champion)

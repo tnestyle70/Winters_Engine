@@ -4,7 +4,7 @@
 // owner로 이관(CMinion_Manager 싱글톤 패턴). presentation 전용 — gameplay truth 아님.
 // 설계: .md/plan/refactor/17_INGAME_SCENE_STAGE2_OWNER_DESIGN.md
 #include "Defines.h"
-#include "Renderer/ModelRenderer.h"
+#include "Renderer/Model/Renderer/ModelRenderer.h"
 #include "Core/CTransform.h"
 
 #include <functional>

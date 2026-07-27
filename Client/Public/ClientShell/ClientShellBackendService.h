@@ -22,7 +22,13 @@ public:
 	void RequestStorefrontSync();
 	void RequestMatchHistory();
 	void RequestReplayLibrary();
+	void RequestPostMatchRefresh();
 	void RequestReplayDownload(const Client::CloudReplayItem& item);
+	void RequestReplayPlayback(const Client::CloudReplayItem& item);
+	bool_t ConsumeReplayPlaybackPath(
+		wstring_t& outPath,
+		u32_t& outPerspectiveNetId);
+	void CancelReplayPlaybackIntent();
 	void RequestPurchase(const std::string& itemId);
 	void RequestJoinQueue();
 	void RequestPollMatchStatus();
@@ -31,6 +37,7 @@ public:
 	bool_t IsConfigured() const { return m_bConfigured; }
 	bool_t IsPurchaseInFlight() const { return m_bPurchaseRequestInFlight; }
 	bool_t IsStorefrontSyncInFlight() const { return m_bStoreRequestInFlight; }
+	bool_t IsMatchRequestInFlight() const { return m_bMatchRequestInFlight; }
 	bool_t IsReplayRequestInFlight() const { return m_bReplayRequestInFlight; }
 	const std::vector<Client::CloudReplayItem>& GetCloudReplayItems() const
 	{
@@ -46,9 +53,14 @@ private:
 	CClientShellBackendService& operator=(const CClientShellBackendService&) = delete;
 
 	bool_t HasInFlightRequests() const;
+	void RequestProfileSync();
+	void TryStartPostMatchRefresh();
 	void ApplyMatchStatus(const Client::MatchStatus& status);
 	void DestroyClients();
 	void TryFinishDeferredReset();
+	void BeginReplayDownload(
+		const Client::CloudReplayItem& item,
+		bool_t bOpenAfterDownload);
 
 	std::unique_ptr<Client::CProfileClient> m_pProfileClient{};
 	std::unique_ptr<Client::CShopClient> m_pShopClient{};
@@ -57,6 +69,9 @@ private:
 	std::vector<Client::CloudReplayItem> m_vCloudReplayItems{};
 	std::string m_strUserID{};
 	std::string m_strStatus{};
+	wstring_t m_strReadyReplayPlaybackPath{};
+	u32_t m_uReadyReplayPerspectiveNetId = 0u;
+	u32_t m_uReplayPlaybackIntent = 0u;
 
 	u32_t m_uGeneration = 0;
 	u32_t m_uReplayLibraryRevision = 0;
@@ -68,4 +83,6 @@ private:
 	bool_t m_bPurchaseRequestInFlight = false;
 	bool_t m_bMatchRequestInFlight = false;
 	bool_t m_bReplayRequestInFlight = false;
+	bool_t m_bPostMatchRefreshPending = false;
+	bool_t m_bMatchHistoryRefreshPending = false;
 };

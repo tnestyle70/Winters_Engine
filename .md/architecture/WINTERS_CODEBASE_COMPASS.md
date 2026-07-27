@@ -13,6 +13,7 @@
 - Practice/balance tools stay on the normal in-game network path: Client UI sends typed commands, Server policy and GameSim own every gameplay mutation, and Snapshot/Event reports the result.
 - A practice balance overlay is temporary bounded session data, never canonical authoring data. Approved values return to JSON/sheet -> validate -> cook -> SimLab/build before release.
 - Canonical skill damage follows `ServerPrivate SkillEffectGameplayDefs.json -> codegen -> DamageFormulaDef -> DamageRequest -> DamagePipeline`; champion hooks may choose targets or variants but must not own a second copy of the same rank/scaling values.
+- Variant-only flat damage may use ranked `SkillEffectParam` values only through an exact generator/runtime allowlist; ordinary flat damage and ratios remain owned by `DamageFormulaDef`.
 - Canonical item on-hit damage follows `ServerPrivate ItemGameplayDefs.json -> codegen -> ItemDef -> DamageQueueSystem -> DamagePipeline`; mixed damage types require separate requests rather than silently folding into the basic attack type.
 - Canonical animation playback/cast/recovery timing follows `ClientPublic ChampionVisualDefs.json -> codegen -> SkillRegistry`. Runtime timing panels may produce a review draft, but a draft is not release truth until merged and regenerated.
 
@@ -50,6 +51,7 @@
 - Elden editor 세션: `.md/plan/EldenRingEditor/01_DX12_IMGUI_EDITOR_BOOTSTRAP.md`부터 `07_BOSS_BLACKBOARD_HFSM_BT_TUNING.md`
 - LoL/Elden 검증장을 Class & Servant 출시/운영 기반으로 연결하는 전체 폴더 방향: `.md/architecture/CLASS_SERVANT_FOUNDATION_DIRECTION.md`
 - LoL/Elden 공용 UI 파이프라인: `.md/architecture/WINTERS_UI_PIPELINE_ARCHITECTURE.md`
+- ImGui 튜너·디버그 패널·워크플로 편집기 제품 설계와 완료 게이트: `.md/architecture/WINTERS_IMGUI_TOOL_DESIGN_GUIDE.md`
 - 장기 AAA 엔진 챕터: `.md/문서/00_INDEX.md`
 
 ## 제품 방향
@@ -220,6 +222,13 @@ cross-module 작업이면 먼저 아래를 답한다.
 5. normal F5 runtime을 debug/lab path로 우회하고 있지는 않은가?
 6. LoL 전용 코드가 Elden/공용 엔진 경계로 새는가?
 7. 문서 갱신이 필요한 architectural decision인가, gotcha인가, 일회성 plan인가?
+
+## Filters / Source-group 규칙 (2026-07-25)
+
+- 물리 폴더 트리가 유일 진실이다. `.vcxproj.filters`는 `python Tools/BuildSystem/sync_vcxproj_filters.py`로만 재생성하고 수동 편집하지 않는다 (VS가 파일 추가로 filters를 고쳐 쓰면 도구를 재실행해 미러로 되돌린다).
+- 게이트: GameSim PreBuildEvent가 `--check`를 실행해 필터 드리프트·미등록 소스·스테일 등록을 빌드 실패로 만든다.
+- CMake 타깃의 VS 필터는 `source_group(TREE ...)` 미러만 사용한다. 파일 단위 수작업 그룹 지도(구 `WintersEngineSourceGroup` regex 방식)를 재도입하지 않는다.
+- 프로젝트 루트 밖에서 차입한 소스(예: Client의 `Shared/Network`)는 `_Imported\<레포 상대 경로>` 필터 아래에 미러된다.
 
 ## Boundary enforcement pointers
 

@@ -198,9 +198,19 @@ struct JungleMonsterTag { u8_t reserved = 0u; };
 struct NexusTag { u8_t reserved = 0u; };
 struct InhibitorTag { u8_t reserved = 0u; };
 
+struct InhibitorRespawnComponent
+{
+    f32_t fRespawnDelaySec = 300.f;
+    f32_t fRespawnTimerSec = 0.f;
+    bool_t bRespawnPending = false;
+    u8_t reserved[3]{};
+};
+
 static_assert(sizeof(JungleMonsterTag) == 1u);
 static_assert(sizeof(NexusTag) == 1u);
 static_assert(sizeof(InhibitorTag) == 1u);
+static_assert(sizeof(InhibitorRespawnComponent) == 12u);
+static_assert(std::is_trivially_copyable_v<InhibitorRespawnComponent>);
 
 // ─────────────────────────────────────────────────────────────
 // 맵 오브젝트 일반 메타 — 에디터 Inspector / Save·Load 재사용
@@ -303,6 +313,47 @@ struct JungleComponent
     uint32_t campId = 0;
     f32_t    hp = 1000.f;
     f32_t    maxHp = 1000.f;
+    Vec3     vSpawnPosition{};
+    f32_t    fRespawnDelaySec = 30.f;
+    f32_t    fRespawnTimerSec = 0.f;
+    bool_t   bRespawnPending = false;
+    u8_t     reserved[3]{};
+};
+
+enum class eObjectiveBuffKind : u8_t
+{
+    Baron = 0,
+    Elder = 1,
+    Blue = 2,
+    Red = 3,
+    Count = 4,
+};
+
+struct ObjectiveBuffComponent
+{
+    u64_t expireTicks[static_cast<u8_t>(eObjectiveBuffKind::Count)]{};
+};
+
+struct ObjectiveBurnState
+{
+    EntityID source = NULL_ENTITY;
+    u64_t expireTick = 0u;
+    u64_t nextTick = 0u;
+};
+
+struct ObjectiveBurnComponent
+{
+    ObjectiveBurnState elder{};
+    ObjectiveBurnState red{};
+};
+
+struct BaronEmpoweredMinionComponent
+{
+    f32_t baseMaxHp = 0.f;
+    f32_t baseAttackDamage = 0.f;
+    f32_t hpMultiplier = 1.f;
+    f32_t attackDamageMultiplier = 1.f;
+    f32_t scaleMultiplier = 1.f;
 };
 
 struct MinionStateComponent

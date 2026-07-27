@@ -4,8 +4,8 @@
 #include "Renderer/UIRenderer.h"
 #include "Manager/UI/Font_Manager.h"
 #include "Manager/UI/UIAtlasManifest.h"
-#include "RHI/IRHIDevice.h"
-#include "RHI/RHITypes.h"
+#include "RHI/Interface/IRHIDevice.h"
+#include "RHI/Interface/RHITypes.h"
 #include "WintersPaths.h"
 
 #include <d3d11.h>

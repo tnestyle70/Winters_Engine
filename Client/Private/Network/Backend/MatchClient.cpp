@@ -34,7 +34,7 @@ void CMatchClient::PollStatus(MatchCallback callback)
 
 void CMatchClient::LeaveQueue(MatchCallback callback)
 {
-    m_pHttp->AsyncPost("/matchmaking/leave", "{}", [this, callback](const HttpResponse& resp) {
+    m_pHttp->AsyncDelete("/matchmaking/leave", [this, callback](const HttpResponse& resp) {
         callback(ParseResponse(resp));
         });
 }

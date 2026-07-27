@@ -219,22 +219,55 @@ namespace Fiora
         void OnCastFrame_W_Visual(VisualHookContext& ctx)
         {
             if (!ctx.pWorld || !ctx.pCommand) return;
+            if (ctx.bAuthoritativeEvent && ctx.fEffectLength <= 0.f)
+                return;
+
             const f32_t duration = ctx.fEffectLifetimeSec > 0.f
                 ? ctx.fEffectLifetimeSec
                 : 0.75f;
+            const f32_t length = ctx.fEffectLength > 0.f
+                ? ctx.fEffectLength
+                : 6.5f;
+            const f32_t halfWidth = ctx.fEffectHalfWidth > 0.f
+                ? ctx.fEffectHalfWidth
+                : 0.8f;
             if (ctx.skillStage >= 2u)
                 Fx::SpawnWParrySuccess(*ctx.pWorld, ctx.casterEntity,
-                    ctx.pCommand->direction, duration);
+                    ctx.pCommand->direction, length, halfWidth, duration);
             else
                 Fx::SpawnWParryActive(*ctx.pWorld, ctx.casterEntity,
-                    ctx.pCommand->direction, duration);
+                    ctx.pCommand->direction, length, halfWidth, duration);
         }
 
         void OnRecovery_W_Visual(VisualHookContext& ctx)
         {
             if (!ctx.pWorld || !ctx.pCommand) return;
+            if (ctx.bAuthoritativeEvent && ctx.fEffectLength <= 0.f)
+                return;
+
+            const f32_t length = ctx.fEffectLength > 0.f
+                ? ctx.fEffectLength
+                : 6.5f;
+            const f32_t halfWidth = ctx.fEffectHalfWidth > 0.f
+                ? ctx.fEffectHalfWidth
+                : 0.8f;
+            Vec3 endpoint = ctx.pCommand->groundPos;
+            if (ctx.fEffectLength <= 0.f &&
+                ctx.pWorld->HasComponent<TransformComponent>(ctx.casterEntity))
+            {
+                const Vec3 origin = ctx.pWorld
+                    ->GetComponent<TransformComponent>(ctx.casterEntity)
+                    .GetPosition();
+                const Vec3 direction = WintersMath::NormalizeXZ(
+                    ctx.pCommand->direction, Vec3{ 0.f, 0.f, 1.f });
+                endpoint = Vec3{
+                    origin.x + direction.x * length,
+                    origin.y,
+                    origin.z + direction.z * length
+                };
+            }
             Fx::SpawnWRelease(*ctx.pWorld, ctx.casterEntity,
-                ctx.pCommand->direction, 0.30f);
+                ctx.pCommand->direction, endpoint, halfWidth, 0.30f);
         }
 
         void OnCastFrame_E_Visual(VisualHookContext& ctx)

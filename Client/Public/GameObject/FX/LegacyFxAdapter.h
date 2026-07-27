@@ -4,7 +4,7 @@
 #include "GameObject/FX/FxBillboardComponent.h"
 #include "GameObject/FX/FxMeshComponent.h"
 #include "GameObject/FX/FxRibbonComponent.h"
-#include "FX/FxAsset.h"
+#include "FX/Asset/FxAsset.h"
 
 class CWorld;
 

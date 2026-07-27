@@ -60,6 +60,7 @@ public: // Sound
     void StopAllSounds();
     void SetChannelVolume(eSoundChannel eChannel, f32_t fVolume);
     void SetMasterVolume(f32_t fVolume);
+    void SetMuteWhenApplicationInactive(bool_t bEnabled);
 
 public: // UI
     HRESULT UI_Initialize(CWorld* pWorld, IRHIDevice* pDevice,
@@ -80,7 +81,10 @@ public: // UI
         const Vec4& vUVRect,
         const Vec4& vColor,
         u32_t iSegmentCount = 48);
-    void UI_OnImGui_Tuner();
+    void UI_OnImGui_Tuner(
+        void(*pfnExternalTabs)(void*) = nullptr,
+        bool_t(*pfnExternalSaveAll)(void*) = nullptr,
+        void* pExternalUser = nullptr);
     void UI_OnImGui_StatusPanelLayoutTuner();
     void UI_Set_ActiveLuaScreen(const char* pScreenID);
     void UI_Reload_Lua();

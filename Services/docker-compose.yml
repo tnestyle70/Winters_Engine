@@ -15,6 +15,9 @@ x-app-environment: &app-environment
   WINTERS_GAME_HOST: 127.0.0.1
   WINTERS_GAME_PORT: "9000"
   WINTERS_GAME_TRANSPORT: udp
+  WINTERS_GAME_SESSION_ID: "${WINTERS_GAME_SESSION_ID:-winters-local-game-session}"
+  WINTERS_MATCH_MAX_SIZE: "${WINTERS_MATCH_MAX_SIZE:-10}"
+  MATCHMAKING_INTERNAL_TOKEN: "${MATCHMAKING_INTERNAL_TOKEN:-winters-matchmaking-internal-token-change-in-production}"
   REPLAY_BUCKET: winters-replays
   AWS_REGION: ap-northeast-2
   S3_ENDPOINT: http://minio:9000

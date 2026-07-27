@@ -41,12 +41,15 @@ public:
     void StopAll();
     void SetChannelVolume(eSoundChannel eChannel, f32_t fVolume);
     void SetMasterVolume (f32_t fVolume);
+    void SetMuteWhenApplicationInactive(bool_t bEnabled);
 
     // 매 프레임 Tick (CGameInstance 가 위임 호출)
     void Tick();
 
 private:
     HRESULT Initialize();
+    void UpdateApplicationFocusMute();
+    bool_t ApplyApplicationFocusMute(bool_t bMuted);
 
     // 키(Resource/Sound 상대 경로, 예: L"BGM/Title.wav")를 캐시에서 찾거나
     // canonical Resource 루트(WintersResolveContentPath)에서 lazy 로드한다.
@@ -57,6 +60,9 @@ private:
     FMOD::System*                          m_pSystem = nullptr;
     FMOD::Channel*                         m_pChannels[SOUND_CHANNEL_COUNT]{};
     map<wstring_t, FMOD::Sound*>           m_mapSounds;
+    bool_t                                 m_bMuteWhenApplicationInactive = false;
+    bool_t                                 m_bFocusMuteInitialized = false;
+    bool_t                                 m_bFocusMuted = false;
 };
 
 NS_END

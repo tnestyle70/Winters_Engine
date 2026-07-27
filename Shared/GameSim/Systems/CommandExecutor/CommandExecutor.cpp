@@ -32,6 +32,7 @@
 #include "Shared/GameSim/Champions/Ashe/AsheGameSim.h"
 #include "Shared/GameSim/Champions/Fiora/FioraGameSim.h"
 #include "Shared/GameSim/Champions/Garen/GarenGameSim.h"
+#include "Shared/GameSim/Champions/Irelia/IreliaGameSim.h"
 #include "Shared/GameSim/Champions/Jax/JaxGameSim.h"
 #include "Shared/GameSim/Champions/Kalista/KalistaGameSim.h"
 #include "Shared/GameSim/Champions/Kindred/KindredGameSim.h"
@@ -42,11 +43,13 @@
 #include "Shared/GameSim/Champions/Yone/YoneGameSim.h"
 #include "Shared/GameSim/Champions/Yasuo/YasuoGameSim.h"
 #include "Shared/GameSim/Champions/Zed/ZedGameSim.h"
+#include "Shared/GameSim/Systems/Buff/BuffSystem.h"
 #include "Shared/GameSim/Definitions/ChampionRuntimeDefaults.h"
 #include "Shared/GameSim/Definitions/GameplayDefinitionPack.h"
 #include "Shared/GameSim/Definitions/GameplayDefinitionQuery.h"
 #include "Shared/GameSim/Definitions/ItemDef.h"
 #include "Shared/GameSim/Definitions/WardDefinitions.h"
+#include "Shared/GameSim/Systems/AttackChase/AttackChaseSystem.h"
 #include "Shared/GameSim/Systems/Combat/CombatFormula.h"
 #include "Shared/GameSim/Systems/Damage/DamagePipeline.h"
 #include "Shared/GameSim/Systems/GameplayHookRegistry/GameplayHookRegistry.h"
@@ -63,6 +66,7 @@
 #include "Shared/GameSim/Components/ViegoSoulComponent.h"
 
 #include "Shared/GameSim/Components/GameplayComponents.h"
+#include "Shared/GameSim/Components/JungleAIComponent.h"
 #include "Shared/GameSim/Core/Ecs/SpatialAgentComponent.h"
 #include "Shared/GameSim/Core/Ecs/TransformComponent.h"
 #include "Shared/GameSim/Core/Ecs/VisionComponents.h"
@@ -77,7 +81,6 @@
 namespace
 {
     constexpr f32_t kMaxMoveCommandAbs = 10000.f;
-    constexpr f32_t kAttackChaseArriveSlack = 0.05f;
     void OutputCommandDebug(const char* pText)
     {
         if (!pText)
@@ -308,15 +311,14 @@ namespace
 
         if (world.HasComponent<TransformComponent>(cmd.targetEntity))
         {
-            Vec3 goal = world.GetComponent<TransformComponent>(cmd.targetEntity).GetLocalPosition();
+            const Vec3 targetPosition =
+                world.GetComponent<TransformComponent>(cmd.targetEntity).GetLocalPosition();
+            Vec3 goal = targetPosition;
 
             auto& moveTarget = world.HasComponent<MoveTargetComponent>(cmd.issuerEntity)
                 ? world.GetComponent<MoveTargetComponent>(cmd.issuerEntity)
                 : world.AddComponent<MoveTargetComponent>(cmd.issuerEntity, MoveTargetComponent{});
 
-            moveTarget.arriveRadius =
-                std::max(MoveTargetComponent{}.arriveRadius,
-                    effectiveRange - kAttackChaseArriveSlack);
             if (world.HasComponent<TransformComponent>(cmd.issuerEntity))
             {
                 const Vec3 selfPos =
@@ -326,9 +328,16 @@ namespace
                     moveTarget.bHasTarget = false;
                     return;
                 }
+                moveTarget.arriveRadius = AttackChaseGeometry::ResolveMoveArriveRadius(
+                    effectiveRange,
+                    targetPosition,
+                    goal);
 
                 const Vec3 facingDirection =
-                    ResolveAttackChaseFacingDirection(selfPos, goal, cmd.direction);
+                    ResolveAttackChaseFacingDirection(
+                        selfPos,
+                        targetPosition,
+                        cmd.direction);
                 const Vec3 facingTarget{
                     selfPos.x + facingDirection.x,
                     selfPos.y,
@@ -343,6 +352,10 @@ namespace
             else
             {
                 ClearMovePath(moveTarget);
+                moveTarget.arriveRadius = AttackChaseGeometry::ResolveMoveArriveRadius(
+                    effectiveRange,
+                    targetPosition,
+                    goal);
             }
 
             moveTarget.target = goal;
@@ -1560,9 +1573,11 @@ namespace
         projectile.currentPos = origin;
         projectile.direction = ResolveProjectileDirection(
             world, cmd.issuerEntity, NULL_ENTITY, cmd.direction);
-        projectile.speed = 24.f;
+        projectile.speed = 19.2f;
         projectile.maxDistance = range;
         projectile.hitRadius = 0.55f;
+        projectile.bCollidesWithTerrain = false;
+        projectile.bBlockedByProjectileBarriers = true;
 
         DamageRequest damage{};
         if (!GameplayDefinitionQuery::BuildSkillDamageRequest(
@@ -1714,7 +1729,7 @@ namespace
         ClearMoveTarget(world, cmd.issuerEntity);
         ClearCombatAction(world, cmd.issuerEntity);
 
-        ViegoGameSim::ClearPossession(world, cmd.issuerEntity);
+        ViegoGameSim::ClearPossession(world, cmd.issuerEntity, &tc);
 
         auto& viego = world.HasComponent<ViegoSimComponent>(cmd.issuerEntity)
             ? world.GetComponent<ViegoSimComponent>(cmd.issuerEntity)
@@ -1723,6 +1738,13 @@ namespace
         viego.bPossessionPending = true;
         viego.pendingPossessionChampion = soul.champion;
         viego.pendingPossessedTarget = soul.deadChampion;
+        if (world.HasComponent<SkillStateComponent>(cmd.issuerEntity))
+        {
+            auto& skillState =
+                world.GetComponent<SkillStateComponent>(cmd.issuerEntity);
+            skillState.slots[static_cast<u8_t>(eSkillSlot::R)] =
+                SkillSlotRuntime{};
+        }
         for (u8_t slot = 0; slot < SkillRankComponent::kSlotCount; ++slot)
             viego.pendingSkillRanks[slot] = soul.skillRanks[slot];
         viego.bPendingHasSkillRanks = soul.bHasSkillRanks;
@@ -1753,54 +1775,13 @@ namespace
         return CommandExecutionResult::Accepted(cmd.sequenceNum);
     }
 
-    ChampionAITuningParam* ResolveChampionAITuningParamById(
-        ChampionAIComponent& ai,
-        eChampionAITuningId tuningId)
-    {
-        switch (tuningId)
-        {
-        case eChampionAITuningId::ChampionScanRange:
-            return &ai.tuning.championScanRange;
-        case eChampionAITuningId::MinionScanRange:
-            return &ai.tuning.minionScanRange;
-        case eChampionAITuningId::StructureScanRange:
-            return &ai.tuning.structureScanRange;
-        case eChampionAITuningId::LeashRange:
-            return &ai.tuning.leashRange;
-        case eChampionAITuningId::RetreatHpRatio:
-            return &ai.tuning.retreatHpRatio;
-        case eChampionAITuningId::ReengageHpRatio:
-            return &ai.tuning.reengageHpRatio;
-        case eChampionAITuningId::ChampionScoreMargin:
-            return &ai.tuning.championScoreMargin;
-        case eChampionAITuningId::TurretDangerThreshold:
-            return &ai.tuning.turretDangerThreshold;
-        case eChampionAITuningId::PostComboBASelfHpMinRatio:
-            return &ai.tuning.postComboBASelfHpMinRatio;
-        case eChampionAITuningId::PostComboBAEnemyHpMargin:
-            return &ai.tuning.postComboBAEnemyHpMargin;
-        case eChampionAITuningId::PostComboBAWindow:
-            return &ai.tuning.postComboBAWindow;
-        case eChampionAITuningId::LowHpExecuteThreshold:
-            return &ai.tuning.lowHpExecuteThreshold;
-        case eChampionAITuningId::DiveScanRange:
-            return &ai.tuning.diveScanRange;
-        case eChampionAITuningId::DiveExtraBAWindow:
-            return &ai.tuning.diveExtraBAWindow;
-        case eChampionAITuningId::SkillCastMinInterval:
-            return &ai.tuning.skillCastMinInterval;
-        default:
-            return nullptr;
-        }
-    }
-
     void ApplyChampionAITuningOverride(
         ChampionAIComponent& ai,
         eChampionAITuningId tuningId,
         f32_t value)
     {
         ChampionAITuningParam* pParam =
-            ResolveChampionAITuningParamById(ai, tuningId);
+            ResolveChampionAITuningParam(ai.tuning, tuningId);
         if (!pParam)
             return;
 
@@ -1870,7 +1851,6 @@ namespace
             }
         }
         else if (result.state == eCommandExecutionState::Rejected &&
-            cmd.kind == eCommandKind::CastSkill &&
             pLegacyTrace)
         {
             pLegacyTrace->blockReason =
@@ -2355,25 +2335,31 @@ CommandExecutionResult CDefaultCommandExecutor::HandleCastSkill(CWorld& world, c
             cmd.sequenceNum,
             eCommandExecutionReason::StateBlocked);
     }
-    if (cmd.targetEntity != NULL_ENTITY &&
+    const eChampion champion = ResolveChampion(world, cmd.issuerEntity);
+    const bool_t bNativeLeeSinQ2Request =
+        champion == eChampion::LEESIN &&
+        cmd.slot == static_cast<u8_t>(eSkillSlot::Q) &&
+        cmd.itemId == 2u;
+    if (!bNativeLeeSinQ2Request &&
+        cmd.targetEntity != NULL_ENTITY &&
         !IsAliveForCommand(world, cmd.targetEntity))
     {
-        LogCastSkill("reject", "dead-target", cmd, ResolveChampion(world, cmd.issuerEntity), 0.f);
+        LogCastSkill("reject", "dead-target", cmd, champion, 0.f);
         return CommandExecutionResult::Rejected(
             cmd.sequenceNum,
             eCommandExecutionReason::DeadTarget);
     }
-    if (cmd.targetEntity != NULL_ENTITY &&
+    if (!bNativeLeeSinQ2Request &&
+        cmd.targetEntity != NULL_ENTITY &&
         !GameplayStateQuery::CanBeTargetedBy(world, cmd.issuerEntity, cmd.targetEntity))
     {
-        LogCastSkill("reject", "untargetable", cmd, ResolveChampion(world, cmd.issuerEntity), 0.f);
+        LogCastSkill("reject", "untargetable", cmd, champion, 0.f);
         return CommandExecutionResult::Rejected(
             cmd.sequenceNum,
             eCommandExecutionReason::UntargetableTarget);
     }
 
     auto& skillState = world.GetComponent<SkillStateComponent>(cmd.issuerEntity);
-    const eChampion champion = ResolveChampion(world, cmd.issuerEntity);
     const SkillOverrideResolveResult skillIdentity =
         CSpellbookFormOverrideSystem::ResolveSkill(
             world,
@@ -2447,6 +2433,28 @@ CommandExecutionResult CDefaultCommandExecutor::HandleCastSkill(CWorld& world, c
     }
 
     GameCommand effectiveCmd = cmd;
+    if (bStage2 &&
+        hookChampion == eChampion::LEESIN &&
+        hookSlot == static_cast<u8_t>(eSkillSlot::Q))
+    {
+        const EntityID markedTarget =
+            LeeSinGameSim::ResolveSonicWaveMarkTarget(
+                world,
+                cmd.issuerEntity);
+        if (markedTarget == NULL_ENTITY)
+        {
+            LogCastSkill(
+                "reject",
+                "sonic-wave-mark",
+                cmd,
+                hookChampion,
+                slot.stageWindow);
+            return CommandExecutionResult::Rejected(
+                cmd.sequenceNum,
+                eCommandExecutionReason::ChampionRuleBlocked);
+        }
+        effectiveCmd.targetEntity = markedTarget;
+    }
     if (!bStage2 &&
         hookChampion == eChampion::YASUO &&
         hookSlot == static_cast<u8_t>(eSkillSlot::R))
@@ -2519,6 +2527,26 @@ CommandExecutionResult CDefaultCommandExecutor::HandleCastSkill(CWorld& world, c
             effectiveCmd.targetEntity))
     {
         LogCastSkill("reject", "sweeping-blade-target-lockout", cmd, hookChampion, 0.f);
+        return CommandExecutionResult::Rejected(
+            cmd.sequenceNum,
+            eCommandExecutionReason::ChampionRuleBlocked);
+    }
+
+    if (!bStage2 &&
+        hookChampion == eChampion::IRELIA &&
+        hookSlot == static_cast<u8_t>(eSkillSlot::Q) &&
+        !IreliaGameSim::CanCastBladesurge(
+            world,
+            tc,
+            cmd.issuerEntity,
+            effectiveCmd.targetEntity))
+    {
+        LogCastSkill(
+            "reject",
+            "invalid-irelia-q-target-or-landing",
+            cmd,
+            hookChampion,
+            0.f);
         return CommandExecutionResult::Rejected(
             cmd.sequenceNum,
             eCommandExecutionReason::ChampionRuleBlocked);
@@ -3170,8 +3198,7 @@ CommandExecutionResult CDefaultCommandExecutor::HandleBasicAttack(CWorld& world,
     }
 
     const bool_t bSustainOrder = ShouldSustainAttackChase(world, cmd);
-    if (bSustainOrder)
-        UpsertAttackChaseOrder(world, cmd, 0.f);
+    UpsertAttackChaseOrder(world, cmd, 0.f);
 
     if (world.HasComponent<SkillStateComponent>(cmd.issuerEntity))
     {
@@ -3219,13 +3246,27 @@ CommandExecutionResult CDefaultCommandExecutor::HandleBasicAttack(CWorld& world,
     }
 
     const f32_t effectiveRange =
-        range +
-        GameplayStateQuery::ResolveGameplayRadius(world, cmd.issuerEntity) +
-        GameplayStateQuery::ResolveGameplayRadius(world, cmd.targetEntity);
+        GameplayStateQuery::ResolveEffectiveBasicAttackRange(
+            world,
+            cmd.issuerEntity,
+            cmd.targetEntity,
+            range);
 
     const f32_t rangeSq = effectiveRange * effectiveRange;
+    const bool_t bStationaryJungle =
+        world.HasComponent<JungleAIComponent>(cmd.issuerEntity) &&
+        world.GetComponent<JungleAIComponent>(cmd.issuerEntity).bStationary;
     if (DistanceSqXZ(world, cmd.issuerEntity, cmd.targetEntity) > rangeSq)
     {
+        if (bStationaryJungle)
+        {
+            ClearAttackChase(world, cmd.issuerEntity);
+            ClearMoveTarget(world, cmd.issuerEntity);
+            LogBasicAttackReject("stationary-out-of-range", cmd);
+            return CommandExecutionResult::Rejected(
+                cmd.sequenceNum,
+                eCommandExecutionReason::OutOfRange);
+        }
         StartAttackChase(world, tc, cmd, effectiveRange);
         return CommandExecutionResult::Accepted(cmd.sequenceNum);
     }
@@ -3243,6 +3284,15 @@ CommandExecutionResult CDefaultCommandExecutor::HandleBasicAttack(CWorld& world,
             targetPos,
             GameplayStateQuery::ResolveGameplayRadius(world, cmd.issuerEntity)))
         {
+            if (bStationaryJungle)
+            {
+                ClearAttackChase(world, cmd.issuerEntity);
+                ClearMoveTarget(world, cmd.issuerEntity);
+                LogBasicAttackReject("stationary-segment-blocked", cmd);
+                return CommandExecutionResult::Rejected(
+                    cmd.sequenceNum,
+                    eCommandExecutionReason::OutOfRange);
+            }
             StartAttackChase(world, tc, cmd, effectiveRange);
             return CommandExecutionResult::Accepted(cmd.sequenceNum);
         }
@@ -3699,6 +3749,13 @@ CommandExecutionResult CDefaultCommandExecutor::HandleRecall(CWorld& world, cons
     const EconomyGameplayDef* pEconomy =
         tc.pDefinitions ? tc.pDefinitions->FindEconomy() : nullptr;
     recall.fDurationSec = pEconomy ? pEconomy->recallDurationSec : kRecallDurationSec;
+    if (CBuffSystem::HasObjectiveBuff(
+            world, cmd.issuerEntity, eObjectiveBuffKind::Baron))
+    {
+        const ObjectiveGameplayDef tuning = pEconomy
+            ? pEconomy->objectives : ObjectiveGameplayDef{};
+        recall.fDurationSec *= tuning.baronRecallDurationMultiplier;
+    }
     recall.fRemainingSec = recall.fDurationSec;
     recall.bActive = true;
 

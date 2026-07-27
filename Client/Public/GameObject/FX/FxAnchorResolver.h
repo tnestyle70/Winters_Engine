@@ -4,8 +4,8 @@
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Entity.h"
 #include "ECS/World.h"
-#include "FX/FxAsset.h"
-#include "Renderer/ModelRenderer.h"
+#include "FX/Asset/FxAsset.h"
+#include "Renderer/Model/Renderer/ModelRenderer.h"
 
 #include <DirectXMath.h>
 

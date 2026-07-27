@@ -241,7 +241,34 @@ func (s *Service) CompleteMatch(
 	if matchID == uuid.Nil || len(request.Players) == 0 || len(request.Players) > 10 {
 		return apperr.ErrInvalidInput
 	}
+	if err := validateMatchCompletionPlayers(request.Players); err != nil {
+		return err
+	}
 	return s.repo.CompleteMatch(ctx, matchID, request.Players)
+}
+
+func validateMatchCompletionPlayers(players []MatchCompletionPlayer) error {
+	seenUsers := make(map[uuid.UUID]struct{}, len(players))
+	seenPerspectives := make(map[int64]struct{}, len(players))
+	for _, player := range players {
+		if player.UserID == uuid.Nil ||
+			(player.Result != "win" && player.Result != "loss" && player.Result != "draw") ||
+			player.PerspectiveNetID < 0 ||
+			player.PerspectiveNetID > int64(^uint32(0)) {
+			return apperr.ErrInvalidInput
+		}
+		if _, duplicate := seenUsers[player.UserID]; duplicate {
+			return apperr.ErrInvalidInput
+		}
+		seenUsers[player.UserID] = struct{}{}
+		if player.PerspectiveNetID != 0 {
+			if _, duplicate := seenPerspectives[player.PerspectiveNetID]; duplicate {
+				return apperr.ErrInvalidInput
+			}
+			seenPerspectives[player.PerspectiveNetID] = struct{}{}
+		}
+	}
+	return nil
 }
 
 func (s *Service) validateCreateRequest(req CreateUploadRequest) error {

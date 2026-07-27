@@ -1,8 +1,8 @@
 #include "GameObject/Champion/Garen/Garen_Skills.h"
 
-#include "GameObject/SkillDef.h"
-#include "GamePlay/SkillHookRegistry.h"
-#include "GamePlay/SkillRegistry.h"
+#include "GameObject/Skill/SkillDef.h"
+#include "GamePlay/Skill/HookRegistry/SkillHookRegistry.h"
+#include "GamePlay/Skill/Registry/SkillRegistry.h"
 #include "GamePlay/VisualHookRegistry.h"
 
 #include <Windows.h>

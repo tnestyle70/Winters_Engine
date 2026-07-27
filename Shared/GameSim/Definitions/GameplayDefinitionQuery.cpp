@@ -117,6 +117,36 @@ namespace
         return 1u;
     }
 
+    bool_t TryResolvePracticeSkillEffectOverride(
+        CWorld& world,
+        EntityID entity,
+        u8_t slot,
+        eSkillEffectParamId param,
+        f32_t& outValue)
+    {
+        if (entity == NULL_ENTITY ||
+            !world.HasComponent<PracticeSkillEffectOverrideComponent>(entity))
+        {
+            return false;
+        }
+
+        const auto& overrides =
+            world.GetComponent<PracticeSkillEffectOverrideComponent>(entity);
+        const u8_t count = (std::min)(
+            overrides.count,
+            PracticeSkillEffectOverrideComponent::kMaxEntries);
+        for (u8_t index = 0u; index < count; ++index)
+        {
+            const auto& entry = overrides.entries[index];
+            if (entry.slot == slot && entry.paramId == static_cast<u8_t>(param))
+            {
+                outValue = entry.value;
+                return true;
+            }
+        }
+        return false;
+    }
+
     const SkillGameplayDef* FindSkillInChampion(
         const GameplayDefinitionPack& pack,
         const ChampionGameplayDef& champion,
@@ -270,6 +300,14 @@ namespace GameplayDefinitionQuery
         eChampion fallbackChampion,
         u8_t slot)
     {
+        // Practice-only live override outranks the pack value. -1 = unset;
+        // the id is never authored in packs so the fallback passes through.
+        const f32_t cooldownOverrideSec = ResolveSkillEffectParam(
+            world, entity, tc, fallbackChampion, slot,
+            eSkillEffectParamId::CooldownSecOverride, -1.f);
+        if (cooldownOverrideSec >= 0.f)
+            return cooldownOverrideSec;
+
         if (const SkillGameplayDef* skill = FindSkill(world, entity, tc, fallbackChampion, slot))
         {
             const u8_t rank = ResolveSkillRankForScaling(world, entity, slot);
@@ -317,28 +355,101 @@ namespace GameplayDefinitionQuery
         eSkillEffectParamId param,
         f32_t fallbackValue)
     {
-        if (entity != NULL_ENTITY &&
-            world.HasComponent<PracticeSkillEffectOverrideComponent>(entity))
+        f32_t overrideValue = 0.f;
+        if (TryResolvePracticeSkillEffectOverride(
+                world, entity, slot, param, overrideValue))
         {
-            const auto& overrides =
-                world.GetComponent<PracticeSkillEffectOverrideComponent>(entity);
-            const u8_t count = (std::min)(
-                overrides.count,
-                PracticeSkillEffectOverrideComponent::kMaxEntries);
-            for (u8_t index = 0u; index < count; ++index)
-            {
-                const auto& entry = overrides.entries[index];
-                if (entry.slot == slot &&
-                    entry.paramId == static_cast<u8_t>(param))
-                {
-                    return entry.value;
-                }
-            }
+            return overrideValue;
         }
 
         if (const SkillGameplayDef* skill = FindSkill(world, entity, tc, fallbackChampion, slot))
         {
             return ::ResolveSkillEffectParam(skill->effect, param, fallbackValue);
+        }
+
+        return fallbackValue;
+    }
+
+    f32_t ResolveSkillEffectParamRanked(
+        CWorld& world,
+        EntityID entity,
+        const TickContext& tc,
+        eChampion fallbackChampion,
+        u8_t slot,
+        u8_t rank,
+        eSkillEffectParamId param,
+        f32_t fallbackValue)
+    {
+        f32_t overrideValue = 0.f;
+        if (TryResolvePracticeSkillEffectOverride(
+                world, entity, slot, param, overrideValue))
+        {
+            return overrideValue;
+        }
+
+        if (const SkillGameplayDef* skill = FindSkill(
+                world, entity, tc, fallbackChampion, slot))
+        {
+            return ::ResolveSkillEffectParamRanked(
+                skill->effect, param, rank, fallbackValue);
+        }
+
+        return fallbackValue;
+    }
+
+    f32_t ResolveSkillFlatDamage(
+        CWorld& world,
+        EntityID entity,
+        const TickContext& tc,
+        eChampion fallbackChampion,
+        u8_t slot,
+        u8_t rank,
+        f32_t fallbackValue)
+    {
+        if (const SkillGameplayDef* skill = FindSkill(
+                world, entity, tc, fallbackChampion, slot))
+        {
+            const f32_t flatOverride = ResolveSkillEffectParam(
+                world, entity, tc, fallbackChampion, slot,
+                eSkillEffectParamId::DamageFlatOverride, -1.f);
+            if (flatOverride >= 0.f)
+                return flatOverride;
+            if (skill->effect.damage.bValid)
+            {
+                return ResolveDamageFormulaRankedValue(
+                    skill->effect.damage,
+                    skill->effect.damage.flatByRank,
+                    rank);
+            }
+        }
+
+        return fallbackValue;
+    }
+
+    f32_t ResolveSkillTargetMissingHpRatio(
+        CWorld& world,
+        EntityID entity,
+        const TickContext& tc,
+        eChampion fallbackChampion,
+        u8_t slot,
+        u8_t rank,
+        f32_t fallbackValue)
+    {
+        if (const SkillGameplayDef* skill = FindSkill(
+                world, entity, tc, fallbackChampion, slot))
+        {
+            const f32_t ratioOverride = ResolveSkillEffectParam(
+                world, entity, tc, fallbackChampion, slot,
+                eSkillEffectParamId::MissingHealthDamageRatio, -1.f);
+            if (ratioOverride >= 0.f)
+                return ratioOverride;
+            if (skill->effect.damage.bValid)
+            {
+                return ResolveDamageFormulaRankedValue(
+                    skill->effect.damage,
+                    skill->effect.damage.targetMissingHpRatioByRank,
+                    rank);
+            }
         }
 
         return fallbackValue;
@@ -369,6 +480,13 @@ namespace GameplayDefinitionQuery
         outRequest.type = formula.type;
         outRequest.flatAmount = ResolveDamageFormulaRankedValue(
             formula, formula.flatByRank, rank);
+        // Practice-only live override for the formula flat component.
+        // -1 = unset; single value applies to every rank.
+        const f32_t flatOverride = ResolveSkillEffectParam(
+            world, source, tc, fallbackChampion, slot,
+            eSkillEffectParamId::DamageFlatOverride, -1.f);
+        if (flatOverride >= 0.f)
+            outRequest.flatAmount = flatOverride;
         outRequest.adRatioOverride = ResolveDamageFormulaRankedValue(
             formula, formula.totalAdRatioByRank, rank);
         outRequest.bonusAdRatioOverride = ResolveDamageFormulaRankedValue(
@@ -379,6 +497,23 @@ namespace GameplayDefinitionQuery
             formula, formula.targetMaxHpRatioByRank, rank);
         outRequest.targetMissingHpRatioOverride = ResolveDamageFormulaRankedValue(
             formula, formula.targetMissingHpRatioByRank, rank);
+        f32_t formulaOverride = 0.f;
+        if (TryResolvePracticeSkillEffectOverride(
+                world, source, slot, eSkillEffectParamId::TotalAdRatio, formulaOverride))
+            outRequest.adRatioOverride = formulaOverride;
+        if (TryResolvePracticeSkillEffectOverride(
+                world, source, slot, eSkillEffectParamId::BonusAdRatio, formulaOverride))
+            outRequest.bonusAdRatioOverride = formulaOverride;
+        if (TryResolvePracticeSkillEffectOverride(
+                world, source, slot, eSkillEffectParamId::ApRatio, formulaOverride))
+            outRequest.apRatioOverride = formulaOverride;
+        if (TryResolvePracticeSkillEffectOverride(
+                world, source, slot, eSkillEffectParamId::TargetMaxHpRatio, formulaOverride))
+            outRequest.targetMaxHpRatioOverride = formulaOverride;
+        if (TryResolvePracticeSkillEffectOverride(
+                world, source, slot,
+                eSkillEffectParamId::MissingHealthDamageRatio, formulaOverride))
+            outRequest.targetMissingHpRatioOverride = formulaOverride;
         outRequest.skillId = static_cast<u16_t>(
             (static_cast<u32_t>(fallbackChampion) << 8u) | slot);
         outRequest.rank = rank > 0u ? rank : 1u;

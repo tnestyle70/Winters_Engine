@@ -2,13 +2,15 @@
 #include "Backend/ReplayUploadQueue.h"
 #include "Game/GameRoom.h"
 #include "Game/ServerEntry.h"
-#include "Network/IOCPCore.h"
-#include "Network/ServerSessionHub.h"
-#include "Network/UdpIocpCore.h"
+#include "Network/IOCP/IOCPCore.h"
+#include "Network/Session/ServerSessionHub.h"
+#include "Network/UDP/UdpIocpCore.h"
+#include "Shared/Network/UdpHandshake.h"
 #include "Server/Private/Data/ThirdParty/json.hpp"
 #include "Shared/GameSim/Systems/ChampionAI/ChampionAIPolicy.h"
 
 #include <WinSock2.h>
+#include <Windows.h>
 #include <bcrypt.h>
 #include <atomic>
 #include <array>
@@ -135,6 +137,51 @@ namespace
     {
         return mode == eServerNetworkMode::Udp ||
             mode == eServerNetworkMode::Dual;
+    }
+
+    struct Win32HandleCloser
+    {
+        void operator()(void* value) const noexcept
+        {
+            if (value)
+                ::CloseHandle(static_cast<HANDLE>(value));
+        }
+    };
+
+    using ScopedWin32Handle = std::unique_ptr<void, Win32HandleCloser>;
+
+    bool_t AcquireAuthenticatedUdpInstanceGuard(
+        const ServerRuntimeOptions& runtimeOptions,
+        ScopedWin32Handle& outGuard)
+    {
+        outGuard.reset();
+        if (!UsesUdp(runtimeOptions.networkMode) ||
+            runtimeOptions.bUdpDevAllowEmptyTicket)
+        {
+            return true;
+        }
+
+        constexpr const wchar_t* kMutexName =
+            L"Local\\WintersServer.AuthenticatedUdp9000";
+        HANDLE const rawHandle = ::CreateMutexW(nullptr, FALSE, kMutexName);
+        const DWORD createError = ::GetLastError();
+        if (!rawHandle)
+        {
+            std::cerr << "[ERROR] Failed to create authenticated UDP instance guard error="
+                << createError << '\n';
+            return false;
+        }
+
+        ScopedWin32Handle guard(rawHandle);
+        if (createError == ERROR_ALREADY_EXISTS)
+        {
+            std::cerr << "[ERROR] Another authenticated UDP WintersServer is already running; "
+                "startup stopped before backend reconciliation\n";
+            return false;
+        }
+
+        outGuard = std::move(guard);
+        return true;
     }
 
     const char* NetworkModeName(eServerNetworkMode mode)
@@ -733,7 +780,7 @@ namespace
         UdpAuthenticatedIdentity& outIdentity)
     {
         outIdentity = {};
-        if (ticketBytes.empty() || ticketBytes.size() > 256u ||
+		if (ticketBytes.empty() || ticketBytes.size() > kUdpMaxTicketBytes ||
             secret.size() < 32u || expectedGameSessionID.empty())
         {
             return false;
@@ -786,6 +833,7 @@ namespace
                 !document.contains("m") || !document["m"].is_string() ||
                 !document.contains("u") || !document["u"].is_string() ||
                 !document.contains("g") || !document["g"].is_string() ||
+				!document.contains("n") || !document["n"].is_number_integer() ||
                 !document.contains("e") || !document["e"].is_number_integer())
             {
                 return false;
@@ -794,12 +842,14 @@ namespace
             const std::string matchID = document["m"].get<std::string>();
             const std::string userID = document["u"].get<std::string>();
             const std::string gameSessionID = document["g"].get<std::string>();
+			const i64_t gameSessionGeneration = document["n"].get<i64_t>();
             const i64_t expiresAt = document["e"].get<i64_t>();
             const i64_t now = static_cast<i64_t>(
                 std::chrono::duration_cast<std::chrono::seconds>(
                     std::chrono::system_clock::now().time_since_epoch()).count());
             if (!IsCanonicalUuid(matchID) || !IsCanonicalUuid(userID) ||
                 gameSessionID != expectedGameSessionID || expiresAt <= now ||
+				gameSessionGeneration <= 0 ||
                 expiresAt > now + static_cast<i64_t>(maximumTTLSeconds) + 1)
             {
                 return false;
@@ -808,6 +858,8 @@ namespace
             outIdentity.matchID = matchID;
             outIdentity.userID = userID;
             outIdentity.gameSessionID = gameSessionID;
+			outIdentity.gameSessionGeneration =
+				static_cast<u64_t>(gameSessionGeneration);
             outIdentity.expiresAtUnix = static_cast<u64_t>(expiresAt);
             outIdentity.bAuthenticated = true;
             return true;
@@ -942,6 +994,14 @@ int main(int argc, char** argv)
     if (!ParseRuntimeOptions(argc, argv, runtimeOptions))
         return 5;
 
+    ScopedWin32Handle authenticatedUdpInstanceGuard;
+    if (!AcquireAuthenticatedUdpInstanceGuard(
+        runtimeOptions,
+        authenticatedUdpInstanceGuard))
+    {
+        return 9;
+    }
+
     const u32_t smokeSeconds = ParseSmokeSeconds(argc, argv);
     std::shared_ptr<const ChampionAIShadowPolicyArtifactV1> shadowPolicy;
     if (!LoadChampionAIShadowPolicyOptions(argc, argv, shadowPolicy))
@@ -996,6 +1056,7 @@ int main(int argc, char** argv)
                 identity.matchID = "local-debug";
                 identity.userID = "local-debug";
                 identity.gameSessionID = "local-game-1";
+				identity.gameSessionGeneration = 1u;
                 identity.bAuthenticated = true;
                 return true;
             });
@@ -1007,7 +1068,7 @@ int main(int argc, char** argv)
             udpCore->SetTicketValidator(
                 CreateMatchTicketValidator(runtimeOptions));
             std::cout << "[Server] UDP signed match-ticket authentication enabled"
-                << " gameSession=" << runtimeOptions.gameSessionID << "\n";
+                << " gameSession=" << runtimeOptions.gameSessionID << std::endl;
         }
     }
 
@@ -1040,7 +1101,12 @@ int main(int argc, char** argv)
         return 8;
     }
     if (replayUploadQueue.IsEnabled())
-        std::cout << "[Server] Replay upload queue enabled\n";
+        std::cout << "[Server] Replay upload queue enabled" << std::endl;
+    else
+        std::cout << "[Server] Replay upload queue disabled; local artifacts only" << std::endl;
+
+    room->SetCompletedGameSessionGenerationFloor(
+        replayUploadQueue.GetGameSessionGenerationFloor());
 
     room->Start();
 
@@ -1095,7 +1161,7 @@ int main(int argc, char** argv)
         << NetworkModeName(runtimeOptions.networkMode)
         << " jobMode=" << JobModeName(runtimeOptions.jobMode)
         << " jobWorkers=" << runtimeOptions.jobWorkerCount
-        << " endpoint=0.0.0.0:9000\n";
+        << " endpoint=0.0.0.0:9000" << std::endl;
     if (udpCore)
     {
         std::cout << "[Server] UDP is a development vertical slice: "

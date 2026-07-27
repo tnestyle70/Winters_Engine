@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "source": "Data/LoL/ServerPrivate/Gameplay/EconomyGameplayDefs.json",
+  "baseBuildHash": "0xBEC4359E",
+  "edits": [
+    {
+      "path": "/objectives/baronMinionAttackDamageMultiplier",
+      "value": 1.2
+    },
+    {
+      "path": "/objectives/elderAttackDamageMultiplier",
+      "value": 1.2
+    },
+    {
+      "path": "/objectives/blueManaRegenPerSec",
+      "value": 50.0
+    },
+    {
+      "path": "/objectives/redHealthRegenPerSec",
+      "value": 30.0
+    }
+  ]
+}

@@ -1,0 +1,2776 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CS 기본기 정본</title>
+  <style>
+    :root {
+      --ink: #101318;
+      --muted: #677079;
+      --line: #d5d9dd;
+      --paper: #fff;
+      --canvas: #9ca2a9;
+      --soft: #f2f3f4;
+      --accent: #0b7458;
+      --accent-soft: #e6f4ef;
+      --nav: 310px;
+      --kr: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --mono: "Cascadia Mono", "D2Coding", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; color: var(--ink); background: var(--canvas);
+      font-family: var(--kr); line-height: 1.67; word-break: keep-all;
+    }
+    a { color: inherit; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .topbar {
+      position: fixed; z-index: 20; inset: 0 0 auto 0; height: 64px;
+      display: grid; grid-template-columns: var(--nav) minmax(240px, 1fr) auto;
+      gap: 16px; align-items: center; padding: 0 18px;
+      background: var(--paper); border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; gap: 11px; align-items: center; }
+    .brand-mark {
+      display: grid; place-items: center; width: 38px; height: 38px;
+      color: white; background: var(--ink); font: 800 11px var(--mono);
+    }
+    .brand strong { display: block; font-size: 13px; }
+    .brand small { display: block; color: var(--muted); font: 8px var(--mono); letter-spacing: .1em; }
+    .search {
+      display: flex; align-items: center; max-width: 760px; height: 42px;
+      padding: 0 14px; background: #fafafa; border: 1px solid #bec4c9;
+    }
+    .search span { margin-right: 10px; font-family: var(--mono); }
+    .search input { width: 100%; border: 0; outline: 0; background: transparent; }
+    .actions { display: flex; gap: 7px; }
+    .actions button {
+      min-height: 38px; padding: 8px 11px; border: 1px solid #bec4c9;
+      background: var(--paper); font: 700 10px var(--mono);
+    }
+    .actions button:hover { color: white; background: var(--ink); }
+    .sidebar {
+      position: fixed; z-index: 10; top: 64px; bottom: 0; left: 0;
+      width: var(--nav); overflow-y: auto; padding: 18px 14px 40px;
+      background: #fafafa; border-right: 1px solid var(--line);
+    }
+    .sidebar .badge {
+      display: block; padding: 12px; color: white; background: var(--ink);
+      font: 800 10px var(--mono); text-decoration: none;
+    }
+    .sidebar-meta {
+      margin: 16px 2px; padding-bottom: 15px; color: var(--muted);
+      border-bottom: 1px solid var(--line); font: 9px var(--mono);
+    }
+    .sidebar nav a {
+      display: grid; grid-template-columns: 38px 1fr auto; gap: 6px;
+      align-items: center; min-height: 44px; padding: 7px 6px;
+      text-decoration: none; border-bottom: 1px solid #eceeef;
+    }
+    .sidebar nav a:hover { background: #e8ebed; }
+    .sidebar nav b, .sidebar nav i { font: 800 9px var(--mono); }
+    .sidebar nav span { overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .sidebar nav i { color: var(--muted); font-style: normal; }
+    .workspace { min-height: 100vh; margin-left: var(--nav); padding: 88px 38px 64px; }
+    .paper {
+      width: min(100%, 1100px); min-height: calc(100vh - 130px); margin: 0 auto;
+      padding: clamp(34px, 5vw, 72px); background: var(--paper);
+      box-shadow: 0 1px 8px #42484f55;
+    }
+    .hero { padding-bottom: 30px; border-bottom: 3px solid var(--ink); }
+    .eyebrow { color: var(--muted); font: 700 10px var(--mono); letter-spacing: .09em; }
+    .hero h1 {
+      margin: 18px 0 14px; max-width: 900px;
+      font-size: clamp(44px, 7vw, 84px); line-height: .98; letter-spacing: -.055em;
+    }
+    .hero > p { max-width: 830px; color: var(--muted); font-size: 18px; }
+    .metric-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+    .metric-row span { padding: 8px 10px; border: 1px solid var(--line); font: 700 9px var(--mono); }
+    .source-note { margin: 18px 0 44px; color: var(--muted); font: 9px var(--mono); }
+    .easy-guide { margin-bottom: 48px; }
+    body:not(.easy-only) .easy-guide { display: none; }
+    body.easy-only .preface,
+    body.easy-only .domain-section,
+    body.easy-only .deep-toolbar,
+    body.easy-only .no-results { display: none !important; }
+    body.easy-only .sidebar nav { display: none; }
+    .easy-intro {
+      margin-bottom: 18px; padding: 24px; border: 2px solid var(--ink);
+      background: var(--soft);
+    }
+    .easy-intro .label { color: var(--accent); font: 800 10px var(--mono); letter-spacing: .08em; }
+    .easy-intro h2 { margin: 8px 0 10px; font-size: 30px; line-height: 1.18; }
+    .easy-flow {
+      margin-top: 16px; padding: 14px; border-left: 4px solid var(--accent);
+      background: var(--paper); font-weight: 800;
+    }
+    .easy-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .easy-card {
+      padding: 18px; border: 1px solid var(--line); background: var(--paper);
+      break-inside: avoid;
+    }
+    .easy-card .number { color: var(--accent); font: 800 10px var(--mono); }
+    .easy-card h3 { margin: 7px 0 12px; font-size: 20px; }
+    .easy-card p { margin: 7px 0; }
+    .easy-card strong { color: var(--ink); }
+    .easy-answer {
+      margin-top: 12px !important; padding: 12px; border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+    }
+    .easy-summary { margin-top: 18px; padding: 22px; background: var(--accent-soft); }
+    .easy-summary h3 { margin-top: 0; }
+    .easy-summary table { width: 100%; border-collapse: collapse; background: var(--paper); font-size: 12px; }
+    .easy-summary th, .easy-summary td { padding: 8px; border: 1px solid var(--line); text-align: left; }
+    .mode-link {
+      margin-top: 14px; padding: 10px 14px; border: 1px solid var(--ink);
+      color: var(--paper); background: var(--ink); font: 800 10px var(--mono); cursor: pointer;
+    }
+    .deep-toolbar { display: flex; justify-content: flex-end; margin: -24px 0 24px; }
+    .preface {
+      margin-bottom: 46px; padding: 24px; border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+    }
+    .preface h1 { display: none; }
+    .preface h2 { margin: 26px 0 10px; font-size: 22px; }
+    .preface h2:first-of-type { margin-top: 0; }
+    .preface table { width: 100%; border-collapse: collapse; background: var(--paper); font-size: 12px; }
+    .preface th, .preface td { padding: 8px; border: 1px solid var(--line); text-align: left; }
+    .domain-section { margin: 0 0 72px; scroll-margin-top: 82px; }
+    .domain-header {
+      display: grid; grid-template-columns: 54px 1fr; gap: 16px;
+      margin-bottom: 24px; padding: 18px 0; border-block: 2px solid var(--ink);
+    }
+    .domain-header > span { color: var(--accent); font: 800 26px var(--mono); }
+    .domain-header h2 { margin: 0; font-size: 26px; line-height: 1.25; }
+    .domain-header p { margin: 4px 0 0; color: var(--muted); font: 9px var(--mono); }
+    .markdown-body h3 { margin: 36px 0 12px; font-size: 20px; }
+    .markdown-body h4 { margin: 26px 0 8px; }
+    .markdown-body p, .markdown-body li { max-width: 92ch; }
+    .markdown-body li { margin: 5px 0; }
+    .markdown-body blockquote {
+      margin: 18px 0; padding: 13px 16px; border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+    }
+    .markdown-body code { font-family: var(--mono); font-size: .88em; }
+    .markdown-body pre { overflow: auto; padding: 16px; color: white; background: #14191f; }
+    .markdown-body table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .markdown-body th, .markdown-body td { padding: 7px; border: 1px solid var(--line); text-align: left; }
+    .markdown-body strong { color: #080a0d; }
+    .answer-line {
+      display: block; margin: 8px 0; padding: 10px 12px;
+      color: #073e30; background: var(--accent-soft); border-left: 3px solid var(--accent);
+    }
+    .answers-hidden .answer-line { display: none !important; }
+    .qa-stack { display: grid; gap: 10px; }
+    .qa-card { border: 1px solid #c4c9cd; background: var(--paper); break-inside: avoid; }
+    .qa-card[open] { border-color: var(--ink); }
+    .qa-card summary {
+      display: grid; grid-template-columns: 38px 58px 1fr 24px; gap: 9px;
+      align-items: start; padding: 15px; cursor: pointer; list-style: none;
+    }
+    .qa-card summary::-webkit-details-marker { display: none; }
+    .question-number { font: 800 10px var(--mono); }
+    .question-tag {
+      padding: 3px 5px; color: var(--accent); background: var(--accent-soft);
+      font: 800 8px var(--mono); text-align: center;
+    }
+    .qa-card summary strong { font-size: 14px; line-height: 1.45; }
+    .qa-card summary i { font-style: normal; text-align: right; }
+    .qa-card[open] summary i { transform: rotate(45deg); }
+    .qa-body { padding: 0 18px 18px 123px; }
+    .qa-body b { display: block; margin-bottom: 4px; color: var(--muted); font: 800 8px var(--mono); letter-spacing: .08em; }
+    .qa-body p { margin: 0; }
+    .qa-body .answer-line, .qa-body .source-line { margin-top: 8px; padding: 12px; }
+    .qa-body .source-line { background: var(--soft); font-size: 11px; }
+    .search-hidden { display: none !important; }
+    .no-results { display: none; padding: 30px; text-align: center; color: var(--muted); }
+    body.dark {
+      --ink: #edf1f3; --muted: #a8b0b6; --line: #41474d; --paper: #171b20;
+      --canvas: #0e1115; --soft: #23282e; --accent: #5ed7b2; --accent-soft: #17392f;
+    }
+    body.dark .sidebar, body.dark .search { background: #1d2228; }
+    body.dark .brand-mark, body.dark .sidebar .badge { color: #101318; background: #edf1f3; }
+    body.dark .markdown-body strong { color: var(--ink); }
+    body.dark .answer-line { color: #baf5df; }
+    @media (max-width: 900px) {
+      :root { --nav: 250px; }
+      .topbar { grid-template-columns: var(--nav) 1fr; }
+      .actions { display: none; }
+      .workspace { padding-inline: 18px; }
+    }
+    @media (max-width: 700px) {
+      :root { --nav: 0px; }
+      .topbar { grid-template-columns: 1fr; height: 112px; align-content: center; }
+      .brand { justify-content: center; }
+      .sidebar { display: none; }
+      .workspace { margin: 0; padding: 126px 0 0; }
+      .paper { width: 100%; padding: 28px 18px; box-shadow: none; }
+      .hero h1 { font-size: 48px; }
+      .easy-grid { grid-template-columns: 1fr; }
+      .qa-card summary { grid-template-columns: 30px 50px 1fr 18px; }
+      .qa-body { padding: 0 14px 14px; }
+    }
+    @page { size: A4; margin: 12mm; }
+    @media print {
+      :root { --ink: #000; --muted: #555; --line: #bbb; --paper: #fff; --soft: #f2f2f2; --accent: #000; --accent-soft: #eee; }
+      body { background: white !important; color: black !important; font-size: 9.5pt; }
+      .topbar, .sidebar { display: none !important; }
+      .workspace { margin: 0; padding: 0; }
+      .paper { width: auto; padding: 0; box-shadow: none; }
+      .hero h1 { font-size: 30pt; }
+      .easy-card { break-inside: avoid; }
+      .preface, .domain-section { break-before: page; }
+      .preface { break-before: auto; }
+      .domain-header { break-after: avoid; }
+      .qa-card { break-inside: avoid; }
+      .qa-card > .qa-body { display: block !important; }
+      .answers-hidden .answer-line { display: block !important; }
+      .search-hidden { display: block !important; }
+      a { text-decoration: none; }
+    }
+  </style>
+</head>
+<body class="easy-only">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">CS/F</span>
+      <div><strong>CS 기본기 정본</strong><small>FOUNDATION · CONCEPT → MECHANISM → TRADE-OFF</small></div>
+    </div>
+    <label class="search"><span>⌕</span><input id="search" type="search" placeholder="본문 검색 · Enter로 첫 결과 이동"></label>
+    <div class="actions">
+      <button id="easyMode" data-mode-switch>SHOW DEEP DIVE</button>
+      <button id="answers">HIDE ANSWERS</button>
+
+      <button id="theme">DARK</button>
+      <button id="print">PRINT A4</button>
+    </div>
+  </header>
+  <aside class="sidebar">
+    <a class="badge" href="#top">FOUNDATION · CONCEPT → MECHANISM → TRADE-OFF</a>
+    <div class="sidebar-meta">8 domains · 266 answer checkpoints<br>Claude 07 압축본 + 09 세부은행 구조 검토</div>
+    <nav><a href="#section-1">
+    <b>01</b>
+    <span>이 정본을 선택한 이유</span>
+    <i></i>
+  </a>
+<a href="#section-2">
+    <b>02</b>
+    <span>두 최종 문서의 경계</span>
+    <i></i>
+  </a>
+<a href="#section-3">
+    <b>03</b>
+    <span>답변 프로토콜 3종</span>
+    <i></i>
+  </a>
+<a href="#section-4">
+    <b>04</b>
+    <span>전역 발화 수위 (전 답변 공통</span>
+    <i></i>
+  </a>
+<a href="#section-5">
+    <b>05</b>
+    <span>컴퓨터구조</span>
+    <i>29</i>
+  </a>
+<a href="#section-6">
+    <b>06</b>
+    <span>운영체제</span>
+    <i>28</i>
+  </a>
+<a href="#section-7">
+    <b>07</b>
+    <span>시스템 프로그래밍</span>
+    <i>28</i>
+  </a>
+<a href="#section-8">
+    <b>08</b>
+    <span>자료구조</span>
+    <i>30</i>
+  </a>
+<a href="#section-9">
+    <b>09</b>
+    <span>알고리즘</span>
+    <i>29</i>
+  </a>
+<a href="#section-10">
+    <b>10</b>
+    <span>네트워크</span>
+    <i>30</i>
+  </a>
+<a href="#section-11">
+    <b>11</b>
+    <span>서버 프로그래밍</span>
+    <i>28</i>
+  </a>
+<a href="#section-12">
+    <b>12</b>
+    <span>데이터베이스</span>
+    <i>29</i>
+  </a></nav>
+  </aside>
+  <main class="workspace" id="top">
+    <div class="paper">
+      <header class="hero">
+        <span class="eyebrow">FINAL FOUR · SOURCE-REVIEWED · 2026-07-23</span>
+        <h1>CS 기본기 정본</h1>
+        <p>8개 도메인의 개념·내부 동작·수치 감각·트레이드오프·함정을 질문과 답으로 연결합니다.</p>
+        <div class="metric-row">
+          <span>8 domains · 266 answer checkpoints</span>
+          <span>QUESTIONS HAVE ANSWERS</span>
+          <span>A4 PRINT READY</span>
+        </div>
+      </header>
+      <div class="source-note">SOURCE · Claude 07 압축본 + 09 세부은행 구조 검토</div>
+      <section class="easy-guide" aria-label="CS 기본기 쉬운 설명">
+        <div class="easy-intro">
+          <span class="label">EASY GUIDE · 먼저 읽는 지도</span>
+          <h2>컴퓨터 안에서 일이 흘러가는 순서로 이해합니다.</h2>
+          <p>용어를 따로 외우면 금방 섞입니다. “누가 계산하고, 어디에 보관하고, 여러 일이 겹치면 누가 조정하며, 다른 컴퓨터에는 어떻게 보내고, 결과는 어디에 남기는가”를 한 줄로 연결하면 CS가 하나의 그림이 됩니다.</p>
+          <div class="easy-flow">CPU·메모리 → 운영체제 → 자료구조 → 알고리즘 → 네트워크 → 서버 → 데이터베이스</div>
+          <button class="mode-link" data-mode-switch>266개 답변이 있는 심화 본문 보기 →</button>
+        </div>
+        <div class="easy-grid">
+          <article class="easy-card">
+            <span class="number">01 · COMPUTER ARCHITECTURE</span>
+            <h3>컴퓨터구조 = 작업대와 창고</h3>
+            <p><strong>쉬운 말:</strong> CPU는 일하는 사람, 레지스터와 캐시는 손 가까운 작업대, 메모리는 조금 먼 창고입니다.</p>
+            <p><strong>왜 중요한가:</strong> 같은 계산도 데이터를 어디서 가져오느냐에 따라 속도가 크게 달라집니다.</p>
+            <p class="easy-answer"><strong>30초 답변:</strong> “CPU 계산보다 메모리 대기가 병목이 될 수 있어 연속 배치와 캐시 지역성을 먼저 확인합니다.”</p>
+          </article>
+          <article class="easy-card">
+            <span class="number">02 · OPERATING SYSTEM</span>
+            <h3>운영체제 = 건물 관리자</h3>
+            <p><strong>쉬운 말:</strong> 프로그램마다 CPU 시간과 메모리 방을 나눠 주고, 파일과 장치를 대신 관리합니다.</p>
+            <p><strong>왜 중요한가:</strong> 스레드가 많아도 실제 코어보다 일이 많으면 교대 비용과 동기화 대기가 생깁니다.</p>
+            <p class="easy-answer"><strong>30초 답변:</strong> “동시성은 일이 겹쳐 진행되는 구조이고, 병렬성은 여러 코어에서 실제로 동시에 실행되는 상태입니다.”</p>
+          </article>
+          <article class="easy-card">
+            <span class="number">03 · SYSTEM PROGRAMMING</span>
+            <h3>시스템 프로그래밍 = 경계와 계약</h3>
+            <p><strong>쉬운 말:</strong> 메모리를 누가 만들고 지우는지, 여러 스레드가 같은 값을 언제 만지는지 정하는 일입니다.</p>
+            <p><strong>왜 중요한가:</strong> 소유권과 수명이 불명확하면 누수, 이중 해제, 데이터 레이스가 발생합니다.</p>
+            <p class="easy-answer"><strong>30초 답변:</strong> “포인터 종류보다 먼저 owner와 lifetime을 정하고, 공유 상태는 최소화한 뒤 필요한 동기화만 둡니다.”</p>
+          </article>
+          <article class="easy-card">
+            <span class="number">04 · DATA STRUCTURE</span>
+            <h3>자료구조 = 물건을 담는 방식</h3>
+            <p><strong>쉬운 말:</strong> 자주 순서대로 읽으면 배열, 키로 빨리 찾으면 해시, 우선순위가 중요하면 힙처럼 목적에 맞는 상자를 고릅니다.</p>
+            <p><strong>왜 중요한가:</strong> 구조를 잘못 고르면 구현은 맞아도 느리거나 수정하기 어려워집니다.</p>
+            <p class="easy-answer"><strong>30초 답변:</strong> “연산 복잡도뿐 아니라 캐시 효율, 삭제 빈도, 순서 보장, 메모리 비용까지 함께 비교합니다.”</p>
+          </article>
+          <article class="easy-card">
+            <span class="number">05 · ALGORITHM</span>
+            <h3>알고리즘 = 모든 길을 보지 않는 규칙</h3>
+            <p><strong>쉬운 말:</strong> 정답을 찾되 불필요한 후보를 빨리 버리는 절차입니다.</p>
+            <p><strong>왜 중요한가:</strong> 입력이 커질 때 가능한 풀이와 시간 안에 끝나는 풀이는 다릅니다.</p>
+            <p class="easy-answer"><strong>30초 답변:</strong> “먼저 입력 상한으로 허용 복잡도를 정하고, 불변식과 종료 조건을 세운 뒤 반례로 검증합니다.”</p>
+          </article>
+          <article class="easy-card">
+            <span class="number">06 · NETWORK</span>
+            <h3>네트워크 = 늦거나 사라질 수 있는 택배</h3>
+            <p><strong>쉬운 말:</strong> 패킷은 늦고, 중복되고, 순서가 바뀌거나 도착하지 않을 수 있습니다.</p>
+            <p><strong>왜 중요한가:</strong> 정상 경로만 생각하면 지연과 손실 순간에 게임 상태가 갈라집니다.</p>
+            <p class="easy-answer"><strong>30초 답변:</strong> “신뢰성·순서가 필요하면 TCP, 최신성이 더 중요하면 UDP를 검토하고 애플리케이션 수준의 복구 계약을 둡니다.”</p>
+          </article>
+          <article class="easy-card">
+            <span class="number">07 · GAME SERVER</span>
+            <h3>서버 = 모두가 따르는 한 명의 심판</h3>
+            <p><strong>쉬운 말:</strong> 클라이언트는 행동 의도를 보내고, 서버가 규칙을 검사해 진짜 결과를 정합니다.</p>
+            <p><strong>왜 중요한가:</strong> 각 클라이언트가 결과를 정하면 치트와 상태 불일치를 막기 어렵습니다.</p>
+            <p class="easy-answer"><strong>30초 답변:</strong> “서버가 authoritative state를 소유하고, 클라이언트는 입력·예측·보간·표현을 담당하게 경계를 둡니다.”</p>
+          </article>
+          <article class="easy-card">
+            <span class="number">08 · DATABASE</span>
+            <h3>데이터베이스 = 지워지지 않는 장부</h3>
+            <p><strong>쉬운 말:</strong> 서버가 꺼져도 남아야 할 계정, 구매, 아이템 기록을 규칙에 맞게 저장합니다.</p>
+            <p><strong>왜 중요한가:</strong> 같은 요청이 두 번 오거나 중간에 실패해도 결과가 한 번만 반영되어야 합니다.</p>
+            <p class="easy-answer"><strong>30초 답변:</strong> “트랜잭션과 제약 조건으로 불변식을 지키고, 멱등 키로 재시도가 중복 지급이 되지 않게 합니다.”</p>
+          </article>
+        </div>
+        <div class="easy-summary">
+          <h3>면접에서 바로 쓰는 읽기 순서</h3>
+          <p><strong>비유로 그림 잡기 → 실제 용어 하나 연결하기 → 왜 필요한지 말하기 → 30초 답변 따라 말하기 → 심화 본문에서 원리·장단점·대안 확인하기</strong></p>
+          <table>
+            <thead><tr><th>용어</th><th>쉬운 뜻</th><th>면접에서 확인할 것</th></tr></thead>
+            <tbody>
+              <tr><td>Latency / Throughput</td><td>한 건의 대기 시간 / 단위 시간 처리량</td><td>무엇을 줄이거나 늘리려는가</td></tr>
+              <tr><td>Race condition</td><td>실행 순서에 따라 결과가 달라짐</td><td>공유 상태와 동기화 경계</td></tr>
+              <tr><td>Invariant</td><td>항상 지켜져야 하는 규칙</td><td>누가 어디서 보장하는가</td></tr>
+              <tr><td>Idempotency</td><td>여러 번 요청해도 결과는 한 번</td><td>재시도와 중복 처리 방식</td></tr>
+              <tr><td>Trade-off</td><td>하나를 얻고 다른 비용을 냄</td><td>대안과 선택 이유</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <div class="deep-toolbar"><button class="mode-link" data-mode-switch>← 쉬운 설명으로 돌아가기</button></div>
+      <section class="preface"><h1>CS 기본기 정본 — 8도메인 개념·Q/A·함정</h1>
+<blockquote>
+<p>역할: 면접에서 “정의는 아는데 내부 동작을 설명하지 못하는 상태”를 없애는 기본기 교재.
+범위: 컴퓨터구조 · 운영체제 · 시스템 프로그래밍 · 자료구조 · 알고리즘 · 네트워크 · 서버 · 데이터베이스.</p>
+</blockquote>
+</section>
+      <div id="noResults" class="no-results">검색 결과가 없습니다.</div>
+      <section class="domain-section prose search-unit" id="section-1" data-search-unit>
+      <header class="domain-header">
+        <span>01</span>
+        <div>
+          <h2>이 정본을 선택한 이유</h2>
+          <p>0 answer checkpoints</p>
+        </div>
+      </header>
+      <div class="markdown-body"><p>기존 자료는 세 종류였습니다.</p>
+<table>
+<thead>
+<tr>
+<th>기존 자료</th>
+<th>장점</th>
+<th>최종 판단</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Codex 완전 방어 1,000문항</td>
+<td>범위와 압박 축이 넓음</td>
+<td>답안 없는 시험지이므로 최종 교재에서 제외</td>
+</tr>
+<tr>
+<td>Claude CS 기본기 은행 465문항</td>
+<td>전 문항 답안과 실물 앵커 포함</td>
+<td>세부 복습용 원천 자료로 보존</td>
+</tr>
+<tr>
+<td>Claude CS 8도메인 완결판</td>
+<td>개념 뼈대·숫자·Q/A·함정이 한 흐름</td>
+<td>최종 CS 기본기 정본의 본문으로 채택</td>
+</tr>
+</tbody></table>
+<p>이 문서는 Claude 완결판의 266개 답변 지점을 유지합니다. 질문만 나열하지 않습니다. 각 항목을 다음 순서로 말할 수 있어야 통과입니다.</p>
+<ol>
+<li>한 문장 정의</li>
+<li>내부 동작과 데이터 흐름</li>
+<li>성능·안전성·복잡도의 트레이드오프</li>
+<li>한계와 반례</li>
+<li>대안과 선택 기준</li>
+</ol>
+</div>
+    </section>
+<section class="domain-section prose search-unit" id="section-2" data-search-unit>
+      <header class="domain-header">
+        <span>02</span>
+        <div>
+          <h2>두 최종 문서의 경계</h2>
+          <p>0 answer checkpoints</p>
+        </div>
+      </header>
+      <div class="markdown-body"><ul>
+<li>이 문서에서는 <strong>일반화 가능한 CS 원리와 모범답변</strong>을 배웁니다.</li>
+<li>Winters·Dungeons·StarCraft·NYPC의 실제 코드로 그 원리를 증명하는 질문은 <a href="02_%EA%B8%B0%EB%B3%B8%EA%B8%B0_%EC%9D%B4%ED%95%B4_%EC%A6%9D%EB%AA%85_%EC%A0%95%EB%B3%B8.md">02 기본기 이해 증명 정본</a>이 담당합니다.</li>
+<li>프로젝트 파일 경로나 수치가 나오더라도 여기서는 “원리를 설명하는 예시”일 뿐, 코드 소유권 증명은 두 번째 문서에서 합니다.</li>
+<li>현재 사실이 충돌하면 <strong>현재 코드·직접 실행한 테스트 → 현재 아키텍처 문서 → 날짜가 있는 과거 실측 → 오래된 면접 문서</strong> 순으로 판단합니다.</li>
+</ul>
+<hr>
+</div>
+    </section>
+<section class="domain-section prose search-unit" id="section-3" data-search-unit>
+      <header class="domain-header">
+        <span>03</span>
+        <div>
+          <h2>답변 프로토콜 3종</h2>
+          <p>0 answer checkpoints</p>
+        </div>
+      </header>
+      <div class="markdown-body"><ul>
+<li><strong>기술 = 3질문 프레임</strong>: ①기능(무엇을) → ②동작(어떻게) → ③장단점·대안(왜 이 선택). 마지막은 내 코드의 결정으로 착지.</li>
+<li><strong>경험 = STAR + 장단점</strong>: 상황→과제→행동→결과→<strong>장단점 한 줄</strong>. 5대 스토리: 드래곤 사후규명 · 병렬화 손익분기 · FFT 규명 · NYPC 실패 · 팀장 교훈.</li>
+<li><strong>모름 = 가설 4단계</strong>: ①모름 선언 ②인접 지식 명시 ③가설(&quot;이럴 것 같습니다&quot;) ④검증 방법 제안. &quot;모르겠습니다&quot;로 끝내지 않는다.</li>
+</ul>
+</div>
+    </section>
+<section class="domain-section prose search-unit" id="section-4" data-search-unit>
+      <header class="domain-header">
+        <span>04</span>
+        <div>
+          <h2>전역 발화 수위 (전 답변 공통 — 어기면 반증됨)</h2>
+          <p>0 answer checkpoints</p>
+        </div>
+      </header>
+      <div class="markdown-body"><p>던전스 서버=select 20TPS(IOCP 아님 — IOCP는 Winters) · 던전스 팀=4인(팀원 3명과) · DX12=Device·SwapChain·정적 드로우·PSO까지 · Vulkan 미구현 · EnTT 미사용(비트마스크+popcount 자체 ECS) · 아칸 합성 원인·FFT 정규화=<strong>추정</strong> · 상용 라이브 운영 경험 없음 · 병렬화=실게임 이득 입증 실패(0.0675ms 실측) · 이론 FPS 금지 · -75.5%는 CPU Update 한정 · 54,000틱=가속 시뮬 · UDP=수직 슬라이스(기본 전송 TCP) · NYPC 본선 미진출=정직 서사</p>
+<hr>
+</div>
+    </section>
+<section class="domain-section prose search-unit" id="section-5" data-search-unit>
+      <header class="domain-header">
+        <span>05</span>
+        <div>
+          <h2>D1. 컴퓨터구조 — 연산은 거의 공짜가 됐지만 이동은 그대로다 → 성능은 &#039;무엇을 계산하나&#039;가 아니라 &#039;데이터가 어디 있나&#039;가 결정한다</h2>
+          <p>29 answer checkpoints</p>
+        </div>
+      </header>
+      <div class="markdown-body"><h3>개념 뼈대 (17)</h3>
+<p><strong>1. CPU 파이프라인과 해저드</strong></p>
+<ul>
+<li>핵심: 명령 실행을 IF-ID-EX-MEM-WB 단계로 쪼개 <strong>레이턴시는 그대로 두고 처리량을</strong> 단계 수만큼 올립니다. 파이프라인을 멈추는 3해저드(구조/데이터/제어)가 있고 각각 자원 복제·포워딩+리네이밍·분기 예측으로 대응합니다. 이 구조가 뒤에 나오는 <strong>분기 예측과 비순차 실행이 존재하는 원인</strong>입니다.</li>
+<li>숫자: 고전 5단계 / 실제 x86 15–20+단계 / 디코드 후 μop 분해</li>
+<li>Q: WAR/WAW는 왜 리네이밍으로 사라지나요?<ul>
+<li><span class="answer-line"><b>A:</b> WAR/WAW는 같은 레지스터 이름을 재사용해서 생긴 가짜 의존입니다. 물리 레지스터를 논리 레지스터보다 훨씬 많이 두고 매핑을 새로 주면 이름 충돌 자체가 사라집니다. RAW만 진짜 의존이라 포워딩으로 흡수하되 load-use 1스톨은 불가피합니다.</span></li>
+</ul>
+</li>
+<li>함정: 파이프라인은 레이턴시를 줄이는 기술이 아니다 — 명령 하나는 여전히 5사이클, 올라가는 것은 처리량.</li>
+</ul>
+<p><strong>2. 분기 예측</strong></p>
+<ul>
+<li>핵심: 분기 결과가 확정되기 전에 방향과 목적지(BTB)를 예측해 투기 실행합니다. 실패하면 파이프라인 플러시로 <strong>약 15–20사이클</strong> 손실 — 그래서 데이터의 순서(정렬 여부)가 같은 연산량에서 수 배 차이를 만듭니다. ECS의 타입별 시스템 분리는 루프 안의 타입 분기 자체를 제거하는 구조적 해법입니다.</li>
+<li>숫자: 미스예측 ≈15–20cyc / 2비트 카운터 → TAGE류 / 목적지=BTB, 리턴=RSB</li>
+<li>Q: branchless 변환이 항상 이득인가요?<ul>
+<li><span class="answer-line"><b>A:</b> 아닙니다. 무분기 변환은 양쪽 경로를 항상 계산하므로 예측이 잘 되는 분기에서는 오히려 손해일 수 있습니다. 무작위 데이터 기반 분기에서만 이득이고, 반드시 실측으로 확인해야 합니다.</span></li>
+</ul>
+</li>
+<li>함정: 예측 잘 되는 분기(루프 종료 조건)는 거의 공짜 — &#39;분기는 무조건 비싸다&#39;는 과잉 일반화.</li>
+</ul>
+<p><strong>3. 슈퍼스칼라·비순차 실행(OoO)</strong></p>
+<ul>
+<li>핵심: 슈퍼스칼라=<strong>폭</strong>(사이클당 여러 명령 발행), OoO=<strong>순서</strong>(피연산자가 준비된 순서로 실행, ROB가 프로그램 순서로 커밋). 존재 이유는 캐시 미스 은폐 — 로드가 수백 사이클 걸려도 의존 없는 명령을 계속 실행합니다. 뒤집으면 <strong>포인터 체이싱은 OoO가 못 구합니다</strong> — 연결 리스트가 배열보다 근본적으로 느린 이유이자 데이터 지향 설계의 하드웨어 근거입니다.</li>
+<li>숫자: 4–6-wide 디코드 / ROB 200–500+ 엔트리</li>
+<li>Q: 실행이 비순차인데 예외는 왜 정확한가요?<ul>
+<li><span class="answer-line"><b>A:</b> 실행은 비순차지만 커밋(retire)은 ROB가 프로그램 순서대로 하기 때문입니다. 예외 시점에 그 이전 명령까지만 아키텍처 상태에 반영돼 있어 정확한 예외가 보존됩니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>4. 캐시 계층과 레이턴시 감각</strong></p>
+<ul>
+<li>핵심: CPU와 DRAM의 속도 격차 약 100배를 SRAM 계층으로 메웁니다. L1(32–48KB, 4–5cyc) → L2(≈1MB, 12–14cyc) → L3(공유, 30–50cyc) → DRAM(200–300cyc). 지역성이 성립하는 한 대부분의 접근이 상위 계층에서 해결되고, <strong>캐시 미스 1회 = 산술 명령 수백 개 손실</strong>이라는 비율이 모든 데이터 설계 결정의 근거입니다.</li>
+<li>숫자: L1 4–5cyc (≈1ns) / L2 12–14cyc (≈4ns) / L3 30–50cyc (≈15ns) / DRAM 200–300cyc (60–100ns)</li>
+<li>Q: 60fps 프레임 예산과 연결해 보시겠어요?<ul>
+<li><span class="answer-line"><b>A:</b> 16.6ms는 3GHz에서 약 5천만 사이클입니다. DRAM 미스(100ns급)가 프레임당 1만6천 번이면 약 1.6ms, 예산의 10%가 순수 대기입니다. 그래서 게임 최적화의 절반은 연산 감소가 아니라 메모리 접근 패턴 교정입니다.</span></li>
+</ul>
+</li>
+<li>함정: 수치는 오더만 정확하면 된다 — L1:DRAM=1:100, 메모리:네트워크 RTT=1:100만이라는 비율이 본질.</li>
+</ul>
+<p><strong>5. 캐시라인 64B</strong></p>
+<ul>
+<li>핵심: 캐시-메모리 전송의 최소 단위이며 x86 기준 <strong>64바이트</strong>입니다. 1바이트만 읽어도 라인 전체가 올라오는 이 성질이 <strong>spatial locality의 이득과 false sharing의 근원을 동시에</strong> 만듭니다. 4B float 하나만 쓰고 라인을 버리면 유효 대역폭이 1/16로 떨어집니다.</li>
+<li>숫자: 64B (x86) / = float 16개 / 유효 대역폭 최악 1/16</li>
+<li>Q: 이 크기가 코드에 주는 함의 세 가지는?<ul>
+<li><span class="answer-line"><b>A:</b> 첫째, 순차 접근하면 이웃 15개 값이 공짜로 딸려 옵니다. 둘째, 핫루프에서 안 쓰는 필드가 구조체에 섞이면 그만큼 대역폭 낭비라 hot/cold 분리와 SoA의 근거가 됩니다. 셋째, 스레드별로 따로 쓰는 변수가 같은 라인이면 false sharing이 납니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>6. 지역성과 프리페처</strong></p>
+<ul>
+<li>핵심: temporal=방금 쓴 걸 곧 또 쓴다(LRU 교체가 지원), spatial=근처를 곧 쓴다(64B 라인+프리페처가 지원). 하드웨어 프리페처는 <strong>일정 stride의 순차 접근만</strong> 감지합니다 — 큰 불규칙 stride와 포인터 추격에는 무력합니다. 행 우선 순회가 열 우선보다 수 배–10배 빠른 이유가 전부 여기서 나옵니다.</li>
+<li>숫자: 열 순회 = 라인당 1원소만 사용 / 행렬이 크면 TLB 미스까지 중첩</li>
+<li>Q: 열 방향 접근을 코드를 크게 안 바꾸고 완화하려면?<ul>
+<li><span class="answer-line"><b>A:</b> 캐시 블로킹/타일링입니다. 캐시에 들어가는 서브블록(예: 32x32) 단위로 처리해 라인이 살아있는 동안 재사용합니다. 명시적 전치 후 연속 접근이나 loop interchange로 접근 순서를 저장 순서에 맞추는 것도 같은 목적입니다.</span></li>
+</ul>
+</li>
+<li>함정: 열 전치 느림은 memory-bound 사례 — SIMD로 연산을 빨리 해도 소용없고 접근 패턴을 고쳐야 한다.</li>
+</ul>
+<p><strong>7. 연관도와 미스 3C</strong></p>
+<ul>
+<li>핵심: 미스는 cold(첫 접근)/capacity(워킹셋 초과)/conflict(같은 set 몰림)로 구분합니다. N-way 집합 연관은 direct-mapped(충돌 잦음)와 fully-associative(비교기 비쌈)의 절충으로 L1은 보통 8-way입니다. <strong>2의 거듭제곱 stride</strong>는 주소의 인덱스 비트가 같아져 소수 set에 몰리고, 용량이 남아도 서로 쫓아내는 conflict miss를 폭증시킵니다.</li>
+<li>숫자: L1 통상 8-way / 4096B stride = 같은 set 몰림</li>
+<li>Q: 이미지나 행렬 pitch를 2^n에서 살짝 어긋나게 잡는 이유는?<ul>
+<li><span class="answer-line"><b>A:</b> 2^n 간격 접근은 인덱스 비트가 동일해 같은 set으로 몰리고, 8-way라도 way 수를 넘기면 서로 쫓아냅니다. 패딩으로 stride를 비2의거듭제곱으로 만들면 set이 분산돼 성능이 회복됩니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>8. false sharing과 MESI</strong></p>
+<ul>
+<li>핵심: MESI에서 쓰기는 RFO를 브로드캐스트해 다른 코어 사본을 전부 Invalid로 만들고 소유권을 얻습니다. 서로 다른 스레드가 <strong>논리적으로 무관한 변수</strong>를 쓰는데 같은 64B 라인이면 이 소유권이 코어 간을 핑퐁합니다 — 증상은 &#39;락도 경합도 없는데 스레드를 늘리면 느려진다&#39;. Winters Chase-Lev 데크는 owner의 bottom과 thief의 top을 **alignas(64)**로 각자 라인에 격리했습니다.</li>
+<li>숫자: bottom+top 자연 배치 시 16B / → 반드시 같은 라인에 동거</li>
+<li>Q: 라인 패딩의 비용은 없나요?<ul>
+<li><span class="answer-line"><b>A:</b> 메모리와 캐시 용량입니다. 배열 원소마다 64B 패딩을 넣으면 캐시를 깎아 먹으므로, 여러 스레드가 각자 쓰는 것이 확실한 변수에만 선별 적용해야 합니다. 실측으로 패딩 전후 비용을 비교해 확인합니다.</span></li>
+</ul>
+</li>
+<li>함정: 실제 인텔은 MESIF, AMD는 MOESI 변형 — MESI는 개념 모델로만 발화.</li>
+</ul>
+<p><strong>9. 원자적 연산과 CAS/ABA</strong></p>
+<ul>
+<li>핵심: x86 RMW는 lock 접두 명령으로 <strong>캐시라인을 M 상태로 독점</strong>한 채 수행합니다 — 비경합 20–40사이클, 경합 시 비용의 본질은 명령이 아니라 라인 소유권의 코어 간 이동입니다. 그래서 상위 해법은 atomic 튜닝이 아니라 <strong>경합 자체의 제거</strong>(스레드 로컬 집계 후 병합, 샤딩)입니다. ABA는 A→B→A 복귀를 CAS가 변화 없음으로 오판하는 것 — 세대 카운터나 단조 증가 설계로 차단합니다.</li>
+<li>숫자: 비경합 RMW 20–40cyc / (일반 add의 ≈20배)</li>
+<li>Q: Winters에서 ABA를 막은 실물 두 곳은?<ul>
+<li><span class="answer-line"><b>A:</b> Chase-Lev 데크의 top은 훔칠 때마다 증가만 하도록 CAS를 설계해 같은 값으로 되돌아올 수 없습니다. 엔티티 핸들은 64비트에 인덱스+세대를 패킹하고 Destroy마다 세대를 올려, 재사용된 슬롯을 옛 핸들이 가리키는 ABA를 O(1) 세대 비교로 거절합니다.</span></li>
+</ul>
+</li>
+<li>함정: lock-free = 빠르다가 아니라 커널 진입·우선순위 역전이 없다는 뜻. 라인 경계에 걸친 lock 연산은 split lock으로 시스템 전체가 선다.</li>
+</ul>
+<p><strong>10. 메모리 모델과 StoreLoad</strong></p>
+<ul>
+<li>핵심: 컴파일러와 CPU는 단일 스레드 관측 결과만 보존하며 순서를 바꾸는데, 다른 스레드가 그 재배치를 관측할 수 있어 memory_order 계약이 필요합니다. x86(TSO)에서 유일하게 허용되는 재배치가 <strong>StoreLoad</strong>(store buffer 때문)이고, 이걸 막는 seq_cst 펜스(mfence)만 실비용을 냅니다. acquire/release는 x86에서 사실상 공짜지만 <strong>컴파일러 재배치 방지와 이식성</strong> 때문에 여전히 명시해야 합니다.</li>
+<li>숫자: 재배치 4종 중 / StoreLoad만 x86 허용</li>
+<li>Q: release-acquire 쌍이 어떻게 데이터를 안전하게 전달하나요?<ul>
+<li><span class="answer-line"><b>A:</b> 생산자가 데이터를 쓰고 flag를 release-store하면, 소비자가 flag를 acquire-load로 관측한 순간 release 이전의 모든 쓰기가 보이도록 happens-before가 성립합니다. flag만 원자적이면 되고 데이터 자체는 일반 변수여도 안전합니다. 이것이 락프리 핸드오프의 기본입니다.</span></li>
+</ul>
+</li>
+<li>Q: memory_order_consume은 왜 실무에서 안 쓰나요?<ul>
+<li><span class="answer-line"><b>A:</b> 이론상 데이터 의존 체인만 순서화해 acquire보다 쌉니다만, 컴파일러가 의존성 추적을 제대로 구현하지 못해 대부분 acquire로 승격합니다. 표준도 사실상 비권장이라 실무 결론은 acquire입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;x86은 강한 순서라 memory_order 불필요&#39; — StoreLoad 재배치와 컴파일러 재배치 둘 다 놓친 오답.</li>
+</ul>
+<p><strong>11. 가상 메모리와 TLB</strong></p>
+<ul>
+<li>핵심: 가상→물리 변환(x64 48비트, 4단계 테이블, 4KB 페이지)의 결과를 TLB가 캐시합니다. L1 dTLB ≈64엔트리 = <strong>커버리지 고작 256KB</strong>라 캐시 히트인데도 TLB 미스로 느릴 수 있습니다. 큰 stride 순회는 캐시 미스에 TLB 미스까지 중첩되며, 풀/아레나 할당자로 데이터를 페이지 단위로도 뭉치는 것이 처방입니다.</li>
+<li>숫자: 4KB 페이지 기본 / L1 dTLB ≈64엔트리 = 256KB 커버 / 대형 페이지 2MB = 커버리지 512배</li>
+<li>Q: &#39;로딩 후 첫 프레임만 느린&#39; 증상과의 관계는?<ul>
+<li><span class="answer-line"><b>A:</b> 지연 커밋 때문에 첫 접근 시 페이지 폴트가 나는 경우가 있습니다. minor fault도 마이크로초 단위라 프레임 스파이크가 되므로, 로딩 단계에서 미리 페이지를 touch하는 워밍업을 둡니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>12. IEEE 754 표현과 비결합성</strong></p>
+<ul>
+<li>핵심: float = 부호1+지수8(bias 127)+가수23(암묵적 선행 1로 유효 24비트), 십진 유효 약 7자리입니다. 0.1은 2진 무한순환이라 반올림 저장 — 0.1+0.2!=0.3의 근본 원인입니다. <strong>덧셈은 결합법칙이 성립하지 않아</strong> 순서가 바뀌면 결과 비트가 바뀝니다 — 이 성질이 결정론과 병렬 reduction 문제의 뿌리입니다.</li>
+<li>숫자: 1+8+23 (bias 127) / 정수 정확 한계 2^24=16,777,216 / float epsilon ≈ 1.19e-7</li>
+<li>Q: NaN과 -0.0의 함정은?<ul>
+<li><span class="answer-line"><b>A:</b> NaN은 자기 자신과도 같지 않아 x != x가 판별 관용구입니다. 0.0과 -0.0은 비트는 다르지만 ==는 true라, 비트 단위 해시에서는 구별됩니다. 결정론 비트 비교에서는 이 이중표현을 인지하고 있어야 합니다.</span></li>
+</ul>
+</li>
+<li>함정: 누적 타이머를 float 초로 오래 돌리면 dt가 표현 간격보다 작아져 시간이 멈춘다 — 누적은 double이나 정수 틱으로.</li>
+</ul>
+<p><strong>13. 부동소수점 결정론</strong></p>
+<ul>
+<li>핵심: 같은 소스도 결과가 갈라지는 5원인 — 컴파일러 재결합/FMA 축약, x87 vs SSE 경로, 수학 라이브러리 구현, 스레드 합산 순서, CPU 근사 명령. Winters는 클라와 서버가 <strong>같은 시뮬 코드(Shared/GameSim)를 컴파일</strong>하므로 /fp:precise를 전 프로젝트 vcxproj에 고정해 빌드 설정 드리프트를 봉쇄했습니다. 결정론 검증 해시(HashF32)는 memcpy로 비트패턴을 그대로 접어 <strong>&#39;거의 같다&#39;를 원천 배제</strong>합니다.</li>
+<li>숫자: 비결정 5원인 / /fp:precise 전 프로젝트 고정 / (Server·Client·Engine·GameSim·SimLab)</li>
+<li>Q: float 해시를 왜 (int) 캐스팅이 아니라 memcpy로 꺼내나요?<ul>
+<li><span class="answer-line"><b>A:</b> (int) 캐스팅은 값 변환이라 반올림으로 소수부가 소멸돼 정보가 손실됩니다. memcpy는 같은 4바이트의 재해석이라 부호·지수·가수 전 비트를 무손실 보존하고, reinterpret_cast 포인터 별칭의 strict aliasing UB도 피합니다. std::bit_cast와 같은 취지입니다.</span></li>
+</ul>
+</li>
+<li>함정: /fp:precise는 동일 툴체인·동일 x64/SSE2 타깃 내 재현성 — 크로스 플랫폼 결정론 주장으로 확대 금지.</li>
+</ul>
+<p><strong>14. SIMD와 DirectXMath 경계</strong></p>
+<ul>
+<li>핵심: 한 명령으로 여러 데이터를 처리합니다(SSE 128b=float×4, AVX 256b=float×8, x64는 SSE2가 ABI 기본). DirectXMath의 핵심은 <strong>연산 타입(XMVECTOR=레지스터, 16B 정렬)과 저장 타입(XMFLOAT)의 분리</strong> — Load→연산 몰아서→Store 경계로만 씁니다. XMVECTOR를 멤버로 저장하면 정렬 크래시·레지스터 이점 소멸·직렬화 불능의 3중고입니다.</li>
+<li>숫자: SSE 128b = float×4 / AVX 256b = float×8 / aligned load 16B 경계</li>
+<li>Q: SIMD 최적화에서 명령어보다 중요한 것은?<ul>
+<li><span class="answer-line"><b>A:</b> 데이터 레이아웃입니다. SoA로 놓여 있지 않으면 gather와 셔플 비용이 이득을 잠식합니다. SIMD 최적화의 8할은 명령어가 아니라 레이아웃이라고 정리할 수 있습니다.</span></li>
+</ul>
+</li>
+<li>Q: popcount는 어디에 쓰셨나요?<ul>
+<li><span class="answer-line"><b>A:</b> NYPC 봇에서 보드를 열별 uint16 비트마스크로 표현하고 popcount로 놓인 돌 수와 후보 수를 O(1)에 계산했습니다. POPCNT 하드웨어 명령은 소프트웨어 루프를 한 사이클급으로 대체해, 탐색 노드마다 반복되는 계산을 상수화합니다.</span></li>
+</ul>
+</li>
+<li>함정: 실물은 DirectXMath 경계 규율과 popcount 비트보드까지 — AVX 수작업 커널 최적화 실적처럼 말하지 않기.</li>
+</ul>
+<p><strong>15. 정렬·패딩·엔디안</strong></p>
+<ul>
+<li>핵심: 각 멤버는 자연 정렬 주소를 요구하고 구조체 크기는 최대 정렬의 배수가 됩니다 — char/int/char는 12B, int/char/char로 재배치하면 8B. atomic이 비정렬로 라인 경계에 걸치면 <strong>split lock</strong>으로 원자성과 시스템 성능이 같이 무너집니다. 와이어에 구조체 memcpy를 쓰면 패딩·엔디안·컴파일러 차이에 전부 노출됩니다 — Winters가 스냅샷/명령에 FlatBuffers(리틀 엔디안 고정)를 쓰는 이유입니다.</li>
+<li>숫자: char,int,char = 12B / int,char,char = 8B / FlatBuffers LE 고정 = x86 스왑 0</li>
+<li>Q: 네트워크 바이트 오더는 어떻게 다루나요?<ul>
+<li><span class="answer-line"><b>A:</b> 전통적 네트워크 오더는 빅 엔디안이라 소켓 API의 포트/주소에는 htons/ntohl을 씁니다. 페이로드는 FlatBuffers/Protobuf가 와이어를 리틀 엔디안으로 고정해 x86에서 스왑 비용이 0입니다. 엔디안은 바이트열이 머신 경계를 넘을 때만 문제가 됩니다.</span></li>
+</ul>
+</li>
+<li>함정: 패딩 검증은 static_assert(sizeof(T)==N) 습관화 — 대량 배열에서 패딩 33% = 캐시 대역폭 33% 손실.</li>
+</ul>
+<p><strong>16. ECS·데이터 지향 설계</strong></p>
+<ul>
+<li>핵심: GameObject* 배열 + virtual Update는 힙 산재·프리페처 무력·vtable 분기·라인 낭비의 4중고입니다. Winters ComponentStore는 sparse set — 조회는 sparse→dense 2단계 O(1), 순회는 dense vector<T> 선형 스캔, 삭제는 <strong>swap-and-pop으로 구멍 0</strong>(대가는 순서 안정성 포기)입니다. 월드 레벨은 SoA(컴포넌트 타입별 배열), 컴포넌트 내부는 AoS라는 <strong>계층별 절충</strong>이 실전 답입니다.</li>
+<li>숫자: sparse/dense/data 3배열 / 순회 밀도 100% 유지</li>
+<li>Q: ECS가 항상 이기나요?<ul>
+<li><span class="answer-line"><b>A:</b> 아닙니다. 엔티티 수가 적고 로직이 무거우면 이점이 사라지고, 컴포넌트 간 랜덤 조인이 많으면 sparse 조회가 곧 랜덤 액세스입니다. 접근 패턴이 왕입니다.</span></li>
+</ul>
+</li>
+<li>Q: 본인 구조의 약점을 하나 들면?<ul>
+<li><span class="answer-line"><b>A:</b> TransformComponent가 Mat4 두 개와 children 벡터를 품어 컴포넌트 하나가 캐시라인 여러 개에 걸치고, 계층 재귀는 포인터 체이싱입니다. 핫패스 프로파일 결과에 따라 행렬을 별도 배열로 hot/cold 분리하는 개선 여지가 있다고 보고 있습니다.</span></li>
+</ul>
+</li>
+<li>함정: 자기 비판 카드를 먼저 꺼내면 신뢰가 된다 — 완벽 주장보다 트레이드오프 인지를 보인다.</li>
+</ul>
+<p><strong>17. Debug/Release와 계측 원칙</strong></p>
+<ul>
+<li>핵심: Release(/O2)는 인라이닝·벡터화·상수 전파로 Debug의 오버헤드를 소멸시켜 <strong>병목 순위 자체가 뒤집힙니다</strong> — Debug 상위였던 Map::Render 28ms가 Release에서 소멸하고 애니 포즈 평가가 1위로 부상한 것이 실측 판결입니다. 그래서 병목 판정과 수치 발화는 Release+계측 빌드, 동일 재현 시나리오, 3×3 중앙값으로만 합니다. 지연 포즈 평가는 소비 시점 1회 평가로 Update 구간 0.723→0.177ms를 만들었습니다 — 본질은 &#39;안 하는 일&#39;의 제거입니다.</li>
+<li>숫자: 런 간 편차 ±18% 실측 / 3×3 중앙값 + 오버헤드 게이트 / 0.723→0.177ms (Update 구간 한정)</li>
+<li>Q: 왜 단일 런이 아니라 중앙값과 편차를 같이 보나요?<ul>
+<li><span class="answer-line"><b>A:</b> 단일 런은 캐시 상태·터보·스케줄링으로 런 간 편차가 커서(실측 ±18%) 퍼센트 발화가 오도됩니다. 3×3 중앙값으로 노이즈를 줄이고, 계측 오버헤드가 결과를 오염시키지 않도록 게이트를 두며, 입력과 시드가 같은 재현 시나리오 고정도 필수입니다.</span></li>
+</ul>
+</li>
+<li>함정: -75.5%는 CPU Update 구간 한정 — 전체 프레임·FPS 개선으로 확대 발화 금지.</li>
+</ul>
+<h3>압박 질문 (12)</h3>
+<p><strong>1. [기초] 캐시가 왜 필요한가요? CPU가 그냥 DRAM에서 직접 읽으면 안 되나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> CPU와 DRAM의 속도 격차(L1 4–5사이클 vs DRAM 200–300사이클, 약 100배) 때문입니다. 자주 쓰는 데이터를 CPU 근처의 작고 빠른 SRAM에 두어 평균 접근 지연을 줄이고, temporal/spatial locality가 있기에 이 전략이 통합니다. 캐시 미스 1회 = 산술 명령 수백 개 손실이라는 비율까지 붙이면 완성입니다.</span></li>
+</ul>
+<p><strong>2. [기초] 연결 리스트와 배열은 순회가 둘 다 O(n)인데, 실제로는 왜 수십 배까지 차이가 나나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 배열은 연속 메모리라 64B 라인 하나에 여러 원소가 딸려 오고 프리페처가 다음 라인을 미리 적재합니다. 연결 리스트는 노드가 힙에 산재해 노드마다 잠재적 캐시 미스인 데다, 다음 주소가 로드 결과에 의존하는 포인터 체이싱이라 프리페처도 OoO도 미스를 은폐하지 못합니다. Big-O는 접근 횟수만 세고 접근 1회의 비용 격차(L1:DRAM ≈ 1:100)는 세지 않기 때문입니다.</span></li>
+</ul>
+<p><strong>3. [기초] 정렬된 배열이 정렬 안 된 배열보다 조건 분기 루프에서 빠르다는 유명한 현상을 설명해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 정렬돼 있으면 분기 결과가 &#39;쭉 false → 쭉 true&#39;로 규칙적이라 예측기가 거의 100% 맞추고, 무작위면 50%를 틀려 매번 15–20사이클 플러시를 냅니다. 같은 연산량인데 수 배 차이가 나는 이유가 순수하게 분기 예측입니다. 대응은 정렬/파티셔닝, branchless 변환(단, 예측 잘 되는 분기에선 역효과 가능)입니다.</span></li>
+</ul>
+<p><strong>4. [심화] 네 가지 재배치 중 StoreLoad가 왜 가장 비싸고 특별한가요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> store buffer 때문입니다. store는 버퍼에 쌓였다 나중에 커밋되므로, 내 store가 남에게 보이기 전에 내가 뒤의 load를 먼저 실행할 수 있습니다. x86 포함 대부분의 실제 CPU가 허용하는 유일한 재배치이며, 막으려면 store buffer를 비우는 full fence(mfence/seq_cst)가 필요해 가장 비쌉니다.</span></li>
+</ul>
+<p><strong>5. [심화] 스레드를 늘렸더니 atomic 카운터 하나 때문에 전체가 더 느려졌습니다. 락도 없는데 왜 그런지, 어떻게 진단하고 고칠지 설명해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 락이 없어도 경합은 있습니다. 모든 스레드가 같은 캐시라인의 배타 소유권(RFO)을 두고 다투면 라인이 코어 간을 핑퐁하고, 이 이동 비용이 코어 수에 따라 악화됩니다 — 명령 자체가 아니라 소유권 이동이 비용의 본질입니다. 진단은 스레드 수 스케일링 곡선 실측과 해당 변수 접근 집중 확인, 처방은 atomic 튜닝이 아니라 경합 제거 — 스레드 로컬 누적 후 병합, 카운터 샤딩입니다.</span></li>
+</ul>
+<p><strong>6. [실물] 당신 Chase-Lev Pop의 seq_cst 펜스는 왜 acquire/release로 대체할 수 없나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 소유자의 bottom 되감기 store와 도둑의 top load는 서로 다른 변수에 대한 store→load 관계입니다. acquire/release는 StoreLoad 재배치를 막지 못합니다. 유일하게 StoreLoad를 막는 seq_cst 펜스를 소유자·도둑 양쪽에 대칭 배치해야, 마지막 1개를 두고 둘 다 가져가거나 둘 다 놓치는 오류를 방지합니다.</span></li>
+<li>앵커: WorkStealingDeque.h Pop의 atomic_thread_fence(seq_cst) — Engine/Public/Core/JobSystem/WorkStealingDeque.h</li>
+</ul>
+<p><strong>7. [실물] float를 ==로 비교하지 말라면서, 당신 결정론 해시는 오히려 float를 비트로 정확히 비교합니다. 모순 아닌가요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 모순이 아니라 목적이 다릅니다. 게임플레이 판정의 &#39;수학적으로 같은 값인가&#39;는 epsilon 비교가 맞고, 결정론 검증의 &#39;두 실행이 비트까지 동일한 연산을 했는가&#39;는 정확 비교가 맞습니다. 후자에 근사를 허용하면 미세 차이가 미래 틱에서 발산합니다. 그래서 HashF32는 memcpy로 비트패턴을 그대로 접어 &#39;거의 같다&#39;를 원천 배제합니다.</span></li>
+<li>앵커: SimLab HashF32 — memcpy 비트패턴 해시</li>
+</ul>
+<p><strong>8. [실물] 병목 순위가 Debug와 Release에서 뒤집힌다고 실측하셨는데, 구체적으로 왜 뒤집히나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> Debug에서 상위였던 함수(Map::Render 28ms)가 Release에선 인라이닝·벡터화로 소멸하고, 인라인되지 않는 실질 계산(애니 포즈 평가)이 1위로 부상했습니다. Debug 병목은 &#39;최적화로 사라질 오버헤드&#39;를 병목으로 오인하게 만듭니다. 그래서 병목 판정과 수치 발화는 Release+계측 빌드 실측으로만 한다는 게이트를 뒀습니다.</span></li>
+<li>앵커: 프로파일링 원장 Debug/Release 반전 — Map::Render 28ms 소멸, 지연 포즈 평가 0.723→0.177ms</li>
+</ul>
+<p><strong>9. [실물] compare_exchange가 실패했을 때 expected 인자가 어떻게 되는지, 잘못 쓰면 어떤 버그가 나는지 경험으로 설명해 주세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> CAS 실패 시 expected에는 메모리의 현재값 — 도둑이 올린 최신 top — 이 대입됩니다. 이걸 그대로 bottom 복원에 쓰면 실제 마지막 항목 인덱스가 아니라 도둑의 갱신값으로 큐 크기가 오염됩니다. 그래서 CAS 이전 인덱스(iLastIndex)를 따로 보관해 bottom = iLastIndex+1로 복원했습니다. 직접 규명해 수정한 버그입니다.</span></li>
+<li>앵커: WorkStealingDeque.h CAS 실패 시 iLastIndex 복원</li>
+</ul>
+<p><strong>10. [가설] &#39;2의 거듭제곱 크기 배열을 열 순회하면 유난히 더 느리다&#39;는 현상을 conflict miss로 설명해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 이 현상 자체를 분리 실측한 적은 없다고 먼저 선언합니다. 인접 지식 — set-associative 인덱싱은 주소의 중간 비트를 씁니다. 가설 — stride가 2^k면 여러 열 원소의 인덱스 비트가 같아 소수 set에 몰리고, way 수를 넘겨 서로 evict하는 conflict miss가 폭증합니다. 검증 — 배열 폭에 +1행 패딩을 줘 stride를 비2의거듭제곱으로 바꾸고 속도 회복을 실측하는 것이 반증 가능 지점입니다.</span></li>
+<li>앵커: FFT 열 전치 포렌식의 인접 추론</li>
+</ul>
+<p><strong>11. [가설] NUMA는 안 다뤄보셨을 텐데, IOCP 워커 풀과 false sharing 지식으로 NUMA에서 뭘 조심해야 할지 추론해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> NUMA 실환경 경험은 없다고 먼저 선언합니다. 인접 지식 — 멀티소켓에선 원격 소켓 메모리가 로컬보다 수 배 느리고, false sharing은 라인 소유권 핑퐁입니다. 가설 — 스레드가 만질 데이터를 그 스레드가 도는 노드에 할당(first-touch)하고 워커를 코어에 핀하며, false sharing은 소켓 간 핑퐁이라 페널티가 더 커 라인 정렬이 더 중요해집니다. 검증 — 노드 바인딩 전후 처리량과 원격 접근 카운터 실측입니다.</span></li>
+<li>앵커: Winters IOCP + WorkStealingDeque false sharing 지식에서의 추론</li>
+</ul>
+<p><strong>12. [가설] AVX 같은 SIMD로 배열 합(reduction)을 병렬화하면 결정론 해시가 깨질 수 있는 이유는?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> SIMD reduction을 결정론 경로에 실제 적용해 본 적은 없다고 선언합니다. 인접 지식 — SIMD는 레인별 부분합 후 수평합이고, float 덧셈은 비결합입니다. 가설 — 스칼라 순차합과 반올림 순서가 달라 결과 비트가 다를 수 있고, 정수 popcount류는 안전하지만 float reduction만 위험합니다. 검증 — 같은 데이터로 스칼라 vs SIMD 합의 비트 일치를 확인하고, 결정론 필요 경로는 순서 고정 스칼라를 유지합니다.</span></li>
+<li>앵커: SimLab 결정론 해시 + float 비결합성에서의 추론</li>
+</ul>
+<h3>발화 수위 (도메인)</h3>
+<ul>
+<li>-75.5%(0.723→0.177ms)는 CPU Update 구간 한정 수치 — 전체 프레임 개선이나 이론 FPS로 확대 발화하는 순간 반증된다.</li>
+<li>병렬화는 &#39;실게임 이득 입증 실패&#39;가 정직 서사 — Scheduler 구간 중앙값 0.0675ms 손익분기 실측까지만 말하고 &#39;병렬화로 빨라졌다&#39;고 말하지 않는다.</li>
+<li>병목·성능 수치는 Release+계측 빌드 3×3 중앙값 실측만 인용 — Debug 수치(Map::Render 28ms, 17.8→9ms)는 &#39;반전 사례&#39;로만 언급한다.</li>
+<li>FFT 정규화 원인 규명은 &#39;추정&#39; 수위 유지 — 열 전치 느림의 관측은 실물이지만 원인 단정은 금지.</li>
+<li>SIMD 실물은 DirectXMath Load→Store 경계 규율과 NYPC popcount 비트보드까지 — AVX 수작업 커널 최적화 실적을 주장하지 않는다.</li>
+</ul>
+<h3>직전 스캔</h3>
+<ol>
+<li>L1 4–5cyc(≈1ns) · L2 12–14cyc · L3 30–50cyc · DRAM 200–300cyc(60–100ns) — L1:DRAM ≈ 1:100</li>
+<li>캐시라인 64B — 4B만 쓰면 유효 대역폭 1/16, spatial locality와 false sharing의 공통 근원</li>
+<li>분기 미스예측 ≈15–20cyc · 비경합 atomic RMW 20–40cyc · 비경합 뮤텍스 ≈25ns · 컨텍스트 스위치 µs급</li>
+<li>L1 dTLB ≈64엔트리 = 4KB 페이지 256KB 커버 — 캐시 히트여도 TLB 미스로 느릴 수 있다</li>
+<li>float 1+8+23(bias 127) · 유효 ≈7자리 · 정수 정확 한계 2^24=16,777,216 · NaN != NaN</li>
+<li>float 덧셈 비결합 → 합산 순서가 바뀌면 비트가 바뀐다 → 결정론·병렬 reduction 문제의 뿌리</li>
+<li>x86 TSO: StoreLoad만 재배치 허용 → Chase-Lev Pop에만 seq_cst 펜스, 나머지는 relaxed/acquire/release</li>
+<li>MESI 쓰기 = RFO로 남의 사본 Invalid — false sharing = 그 핑퐁, 실물 처방 = bottom/top alignas(64)</li>
+<li>/fp:precise 전 프로젝트 고정 = 클라·서버 공유 심(Shared/GameSim) 비트 일치의 최소 조건 — 크로스 플랫폼은 별개</li>
+<li>sparse set: 조회 O(1) 2단계 · 순회 dense 선형 · swap-and-pop 구멍 0 (대가 = 순서 안정성)</li>
+<li>병목 판정 = Release+계측, 3×3 중앙값, 런 간 ±18% — Debug 병목(Map::Render 28ms)은 Release에서 소멸</li>
+<li>지연 포즈 평가 0.723→0.177ms (Update 구간 -75.5%) — 본질은 &#39;안 하는 일&#39;의 제거</li>
+</ol>
+<hr>
+</div>
+    </section>
+<section class="domain-section prose search-unit" id="section-6" data-search-unit>
+      <header class="domain-header">
+        <span>06</span>
+        <div>
+          <h2>D2. 운영체제 — 커널 진입과 문맥 전환은 계산보다 비싸다 → 고성능 시스템은 &#039;커널에 가지 않는 경로&#039;(유저 CAS·Fiber·완료 큐)를 먼저 설계한다</h2>
+          <p>28 answer checkpoints</p>
+        </div>
+      </header>
+      <div class="markdown-body"><h3>개념 뼈대 (16)</h3>
+<p><strong>1. 프로세스 vs 스레드</strong></p>
+<ul>
+<li>핵심: 프로세스는 <strong>자원 소유의 단위</strong>(독립 주소 공간·핸들 테이블·힙), 스레드는 <strong>CPU 스케줄링의 단위</strong>(스택·레지스터·TLS만 개별)입니다. &#39;힙은 공유, 스택은 개별&#39;이 핵심 한 줄 — 이 공유가 동기화 문제 전체의 원인이자, 게임이 &#39;프로세스 1개+스레드 다수&#39; 모델을 쓰는 이유입니다.</li>
+<li>숫자: 프로세스 생성 ms급 / 스레드 생성 수십 μs / 스레드 풀 잡 실행 μs 미만</li>
+<li>Q: 스레드가 공유하지 않는 것은 무엇인가요?<ul>
+<li><span class="answer-line"><b>A:</b> 스택, 레지스터(PC/SP), TLS, 그리고 커널 쪽의 커널 스택입니다. 코드·힙·전역·열린 핸들은 공유합니다. 격리가 중요하면 프로세스, 공유 효율이 지배적이면 스레드를 선택합니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;스택은 하드웨어가 보호해서 공유 불가&#39;는 오답 — 같은 주소 공간이라 접근은 되고, 안 하는 것은 그 프레임이 pop되는 순간 댕글링이 되는 수명 규약 때문.</li>
+</ul>
+<p><strong>2. 커널/유저 모드와 시스템 콜</strong></p>
+<ul>
+<li>핵심: CPU 특권 레벨(ring 0/3)로 하드웨어·페이지 테이블 접근을 커널에만 허용하는 <strong>하드웨어 강제 보호</strong>입니다. 시스템 콜은 트랩으로 모드 전환+커널 스택 교체+인자 검증을 거치므로 함수 호출보다 훨씬 비싸고, 이 비용이 배칭(IOCP 완료 수확)과 유저 모드 완결(futex fast path)이라는 설계 패턴의 원인입니다.</li>
+<li>숫자: 모드 전환 ≈100–200ns / (syscall + 스택 전환)</li>
+<li>Q: 커널은 유저 포인터를 그냥 믿고 역참조하나요?<ul>
+<li><span class="answer-line"><b>A:</b> 안 됩니다. 검증 없이 쓰면 유저가 커널 메모리를 읽고 쓰는 통로가 됩니다. &#39;신뢰 경계에서 입력 검증&#39;은 커널과 네트워크 서버 코드가 공유하는 원칙입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;보호는 OS 소프트웨어 검사&#39;가 함정 — mode bit는 CPU 하드웨어가 매 명령마다 강제하고, OS는 그 위의 정책이다.</li>
+</ul>
+<p><strong>3. 컨텍스트 스위칭 — 직접/간접 비용</strong></p>
+<ul>
+<li>핵심: 레지스터 저장/복원+커널 진입의 <strong>직접 비용은 1–2μs</strong>지만, 진짜 비용은 복귀 후 L1/L2·TLB가 남의 데이터로 오염돼 미스가 연발하는 <strong>간접 비용</strong>(실효 10–30μs)입니다. 프로세스 간이면 CR3 교체로 TLB 플러시가 얹힙니다 — &#39;워커는 코어 수만큼, 전환은 Fiber로&#39;라는 잡시스템 설계의 근거가 이 수치입니다.</li>
+<li>숫자: 직접 1–2μs / 간접 실효 10–30μs / Fiber 전환 수십 ns</li>
+<li>Q: 스레드 전환이 프로세스 전환보다 싼 실체는 무엇인가요?<ul>
+<li><span class="answer-line"><b>A:</b> 같은 주소 공간이라 페이지 테이블 교체가 없어 TLB가 살아남는 것이 주된 실체입니다. 레지스터 수의 차이가 아니라 TLB·캐시 생존 여부가 비용을 가릅니다. PCID/ASID 태깅이 플러시를 완화하지만 여전히 비쌉니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;μs면 싸다&#39;가 함정 — 16.6ms 프레임에서 스위치가 수백 회면 ms가 사라지고, 캐시 오염은 스위치 이후의 모든 코드를 느리게 한다.</li>
+</ul>
+<p><strong>4. 스케줄링 — 선점과 타임 슬라이스</strong></p>
+<ul>
+<li>핵심: 현대 OS는 타이머 인터럽트 기반 <strong>선점형</strong> — &#39;내 스레드는 언제든 두 명령 사이에서 중단될 수 있다&#39;가 동시성 코드의 기본 전제입니다. 타임 슬라이스는 짧으면 전환 오버헤드, 길면 응답성 하락의 트레이드오프이고, MLFQ는 &#39;CPU를 오래 쓰면 강등&#39;으로 미래를 모른 채 SJF를 근사합니다.</li>
+<li>숫자: Windows 클록 틱 ≈15.6ms / 퀀텀: 클라 ≈2틱 / 서버 ≈12틱</li>
+<li>Q: 게임 워커 스레드 수는 왜 코어 수에 맞추나요?<ul>
+<li><span class="answer-line"><b>A:</b> 계산 위주 워커는 블로킹이 거의 없어, 코어보다 많으면 서로 선점하며 스위칭과 캐시 오염만 낳기 때문입니다. Winters는 hardware_concurrency-2로 잡아 메인 스레드와 나머지 시스템 몫을 남깁니다. 반대로 I/O 워커는 대부분 잠들어 있어 초과 배정이 정당화됩니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;우선순위만 올리면 빨라진다&#39;가 함정 — 락을 공유하면 우선순위 역전으로 설계가 무효화된다(화성 패스파인더 사례). Windows는 뮤텍스 우선순위 상속 대신 안티-스타베이션 부스트로 완화한다.</li>
+</ul>
+<p><strong>5. 가상 메모리와 페이징</strong></p>
+<ul>
+<li>핵심: 각 프로세스에 &#39;메모리 전체를 혼자 쓰는&#39; 환상을 주는 메커니즘 — <strong>격리·연속성 환상·물리보다 큰 공간·COW 공유</strong>를 페이지(4KB) 단위 매핑 하나로 해결합니다. 다단계 페이지 테이블은 64비트 공간을 쓰는 영역만 희소하게 표현하는 트리이고, 이 변환 비용을 숨기는 것이 TLB입니다.</li>
+<li>숫자: 페이지 4KB / large page 2MB / x64 4단계 테이블</li>
+<li>Q: malloc 성공 = 물리 메모리 확보인가요?<ul>
+<li><span class="answer-line"><b>A:</b> 아닙니다. 가상 공간 예약/커밋일 뿐이고 물리 프레임은 첫 접근의 페이지 폴트에서 붙습니다(요구 페이징). 대량 할당 직후 첫 순회가 느린 이유이고, 게임에서 로딩 시점에 미리 터치(pre-touch)하는 관행의 근거입니다. Windows는 VirtualAlloc의 RESERVE/COMMIT 2단계가 이 모델의 표면입니다.</span></li>
+</ul>
+</li>
+<li>함정: COW를 &#39;복사 최적화&#39;로만 알면 반쪽 — 쓰기 폭주 워크로드면 다 복사하면서 폴트 비용만 추가로 낸다. 지연 전략은 &#39;안 쓸 확률&#39;에 거는 베팅이다.</li>
+</ul>
+<p><strong>6. 페이지 폴트와 TLB</strong></p>
+<ul>
+<li>핵심: 폴트는 버그가 아니라 <strong>요구 페이징·COW의 정상 메커니즘</strong>입니다 — soft(매핑만 연결, μs 미만)와 hard(디스크 I/O)의 구분이 핵심이고, hard fault 몇 번이면 16.6ms 프레임이 통째로 날아갑니다. TLB는 변환 캐시라 미스율이 곧 모든 메모리 접근에 붙는 전역 세금 — 프로세스 전환이 스레드보다 비싼 핵심 이유입니다.</li>
+<li>숫자: soft fault &lt; 1μs / hard fault: SSD 수십–수백μs / HDD ms급 / TLB 미스 수십–수백cyc</li>
+<li>Q: 로딩 히칭과 페이지 폴트는 무슨 관계인가요?<ul>
+<li><span class="answer-line"><b>A:</b> 로딩 중 히치의 상당수가 hard fault입니다. 메모리 맵 파일은 로딩을 첫 접근 폴트로 흩뿌리므로 스트리밍엔 유리하지만 프레임 중 major fault 스파이크의 원인이 됩니다. 그래서 프리페치나 로딩 스레드의 pre-touch로 폴트 시점을 프레임 밖으로 통제합니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;페이지 폴트 = 오류&#39;가 함정 — invalid(access violation)만 프로그램 오류이고, minor/major는 커널이 조용히 해결하는 정상 동작이다.</li>
+</ul>
+<p><strong>7. 캐시 지역성과 false sharing</strong></p>
+<ul>
+<li>핵심: 캐시는 <strong>64B 라인 단위</strong>로 동작하고 MESI가 라인 소유권을 코어 간 주고받습니다 — 서로 다른 변수라도 같은 라인이면 핑퐁하는 것이 false sharing이고, 증상은 &#39;락도 race도 없는데 코어를 늘릴수록 느려짐&#39;입니다. ECS가 컴포넌트를 배열로 까는 이유(공간 지역성)와 Chase-Lev top/bottom을 alignas(64)로 분리한 이유가 전부 여기서 나옵니다.</li>
+<li>숫자: 캐시 라인 64B / L1 ≈4cyc / L2 ≈12cyc / L3 ≈40cyc / DRAM 200–400cyc</li>
+<li>Q: false sharing은 OS 문제인가요 하드웨어 문제인가요?<ul>
+<li><span class="answer-line"><b>A:</b> 원인은 캐시 코히런시가 라인 단위로 소유권을 이동시키는 하드웨어 동작입니다. 다만 OS의 코어 배치(어피니티)가 증상 크기를 좌우하므로 무관하지도 않습니다. 해법은 alignas(64) 라인 분리와 per-thread 누적 후 병합입니다.</span></li>
+</ul>
+</li>
+<li>함정: 코드만 봐서는 절대 안 보이는 부류 — 논리적으로는 공유가 없는데 물리적으로 공유되는 것이 함정이라 탐지는 HITM 이벤트나 패딩 A/B 측정으로 한다.</li>
+</ul>
+<p><strong>8. 스택 vs 힙 — 할당 비용과 커스텀 할당자</strong></p>
+<ul>
+<li>핵심: 스택은 SP 이동만으로 할당(사실상 0)+항상 뜨거운 캐시, 힙은 프리리스트 탐색+<strong>힙 내부 락</strong>+단편화로 수십–수백ns, 경합 시 μs입니다. 프레임당 수천 개의 짧은 할당이 생기는 게임에서는 비용의 **비결정성(스파이크)**이 더 큰 문제라, 수명 패턴별로 프레임 아레나·풀·per-thread 아레나를 배정합니다.</li>
+<li>숫자: 스택 reserve 기본 1MB / 힙 무경합 수십–수백ns / 경합 시 μs</li>
+<li>Q: 힙 할당이 시스템 콜인가요?<ul>
+<li><span class="answer-line"><b>A:</b> 대개 아닙니다. 할당자가 OS에서 큰 덩어리를 받아두고 유저 모드에서 쪼개 주며, 시스템 콜은 덩어리가 바닥날 때만 발생합니다. 그래서 평균은 싸지만 최악이 비싼 비결정성이 게임의 진짜 적이고, 고정 크기 풀은 외부 단편화를 원천 차단하며 할당이 free-list pop 한 번으로 O(1)입니다.</span></li>
+</ul>
+</li>
+<li>함정: 스택 오버플로는 리턴 코드가 아니라 가드 페이지 폴트(SEH 예외)로만 나타난다 — Fiber 스택은 더 작게 잡혀 특히 위험.</li>
+</ul>
+<p><strong>9. 동기화 프리미티브 선택 — 뮤텍스/스핀락/세마포어</strong></p>
+<ul>
+<li>핵심: 기본은 뮤텍스 — 현대 뮤텍스는 무경합이면 <strong>유저 CAS 1회로 끝나는 fast path</strong>이고, 경합 시에만 futex/WaitOnAddress로 커널에 갑니다. 스핀락은 &#39;임계 구역이 스위치 비용보다 확실히 짧고 + 홀더가 다른 코어에서 실행 중 + 코어 여유&#39;일 때만 이기며, 세마포어는 소유권 없는 카운터라 &#39;개수&#39;의 의미가 있을 때 씁니다.</li>
+<li>Q: 이진 세마포어 = 뮤텍스인가요?<ul>
+<li><span class="answer-line"><b>A:</b> 엄밀히는 다릅니다. 뮤텍스는 소유권이 있어 &#39;잠근 스레드만 해제&#39;라는 계약 위반을 정의상 잡아줄 수 있고, 우선순위 부스트 같은 커널 협조도 소유자를 알아야 가능합니다. 세마포어는 다른 스레드가 signal해도 되는 신호·자원 계수 도구입니다.</span></li>
+</ul>
+</li>
+<li>Q: 조건변수에서 spurious wakeup은 어떻게 방어하나요?<ul>
+<li><span class="answer-line"><b>A:</b> 깨어나면 반드시 술어를 재검사하는 predicate 루프로 방어합니다. wait가 뮤텍스를 풀면서 잠드는 것이 원자적이라 그 틈의 notify 유실(lost wakeup)도 막힙니다. Winters 워커는 정석 대신 wait_for(1ms)로 유실을 허용하되 회복 상한을 두는 절충을 택했습니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;락이 느리다&#39;는 통념의 실체는 경합이 느린 것 — 처방은 락 제거가 아니라 경합 제거(샤딩·임계 구역 축소·공유 제거)가 먼저다. 싱글 코어에서 스핀락은 항상 진다.</li>
+</ul>
+<p><strong>10. 데드락 — 4조건과 대기 그래프</strong></p>
+<ul>
+<li>핵심: 상호 배제·점유 대기·비선점·순환 대기 — <strong>4조건이 동시에</strong> 성립해야 하고 하나만 깨면 예방됩니다. 실무 1순위는 전역 락 순서 규약으로 순환 대기를 깨는 것이고, 은행원 알고리즘은 자원 요구를 사전에 알 수 없어 범용 OS에선 안 씁니다. 락 없는 데드락(future 사이클, 상태머신 stall)도 같은 &#39;대기 그래프에 탈출 간선이 없음&#39; 프레임입니다.</li>
+<li>Q: 프로그램이 멈추면(hang) 어떻게 접근하나요?<ul>
+<li><span class="answer-line"><b>A:</b> 먼저 데드락인지, 라이브락/무한 루프인지 구분합니다. 덤프로 전 스레드 콜스택을 떠서 전부 대기 상태에 락 사이클이 보이면 데드락이고, 특정 스레드가 CPU를 태우며 같은 루프를 돌면 그 탈출 조건이 왜 영원히 거짓인지를 데이터로 추적합니다. 실제로 락 사이클 없는 hang을 lock-free 규약 위반으로 규명한 경험이 있습니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;hang = 무조건 데드락&#39;이 함정 — Winters Phase 5-A hang은 락 사이클이 아니라 owner-push 규약 위반으로 잡이 실행되지 않아 atomic 카운터가 영원히 0이 안 된 사례였다.</li>
+</ul>
+<p><strong>11. atomic과 메모리 오더링</strong></p>
+<ul>
+<li>핵심: atomic은 (1) 원자성과 (2) memory_order에 따른 <strong>가시성/순서</strong>를 함께 제공합니다 — MESI는 &#39;같은 주소는 결국 한 값&#39;만 보장하고, 서로 다른 주소의 순서는 store buffer 때문에 뒤집힐 수 있어(StoreLoad 재배열) 오더링이 별도로 필요합니다. acquire/release는 publish 패턴의 표준, seq_cst는 StoreLoad까지 막아야 하는 Dekker형 알고리즘 전용입니다.</li>
+<li>숫자: x86 = TSO: StoreLoad만 재배열 / seq_cst store = XCHG/MFENCE / CAS 하드웨어 한계 128bit / (CMPXCHG16B)</li>
+<li>Q: volatile로 동기화하면 안 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> 안 됩니다. C++ volatile은 컴파일러 최적화 억제일 뿐 원자성도 코어 간 순서도 보장하지 않습니다. MSVC /volatile:ms 확장이 acquire/release를 주긴 하지만 표준이 아니므로 동기화에는 반드시 atomic을 씁니다.</span></li>
+</ul>
+</li>
+<li>함정: x86에서만 테스트한 relaxed 남용은 ARM(콘솔·모바일)에서 터진다 — x86은 TSO라 acquire/release가 사실상 공짜였을 뿐이다.</li>
+</ul>
+<p><strong>12. lock-free와 ABA — 진행 보장의 정의</strong></p>
+<ul>
+<li>핵심: lock-free는 &#39;락을 안 씀&#39;이 아니라 <strong>진행 보장의 정의</strong>입니다 — 어떤 스레드가 멈춰도(선점·크래시) 시스템 전체로는 누군가 유한 시간 안에 진행합니다. CAS는 &#39;값이 같음&#39;만 보고 &#39;그 사이 아무 일 없었음&#39;을 못 보는 것이 ABA 문제이고, 해법은 태그/세대 카운터 — ECS 세대 핸들이 논리적 use-after-free를 잡는 것과 정확히 같은 원리입니다.</li>
+<li>Q: CAS 재시도 루프는 wait-free인가요?<ul>
+<li><span class="answer-line"><b>A:</b> 아닙니다. 개별 스레드는 계속 실패해 굶을 수 있으므로 lock-free이지 wait-free는 아닙니다. wait-free는 더 강하게 &#39;모든&#39; 스레드가 유한 단계 안에 완료하는 것입니다. Chase-Lev은 top이 단조 증가 카운터라 ABA가 구조적으로 없습니다.</span></li>
+</ul>
+</li>
+<li>함정: lock-free 사고는 대개 자료구조가 아니라 사용 규약 위반 — 규약(owner-only push)은 컴파일러도 커널도 강제해주지 않아 타입/TLS로 스스로 강제해야 한다.</li>
+</ul>
+<p><strong>13. thread_local과 병렬화 규약</strong></p>
+<ul>
+<li>핵심: TLS는 스레드마다 베이스 주소가 다른 저장 블록(x64의 FS/GS 세그먼트)+오프셋 접근으로 구현됩니다. 함정은 &#39;분리됐으니 안전&#39;이라는 착각이 경계 조건에서 깨지는 것 — help-stealing 때문에 메인 스레드도 잡을 실행하므로 <strong>이 코드를 실행할 수 있는 스레드의 전수 목록</strong>이 진짜 설계 대상입니다. Fiber가 스레드를 이주하면 TLS가 바뀌므로 Fiber 상태는 FLS나 fiber 컨텍스트에 둡니다.</li>
+<li>Q: 실제로 겪은 thread_local 관련 사고가 있나요?<ul>
+<li><span class="answer-line"><b>A:</b> CPUProfiler가 scope stack을 단일 공유 vector로 갖고 있다가 병렬화 순간 동시 push_back 재할당 race로 크래시했습니다. scope stack을 thread_local로 분리하고 완성된 이벤트 merge만 mutex로 보호해 락 구간을 1회로 줄였습니다. 이를 Decision/Apply 2-pass(워커는 read-only+버퍼 push, 메인이 싱글스레드로 일괄 write)로 일반화해 AI 시스템에 적용했습니다.</span></li>
+</ul>
+</li>
+<li>함정: 워커 인덱스로만 per-slot 버퍼를 나누면 help-stealing으로 메인이 실행한 잡이 슬롯을 침범한다 — main=0, worker=idx+1로 슬롯을 정의하고 버퍼를 WorkerCount+1개로 잡아야 한다.</li>
+</ul>
+<p><strong>14. Fiber — 유저 모드 스케줄링 (M:N)</strong></p>
+<ul>
+<li>핵심: Fiber는 커널이 모르는 유저 모드 실행 문맥 — 전환이 SwitchToFiber 레지스터 교체만이라 <strong>수십 ns</strong>(스레드 ≈1μs 대비)이고, 대신 스케줄링 책임이 전부 내 코드로 옵니다. &#39;커널 스레드는 코어 수만큼, 그 위에 Fiber 64개&#39;가 정확히 M:N 절충이며, 블로킹 시스템 콜을 부르면 Fiber가 아니라 <strong>캐리어 스레드 전체가 멈추는 것</strong>이 최대 함정입니다.</li>
+<li>숫자: Fiber 전환 수십 ns / 스레드 스위치 ≈1μs / worker당 64 Fiber</li>
+<li>Q: 락을 쥔 채 Fiber yield하면 무슨 일이 나나요?<ul>
+<li><span class="answer-line"><b>A:</b> 같은 스레드가 다른 Fiber에서 같은 락을 재획득하려는 self-deadlock이 날 수 있습니다. 재귀 뮤텍스는 더 위험합니다 — 소유권이 &#39;스레드&#39; 기준이라 다른 Fiber가 이미 획득한 것을 성공으로 오판합니다. 그래서 서버 설계에서 &#39;상태 뮤텍스를 쥔 채 yield 금지&#39;를 규약으로 먼저 박았습니다.</span></li>
+</ul>
+</li>
+<li>함정: 협력형은 하나가 양보 안 하면 전체가 굶는다 — &#39;잡은 짧고 유한해야 한다&#39;는 규약이 함께 가야 하고, 선점을 넣으려면 안전점(safepoint) 개념이 필요하다.</li>
+</ul>
+<p><strong>15. I/O 모델 2×2 — 블로킹/논블로킹 × 동기/비동기</strong></p>
+<ul>
+<li>핵심: 블로킹 여부는 &#39;호출이 기다리느냐&#39;, 동기/비동기는 &#39;완료를 누가 확인하느냐&#39; — <strong>서로 다른 축</strong>입니다. select는 논블로킹+동기(준비 통지, read는 내가), IOCP는 진짜 비동기(완료 통지, 커널이 데이터까지 채움)이고, select의 병목은 매 호출 fd 집합 복사+O(전체 fd) 스캔+상한 1024입니다. 이 2×2를 그릴 수 있으면 정리가 끝납니다.</li>
+<li>숫자: select fd 상한 1024 / 비용 O(전체 fd) / epoll/IOCP O(이벤트 수)</li>
+<li>Q: 던전스에서 select와 20TPS 고정 틱을 어떻게 공존시켰나요?<ul>
+<li><span class="answer-line"><b>A:</b> select의 timeout을 다음 틱까지 남은 시간으로 줘서 &#39;자면서 기다리되 틱은 절대 안 놓치는&#39; 구조를 만들었습니다. 이벤트가 없으면 스레드는 blocked로 잠들고 소켓 준비나 타임아웃에 runnable로 깨어납니다. timeout=0 폴링이었다면 CPU를 상시 태웠을 것입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;논블로킹 = 비동기&#39;가 단골 오답 — select는 논블로킹이지만 준비 확인과 read를 내가 하는 동기 모델이다.</li>
+</ul>
+<p><strong>16. IOCP 내부 동작 — 완료(Proactor) 모델</strong></p>
+<ul>
+<li>핵심: IOCP는 완료 모델 — WSARecv를 OVERLAPPED와 함께 미리 걸면 커널이 <strong>데이터까지 채운 완료 패킷</strong>을 포트 큐에 넣고, 워커는 GetQueuedCompletionStatus로 수확만 합니다. 동시성 값으로 &#39;깨어 활동할 워커 수 ≈ 코어 수&#39;를 커널과 협조 유지하고, 웨이크업이 <strong>LIFO</strong>라 캐시가 뜨거운 스레드부터 재사용 — 깨움/스위칭 횟수 자체를 최소화하는 것이 select와의 핵심 차별점입니다.</li>
+<li>Q: OVERLAPPED와 버퍼의 수명은 누가 책임지나요?<ul>
+<li><span class="answer-line"><b>A:</b> 발행 시점에 커널에 맡겨진 것이므로 완료가 돌아올 때까지 유저가 살려둬야 합니다. 스택에 두면 즉사합니다. 그래서 OVERLAPPED를 품은 컨텍스트 구조체를 게시하고 완료 시 CONTAINING_RECORD로 복원하는 패턴을 씁니다. 실패 완료도 반드시 dequeue되어 세션 정리 경로를 타는 &#39;에러도 완료다&#39;가 자원 관리의 철칙입니다.</span></li>
+</ul>
+</li>
+<li>함정: IOCP에 LT/ET 구분이 없는 이유를 물으면 모델 이해 검증 — 완료 모델은 이벤트 감시가 아니라 작업 완료 큐잉이라 트리거 방식이라는 개념 자체가 성립하지 않는다.</li>
+</ul>
+<h3>압박 질문 (12)</h3>
+<p><strong>1. [기초] 쓰레싱(thrashing)이 뭔가요? CPU 사용률이 낮은데 시스템 전체가 느려지는 상황과 어떻게 연결되나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 프로세스들의 워킹셋 합이 물리 메모리를 넘어서면 페이지 폴트가 연쇄되고, 스레드들이 디스크 I/O 대기로 잠들어 CPU는 놀면서도 아무도 진행하지 못하는 상태가 쓰레싱입니다. 진단은 폴트율·디스크 큐 길이, 해법은 멀티프로그래밍 정도 축소(워킹셋 모델)나 메모리 증설입니다. 게임에서 자산 워킹셋을 스트리밍 예산 안에 묶어 hard fault가 프레임에 침입하지 않게 하는 것이 같은 원리입니다.</span></li>
+</ul>
+<p><strong>2. [기초] 프로세스 간 통신(IPC) 방법에는 어떤 것들이 있고, 무엇을 기준으로 고르나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 파이프(부모-자식 단방향 스트림), 메시지 큐(커널 중개+메시지 경계 보존), 공유 메모리(설정 후 커널 경유 복사가 없어 가장 빠름 — 대신 동기화를 직접 책임), 소켓(유일하게 머신 경계를 넘는 위치 투명성)입니다. 기준은 &#39;같은 머신+대용량+저지연이면 공유 메모리, 구조적 경계·네트워크 확장이면 소켓&#39;이고, 공유 메모리는 스레드의 공유 힙과 같은 동기화 문제를 프로세스 세계로 되가져온다는 트레이드오프까지 짚으면 좋습니다.</span></li>
+</ul>
+<p><strong>3. [심화] std::mutex::lock() 호출이 항상 커널로 가나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 아닙니다 — 무경합이면 유저 공간 CAS 1회로 끝나는 fast path이고, 경합 시에만 futex/WaitOnAddress 커널 대기로 내려갑니다. futex_wait는 &#39;주소 값이 아직 기대값이면 재워라&#39;라는 검증 동반 잠들기라 lost wakeup을 API 계약으로 막습니다. &#39;커널 진입은 최후의 수단&#39;이라는 설계 원칙과 &#39;락이 아니라 경합이 느리다&#39;로 마무리합니다.</span></li>
+</ul>
+<p><strong>4. [심화] double-checked locking은 왜 오랫동안 &#39;깨진 패턴&#39;이었고, C++11 이후에는 어떻게 안전하게 쓰나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 포인터 대입이 객체 필드 초기화보다 먼저 다른 코어에 보일 수 있어(재배열+가시성), 널 체크를 통과한 스레드가 미완성 객체를 읽는 것이 깨진 이유입니다. C++11부터는 ①함수 정적 지역 변수(초기화 스레드 안전이 표준 보장) 1순위, ②std::call_once, ③atomic 포인터에 release store / acquire load로 publish 패턴을 직접 구성하는 순서로 답합니다. &#39;만든 다음 공개하고, 공개를 acquire로 읽는다&#39; 한 줄로 요약합니다.</span></li>
+</ul>
+<p><strong>5. [실물] JobSystem이 worker당 Fiber를 64개나 둡니다. 그냥 스레드 64개 만들면 안 됐나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 스레드 64개면 코어 대비 오버서브스크립션으로 커널 선점 스위칭(μs급+캐시 오염)이 폭발합니다. Fiber는 잡이 의존성 대기로 멈출 때 유저 공간 전환(수십 ns)으로 다른 잡을 이어 돌릴 수 있어, &#39;대기 중인 작업 문맥 보존&#39;과 &#39;커널 스레드는 코어 수만큼&#39;을 동시에 얻습니다. 64는 동시 대기 가능한 잡 문맥의 상한입니다.</span></li>
+<li>앵커: Engine JobSystem — worker당 64 Fiber + Engine/Public/Core/JobSystem/WorkStealingDeque.h</li>
+</ul>
+<p><strong>6. [실물] seq_cst fence를 쓰셨는데, acquire/release로 낮추면 뭐가 깨질 수 있죠?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> Chase-Lev Pop은 bottom을 내려 쓰고(store) top을 읽습니다(load) — acquire/release는 StoreLoad 재배열을 막지 못해, 내 store가 store buffer에 머무는 동안 상대가 감소를 못 본 채 owner와 thief가 마지막 잡을 둘 다 가져가는 이중 실행이 가능해집니다. Dekker 패턴과 동형이라 seq_cst fence가 필요하고, 마지막 1개 경합은 seq_cst CAS로 승자를 판정합니다.</span></li>
+<li>앵커: Engine/Public/Core/JobSystem/WorkStealingDeque.h:54 — Pop의 atomic_thread_fence(seq_cst)</li>
+</ul>
+<p><strong>7. [실물] 병렬화 손익분기 0.0675ms를 실측하셨죠. 그 숫자 안에 어떤 비용들이 들어있는지 분해해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 잡 제출(deque push+메모리 오더링), 워커 깨우기(잠들어 있었다면 커널 통지+스위칭), steal 경합의 CAS 재시도, 다른 코어에서 돌 때의 콜드 캐시, 마지막 join/동기화의 합입니다. 잡 실행 시간이 이 합보다 짧으면 싱글스레드가 이깁니다 — 그래서 잡 굵기를 손익분기 위로 묶는 게 튜닝의 본질입니다. 실게임 프레임 이득 입증은 실패했다고 정직하게 말합니다.</span></li>
+<li>앵커: Release 계측 프로파일링 — Scheduler 구간 중앙값 0.0675ms 손익분기 실측</li>
+</ul>
+<p><strong>8. [실물] 20TPS 고정 틱 루프에서 한 틱 처리가 예산 50ms를 넘어버리면 어떤 일이 생기고, 어떻게 대처해야 하나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 다음 틱까지 남은 시간이 음수가 되므로 select timeout이 0으로 떨어지고, 루프는 잠들지 못한 채 밀린 틱을 따라잡는 폴링 모드가 됩니다. 대처는 ①따라잡기 틱 수에 상한을 둬 &#39;밀림이 처리량을 늘려 더 밀리는&#39; 죽음의 나선을 차단하고 ②상한 초과분은 시간을 버리고 재동기화하며 ③틱 처리 시간을 상시 계측해 예산 초과를 경보하는 것입니다. 고정 틱은 시뮬 결정성의 대가로 이 오버런 정책을 반드시 함께 설계해야 한다고 마무리합니다.</span></li>
+<li>앵커: 던전스 select 비차단 TCP 서버 20TPS — timeout=다음 틱까지 남은 시간 구조 (IOCP 아님 — IOCP는 Winters)</li>
+</ul>
+<p><strong>9. [실물] 멀티스레딩 버그를 직접 잡아본 경험을 말해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> Chase-Lev owner-only-push 규약 위반 사고 — 메인 스레드가 워커 deque에 직접 Push해 memory ordering race로 잡이 유실되고, WaitForCounter가 영원히 0이 안 되는 hang이 났습니다. thread_local 워커 인덱스로 제출 경로를 신원 분기(워커=자기 deque, 메인/외부=mutex 전역 큐)해 해결했습니다. 교훈: lock-free는 코드가 아니라 불변식 집합이고, 규약은 커널도 컴파일러도 강제해주지 않아 스스로 강제해야 합니다.</span></li>
+<li>앵커: Engine/Private/Core/JobSystem.cpp EnqueueJob — Phase 5-A owner-push 규약 위반 수정</li>
+</ul>
+<p><strong>10. [가설] epoll은 안 써보셨죠? select와 IOCP를 둘 다 만들어 본 지식으로 어떻게 동작할지 추론해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> ①모름 선언: epoll은 실사용 경험이 없습니다. ②인접 지식: select 병목은 매 호출 fd 집합 복사+O(n) 스캔, IOCP는 완료 큐 모델. ③가설: 관심 목록을 커널에 상주 등록(epoll_ctl)해두고 대기(epoll_wait)는 준비된 것만 O(ready)로 받을 것 — 단 IOCP처럼 완료 통지가 아니라 select처럼 준비 통지라 read는 여전히 내 몫. ④검증: man epoll에서 ctl/wait 분리와 LT/ET 계약 확인.</span></li>
+<li>앵커: select 서버(던전스) + IOCP 서버(Winters) 실경험 기반 추론</li>
+</ul>
+<p><strong>11. [가설] Go 고루틴 스케줄러 내부는 안 파보셨죠? Fiber를 직접 구현한 지식으로 고루틴이 수만 개 떠도 되는 이유를 추론해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> ①모름 선언: 고루틴 스케줄러 내부는 안 파봤습니다. ②인접 지식: 내 JobSystem은 코어 수 스레드+Fiber M:N+워크 스틸링. ③가설: 고루틴=런타임이 관리하는 Fiber(작은 가변 스택+유저 전환)로 워커별 런큐+스틸링 동형일 것이고, 내 Fiber의 약점인 &#39;블로킹 시스템 콜이 캐리어를 세움&#39;은 시스템 콜 진입 감지 시 다른 스레드를 대신 투입해 풀 것. ④검증: GMP 모델 문서와 sysmon/handoff 확인.</span></li>
+<li>앵커: Go 백엔드 사용 경험 + worker당 64 Fiber 구현 → GMP 추론</li>
+</ul>
+<p><strong>12. [가설] io_uring은 안 써보셨죠? IOCP를 만들어 본 지식으로 리눅스가 완료 기반 I/O를 어떻게 설계했을지 추론해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> ①모름 선언: io_uring은 실사용 경험이 없습니다. ②인접 지식: IOCP의 본질은 &#39;요청 선제출→커널이 완료 큐 적재&#39;인데 제출은 여전히 개별 시스템 콜. ③가설: 제출도 큐로 만들면 된다 — 유저/커널이 mmap으로 공유하는 링버퍼 2개(제출 SQ/완료 CQ)면 시스템 콜 없이 요청을 쌓고 결과를 읽을 수 있고, 시스템 콜 비용 자체를 상각하는 게 IOCP 대비 진일보 지점. ④검증: io_uring_setup/enter 문서와 SQPOLL 모드 확인.</span></li>
+<li>앵커: Winters IOCP 서버(AcceptEx 선게시+CONTAINING_RECORD) → io_uring 추론</li>
+</ul>
+<h3>발화 수위 (도메인)</h3>
+<ul>
+<li>던전스 서버는 select 기반 20TPS — &#39;IOCP로 만들었다&#39;고 말하는 순간 반증된다(IOCP는 Winters 서버 쪽). 팀은 4인(팀원 3명과).</li>
+<li>병렬화 성과는 &#39;실게임 프레임 이득 입증 실패&#39;가 정직 수위 — Scheduler 구간 중앙값 0.0675ms 손익분기 실측만 인용하고, 프레임 % 개선 발화 금지.</li>
+<li>-75.5%는 CPU Update 구간 한정 — 전체 프레임·FPS 수치로 확장하면 반증된다(이론 FPS 발화 금지).</li>
+<li>단일 런 수치 발화 금지 — 런 간 ±18% 편차 실측, 항상 3×3 중앙값 방법론과 함께만 말한다. 병목 판정은 Release 계측 빌드에서만(Debug 캡처 순위는 Release에서 뒤집힌 실측 있음).</li>
+<li>minidump/SetUnhandledExceptionFilter는 자체 코드에 아직 미구현(로드맵 P0) — &#39;크래시 리포팅을 운영했다&#39;가 아니라 &#39;분석 흐름을 체득했고 다음 P0&#39;로 말한다. 상용 라이브 운영 경험 없음.</li>
+</ul>
+<h3>직전 스캔</h3>
+<ol>
+<li>컨텍스트 스위칭: 직접 1–2μs, 간접(캐시·TLB 오염) 실효 10–30μs — 간접이 진짜 비용</li>
+<li>Fiber 전환 수십 ns(커널 진입 0) vs 스레드 ≈1μs — worker당 64 Fiber = M:N 절충</li>
+<li>L1 ≈4cyc / L2 ≈12 / L3 ≈40 / DRAM 200–400cyc, 캐시 라인 64B, 모드 전환 ≈100–200ns</li>
+<li>페이지 4KB·large page 2MB, hard fault SSD 수십–수백μs·HDD ms = 16.6ms 프레임 재앙</li>
+<li>스택 reserve 1MB·할당=SP 이동(공짜), 힙 무경합 수십–수백ns+내부 락, 경합 시 μs</li>
+<li>뮤텍스 fast path = 유저 CAS 1회, 경합 시만 futex/WaitOnAddress — 락이 아니라 경합이 느리다</li>
+<li>데드락 4조건: 상호배제·점유대기·비선점·순환대기 — 실무는 전역 락 순서 규약으로 순환 대기를 깬다</li>
+<li>seq_cst가 필요한 유일 지점 = StoreLoad 차단(Dekker·Chase-Lev Pop fence, WorkStealingDeque.h:54)</li>
+<li>lock-free = 진행 보장 정의(누군가 유한 시간 내 진행) — CAS 루프는 wait-free 아님, ABA는 세대 카운터로</li>
+<li>select: fd 1024 상한+O(n) 스캔+준비 통지 / IOCP: 완료 통지+버퍼 선제출+LIFO 웨이크업</li>
+<li>병렬화 손익분기 0.0675ms — 잡이 이보다 짧으면 싱글스레드가 이긴다(실게임 이득 입증 실패가 정직 수위)</li>
+<li>워커 수 = hardware_concurrency − 2(메인 스레드 몫 확보), 던전스 select 20TPS는 timeout=다음 틱까지 남은 시간</li>
+</ol>
+<hr>
+</div>
+    </section>
+<section class="domain-section prose search-unit" id="section-7" data-search-unit>
+      <header class="domain-header">
+        <span>07</span>
+        <div>
+          <h2>D3. 시스템 프로그래밍 — 컴파일러는 번역 단위 하나만 본다 → 경계(링크·DLL·힙·페이지) 밖의 정합성은 코드가 아니라 계약이 지킨다</h2>
+          <p>28 answer checkpoints</p>
+        </div>
+      </header>
+      <div class="markdown-body"><h3>개념 뼈대 (16)</h3>
+<p><strong>1. 가상 주소 공간 레이아웃</strong></p>
+<ul>
+<li>핵심: 프로세스마다 독립된 가상 주소 공간(x64 유저 영역 128TB)이 있고, 코드(.text)·상수(.rdata)·전역(.data)·힙 세그먼트·스레드별 스택이 그 안에 배치된다. CR3이 가리키는 페이지 테이블이 프로세스마다 따로 있어 격리가 성립하며, 이 격리가 <strong>프로세스=자원 소유 단위</strong>라는 정의의 물리적 실체다. DLL도 같은 공간에 이미지로 매핑되므로 모듈 경계는 주소가 아니라 계약(힙 소유권·심볼)의 경계다.</li>
+<li>숫자: x64 유저 공간 128TB / 페이지 4KB · large page 2MB / 스레드 스택 reserve 1MB</li>
+<li>Q: 스택과 힙은 주소 공간에서 어떻게 자라나요?<ul>
+<li><span class="answer-line"><b>A:</b> 스택은 스레드마다 예약된 영역(기본 reserve 1MB) 안에서 높은 주소에서 낮은 주소로 자라고, guard page를 건드릴 때마다 페이지 단위로 커밋이 확장됩니다. 힙은 힙 매니저가 VirtualAlloc으로 세그먼트를 받아 관리하며, 예약과 커밋이 분리되어 있어 주소 공간만 크게 잡아두고 사용량에 따라 커밋을 늘릴 수 있습니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;스택과 힙이 마주 보고 자란다&#39;는 32비트 단일 스레드 시절 그림 — 멀티스레드에선 스레드마다 스택 영역이 별도로 예약된다.</li>
+</ul>
+<p><strong>2. 스택 프레임과 호출 규약 (Windows x64)</strong></p>
+<ul>
+<li>핵심: 함수 호출은 <strong>따로 컴파일된 호출자와 피호출자가 만나는 계약</strong>이다. Windows x64는 정수/포인터 인자 4개를 RCX·RDX·R8·R9로, 반환값을 RAX로 전달하고 호출자가 32바이트 shadow space를 예약한다. 멤버 함수의 this는 RCX로 들어간다 — 이 배치를 알면 크래시 덤프에서 레지스터만 보고 함수에 뭐가 들어왔는지 복원할 수 있어, 호출 규약 암기의 실익은 디버깅이다.</li>
+<li>숫자: 정수 인자 레지스터 4개(RCX RDX R8 R9) / shadow space 32B(호출자 예약) / 반환 RAX · this=RCX</li>
+<li>Q: 스택 오버플로는 어떻게 감지되고, 왜 복구가 어렵나요?<ul>
+<li><span class="answer-line"><b>A:</b> 스택 끝의 guard page를 건드리면 OS가 커밋을 확장해 주고, reserve 한계까지 소진하면 SEH 예외로 터집니다. C++ try/catch로는 잡히지 않는 OS 레벨 예외이고, 예외 처리 자체도 스택을 쓰기 때문에 사실상 복구 불가입니다. 깊은 재귀나 큰 로컬 배열이 주범입니다.</span></li>
+</ul>
+</li>
+<li>함정: 리눅스 System V는 인자 레지스터 6개(RDI RSI RDX RCX R8 R9)에 shadow space가 없다 — 두 규약을 섞으면 즉시 크래시.</li>
+</ul>
+<p><strong>3. 스택 vs 힙 — 할당 비용의 실체</strong></p>
+<ul>
+<li>핵심: 스택 할당은 SP 레지스터 이동뿐이라 사실상 0 사이클이고 항상 hot한 캐시를 쓴다. 힙은 프리리스트/세그먼트 탐색 + <strong>힙 내부 락</strong> + 부족 시 VirtualAlloc 시스템 콜 + 장기 단편화의 4중 비용으로, uncontended 소형 할당도 수십–수백 ns다. 이 비용 격차와 비용의 &#39;비결정성(스파이크)&#39;이 커스텀 할당자가 존재하는 원인이다.</li>
+<li>숫자: 스택 ≈0cyc / 힙 uncontended 수십–수백ns / 경합 시 μs급</li>
+<li>Q: 게임에서 힙 할당의 진짜 문제는 속도인가요?<ul>
+<li><span class="answer-line"><b>A:</b> 속도 자체보다 세 가지입니다 — 비용의 크기, 비용의 비결정성(락 경합·시스템 콜로 인한 스파이크), 장기 단편화입니다. 프레임 예산 16.6ms 안에서는 평균이 아니라 최악 케이스가 히치를 만들기 때문에, 프레임 경로에서는 할당 자체를 없애는 설계가 우선입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;힙은 느리다&#39;로 끝내면 반쪽 — 왜(탐색·락·시스템 콜·단편화) 느린지 분해하지 못하면 커스텀 할당자의 필요성을 설득할 수 없다.</li>
+</ul>
+<p><strong>4. malloc 내부 — CRT 힙 계층</strong></p>
+<ul>
+<li>핵심: malloc/new는 CRT 힙을 거쳐 Windows HeapAlloc으로 내려간다(소형 블록은 LFH가 받고, Windows 10에서 Segment Heap이 추가로 도입됐다). 힙 매니저는 크기별 버킷/프리리스트로 탐색을 줄이고, 멀티스레드 경합은 힙 내부 락이 받는다 — 이 락이 <strong>per-thread 아레나가 존재하는 이유</strong>다. 힙이 부족하면 VirtualAlloc으로 세그먼트를 추가로 받으므로 최악 경로에는 시스템 콜까지 붙는다.</li>
+<li>Q: new와 malloc의 관계는요?<ul>
+<li><span class="answer-line"><b>A:</b> operator new가 내부적으로 CRT 힙 할당을 호출하고, 실패 시 bad_alloc을 던진다는 정책 차이가 있습니다. 그 아래 계층은 동일하게 HeapAlloc, 필요 시 VirtualAlloc입니다. 그래서 할당 비용 분석은 언어 문법이 아니라 힙 매니저 계층에서 합니다.</span></li>
+</ul>
+</li>
+<li>함정: free가 메모리를 OS에 바로 돌려준다는 오해 — 힙 매니저가 프리리스트에 보관하며, 커밋 해제는 힙 정책의 별도 결정이다.</li>
+</ul>
+<p><strong>5. 커스텀 할당자 3종 — 아레나·풀·per-thread</strong></p>
+<ul>
+<li>핵심: 게임은 할당 패턴이 규칙적(프레임 수명, 동종 객체 대량)이라 <strong>수명 패턴별로 할당 전략을 배정</strong>할 수 있다. 프레임 아레나(bump — 할당은 덧셈 1회, 프레임 끝 통째 리셋), 오브젝트 풀(동일 크기 free-list 재사용 — 단편화 0, 연속 메모리 순회 이득), per-thread 아레나(힙 락 경합 제거). VirtualAlloc의 RESERVE/COMMIT 분리가 포인터 무효화 없는 성장형 아레나의 토대다.</li>
+<li>Q: 본인 엔진에서 실제로 쓰고 있는 건 뭔가요?<ul>
+<li><span class="answer-line"><b>A:</b> 명시적 범용 풀 할당자는 아직 없습니다. 실물은 WorkStealingDeque의 4096 고정 슬롯 배열로 잡 실행 경로의 힙 할당을 0으로 만든 것과, ECS 컴포넌트 배열 자체가 동종 데이터 연속 배치라는 풀의 이점을 구조적으로 선취한 형태입니다. std::function 잡 페이로드는 캡처가 크면 할당이 발생함을 인지하고 함수포인터+void* 기반 JobDecl 경로를 예비해 뒀고, 범용 할당자 도입은 프로파일러로 할당이 병목으로 찍히는 지점부터입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;커스텀 할당자를 만들었다&#39;고 과장하면 반증된다 — 고정 슬롯 배열과 ECS 배열이 실물이고, 범용 할당자는 계획 단계라고 정확히 말한다.</li>
+</ul>
+<p><strong>6. 정렬·패딩과 캐시 라인</strong></p>
+<ul>
+<li>핵심: 각 타입은 정렬 요구(int=4, double=8)가 있어 컴파일러가 멤버 사이와 끝에 패딩을 끼우고, 구조체 크기는 최대 정렬의 배수가 된다. char,int,char 순서면 12바이트, int,char,char면 8바이트 — <strong>멤버 선언 순서가 곧 메모리다</strong>. 64바이트 캐시 라인에 컴포넌트가 몇 개 들어가는지가 수천 개 순회 성능을 결정하고, 반대로 다른 스레드가 쓰는 변수를 같은 라인에 두면 false sharing의 원인이 된다.</li>
+<li>숫자: 캐시 라인 64B / char,int,char = 12B / int,char,char = 8B</li>
+<li>Q: alignas(64)는 언제 쓰나요?<ul>
+<li><span class="answer-line"><b>A:</b> 서로 다른 스레드가 각자 갱신하는 변수를 같은 캐시 라인에서 분리할 때입니다. 제 WorkStealingDeque에서 thief들이 갱신하는 top과 owner가 갱신하는 bottom을 alignas(64)로 분리했습니다 — 같은 라인이면 MESI 소유권이 코어 간 핑퐁하며 수십 배 느려집니다.</span></li>
+</ul>
+</li>
+<li>함정: 패딩을 없애려고 무조건 pack(1)을 거는 것 — 비정렬 접근 비용과 atomic 사용 불가를 부르므로, 멤버를 큰 것부터 재배열하는 게 먼저다.</li>
+</ul>
+<p><strong>7. 컴파일→링크 파이프라인과 ODR</strong></p>
+<ul>
+<li>핵심: 전처리(#include 전개·매크로 치환) → 컴파일(번역 단위 하나만 보고 .obj) → 링크(심볼 해석)의 3단계다. <strong>컴파일러는 TU 밖을 못 보기 때문에</strong> 선언/정의 불일치는 링크 에러(LNK2019)나 런타임 오동작으로 늦게 터진다. inline의 현대적 의미는 &#39;ODR 완화 마커&#39; — 각 TU가 인스턴스화한 COMDAT을 링커가 하나로 병합하며, 정의가 TU마다 다르면 진단 의무 없는 UB다.</li>
+<li>Q: ODR 위반이 가장 무서운 이유는요?<ul>
+<li><span class="answer-line"><b>A:</b> 컴파일러도 링커도 진단 의무가 없기 때문입니다. 매크로 상태 차이로 같은 헤더가 TU마다 다르게 전개되면 같은 클래스의 멤버 배치가 달라지는데, 링커는 아무 정의나 골라 씁니다. 그래서 저희는 디버그 게이트 매크로를 헤더에서 #ifndef 기본값으로 고정하고 프로젝트(vcxproj) 단위로만 재정의하는 규약을 지킵니다.</span></li>
+</ul>
+</li>
+<li>함정: inline을 &#39;인라인 확장 힌트&#39;로만 설명하면 구세대 답 — 확장 여부는 컴파일러 재량이고, 핵심 의미는 ODR 완화다.</li>
+</ul>
+<p><strong>8. 정적/동적 링킹과 DLL 로딩</strong></p>
+<ul>
+<li>핵심: 정적 링킹은 .lib의 코드를 실행 파일에 복사하고, 동적 링킹은 import lib가 심볼만 기록해 로드 시 IAT(Import Address Table)로 연결한다. LoadLibrary는 이미지 매핑 → 의존성 재귀 로드 → 리로케이션/임포트 바인딩 → DllMain(DLL_PROCESS_ATTACH) 순서이며, <strong>loader lock을 쥔 채 DllMain이 불리므로</strong> 그 안의 스레드 생성·대기·LoadLibrary는 데드락 지뢰다.</li>
+<li>Q: 같은 헤더가 어떻게 export도 되고 import도 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> 매크로가 &#39;이 헤더는 지금 누구의 번역 단위인가&#39;에 따라 다르게 전개됩니다. Winters는 Engine 프로젝트가 컴파일하면 WINTERS_ENGINE이 dllexport로, Client/Server가 보면 dllimport로 전개되고, 에셋 컨버터 같은 정적 링크 툴을 위한 WINTERS_STATIC_BUILD 제3 분기까지 있습니다. dllimport는 IAT 경유 간접 호출을 컴파일 타임에 확정하는 링커 최적화에도 쓰입니다.</span></li>
+</ul>
+</li>
+<li>함정: DllMain에서 초기화를 다 하면 편하다는 생각 — loader lock 때문에 초기화는 명시적 Init 함수로 뺀다.</li>
+</ul>
+<p><strong>9. DLL 경계 계약 — CRT 힙과 export 표면</strong></p>
+<ul>
+<li>핵심: 모듈마다 CRT가 다르면(/MT 정적 CRT) 힙이 분리되어, A 모듈에서 new한 것을 B에서 delete하면 heap corruption이다. 원칙은 <strong>&#39;할당한 모듈이 해제한다&#39;</strong> — Create/Destroy 팩토리 쌍, deleter 동봉이 그 구현이다. dllexport 클래스는 암묵 특수 멤버까지 즉시 인스턴스화해 export하므로, unique_ptr 멤버가 있으면 복사 생성/대입을 명시 delete해야 한다(C2280).</li>
+<li>Q: STL 타입을 export 클래스 멤버로 노출해도 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> STL의 구현과 레이아웃은 컴파일러 버전·설정에 종속이라, DLL과 EXE의 툴체인이 다르면 같은 vector를 다르게 해석합니다(C4251 경고의 본질). 저희는 &#39;Engine과 Client는 항상 같은 VS 버전·같은 구성으로 빌드한다&#39;는 전제를 깔고 경고를 껐고, 그 전제를 못 까는 배포용 SDK라면 pimpl로 STL을 숨기거나 C ABI로 내려야 합니다. 전제와 대안을 함께 말하는 게 이 질문의 정답 구조입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;/MD로 통일하면 끝&#39;이 아니다 — 컴파일러 버전이 갈리면 STL ABI가 어긋나므로 근본 원칙은 모듈 소유권이다.</li>
+</ul>
+<p><strong>10. 가상 메모리 — 페이지 폴트와 워킹셋</strong></p>
+<ul>
+<li>핵심: MMU가 4KB 페이지 단위로 가상→물리를 매핑하고 TLB가 변환을 캐시한다(미스 시 페이지 워크 수십–수백 사이클). soft fault(물리 페이지는 있고 매핑만 생성)는 μs 미만이지만 <strong>hard fault(디스크 읽기)는 SSD 수십–수백μs, HDD ms급</strong> — 16.6ms 프레임 예산에서 몇 번이면 히치가 보인다. 메모리 압박 시 OS가 워킹셋을 트리밍하므로 백그라운드 전환 후 복귀 히치의 원인이 된다.</li>
+<li>숫자: soft fault &lt; 1μs / hard fault SSD 수십–수백μs / HDD ms급 (프레임 예산 16.6ms)</li>
+<li>Q: 로딩 히치를 페이지 폴트 관점에서 어떻게 잡나요?<ul>
+<li><span class="answer-line"><b>A:</b> 먼저 PerfMon/ETW의 Hard Fault/sec 카운터를 프레임 스파이크와 대조해 폴트가 원인인지 판정합니다. 대응은 로딩 스레드에서 미리 touch하거나 PrefetchVirtualMemory로 페이지인을 앞당기고, 게임 중 새 커밋(zero-fill 폴트)을 최소화하는 것입니다. 제 엔진의 .wmesh 바이너리 포맷 전환도 본질은 로딩 경로의 파싱 비용을 줄이고 접근 패턴을 예측 가능하게 만든 작업이었습니다 — 다만 폴트 감소량 자체를 실측한 것은 아니라서 주장 수위는 거기까지로 유지합니다.</span></li>
+</ul>
+</li>
+<li>함정: soft/hard 구분 없이 &#39;페이지 폴트=느림&#39;으로 뭉개면 감점 — 둘은 세 자릿수 이상 차이 난다.</li>
+</ul>
+<p><strong>11. 메모리 매핑과 large page</strong></p>
+<ul>
+<li>핵심: memory-mapped file로 에셋을 열면 &#39;로딩&#39;이 첫 접근 시점의 페이지 폴트로 흩어진다 — 스트리밍에는 유리하지만 <strong>첫 프레임 스파이크의 원인</strong>이 되기도 하므로 프리페치나 미리 touch가 세트다. 대용량 연속 접근은 large page(2MB)로 TLB 엔트리당 커버리지를 512배로 늘려 TLB 미스를 줄일 수 있다.</li>
+<li>숫자: 4KB → 2MB large page / TLB 엔트리당 커버 512배</li>
+<li>Q: VirtualAlloc의 RESERVE와 COMMIT 분리는 왜 유용한가요?<ul>
+<li><span class="answer-line"><b>A:</b> MEM_RESERVE는 주소 공간만 예약하고 물리 메모리를 쓰지 않으며, MEM_COMMIT부터 커밋 차지에 계상됩니다. 이 분리 덕에 주소 공간을 크게 예약해 두고 사용량에 따라 커밋만 늘리는, 리사이즈 시 포인터 무효화가 없는 성장형 아레나를 만들 수 있습니다.</span></li>
+</ul>
+</li>
+<li>함정: mmap이 &#39;공짜 로딩&#39;이라는 오해 — IO가 사라진 게 아니라 첫 접근 시점의 hard fault로 이연된 것뿐이다.</li>
+</ul>
+<p><strong>12. 시스템 콜 경계와 배칭</strong></p>
+<ul>
+<li>핵심: 유저→커널 왕복(SYSCALL + 커널 프롤로그)은 ≈100–300ns — 한 번은 싸 보여도 <strong>프레임 경로에서 수천 번이면 ms가 사라진다</strong>. 그래서 원칙은 &#39;시스템 콜을 프레임 경로에서 몰아내거나 배칭&#39;이다. IOCP가 완료 통지를 포트 큐에 모아 워커가 꺼내 가는 구조 자체가 IO 경계의 배칭이고, 유저 모드 동기화(SRWLock의 uncontended 경로)와 fiber 전환(수십 ns)이 싼 이유도 커널 진입이 없기 때문이다.</li>
+<li>숫자: syscall 왕복 100–300ns / fiber 전환 수십 ns(커널 진입 0) / 스레드 스위치 1–2μs + 간접 수십μs</li>
+<li>Q: 시스템 콜이 일반 함수 호출보다 비싼 이유는요?<ul>
+<li><span class="answer-line"><b>A:</b> 권한 전환(SYSCALL 명령, 커널 스택 전환, 커널 프롤로그)이 붙고 유저 코드의 최적화 문맥이 끊기기 때문입니다. 그래서 현대 동기화 프리미티브는 uncontended 경로를 유저 모드 인터락 연산 1회로 끝내고, 실제로 잠들어야 할 때만 커널로 내려가도록 설계되어 있습니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;시스템 콜 = 컨텍스트 스위치&#39;가 아니다 — 같은 스레드가 모드만 전환하며, 스레드 스위치(1–2μs+캐시 오염)와 자릿수가 다르다.</li>
+</ul>
+<p><strong>13. SEH와 미니덤프 파이프라인</strong></p>
+<ul>
+<li>핵심: access violation·stack overflow 같은 하드웨어/OS 예외는 SEH 계층이라 C++ catch로 잡히지 않는다. 정답 구조는 &#39;잡아서 계속&#39;이 아니라 <strong>SetUnhandledExceptionFilter 최종 필터 → MiniDumpWriteDump → 종료</strong>이며, 크래시한 프로세스의 힙은 오염됐을 수 있어 덤프 라이팅은 별도 watchdog 프로세스가 원칙이다. 이 파이프라인의 절반은 &#39;모든 릴리즈 빌드의 PDB 보관&#39;(모듈 GUID 매칭)이다.</li>
+<li>Q: WinDbg에서 덤프를 열면 뭐부터 하나요?<ul>
+<li><span class="answer-line"><b>A:</b> 심볼 경로를 설정해 PDB를 GUID로 매칭하고, !analyze -v로 1차 자동 분류, .ecxr로 예외 컨텍스트 복원, k로 콜스택을 봅니다. 멀티스레드 이슈면 ~*k로 전 스레드 스택과 !locks로 락 소유자를 추적하고, 운영에서는 콜스택 시그니처로 버킷팅해 빈도순으로 수정합니다.</span></li>
+</ul>
+</li>
+<li>Q: 릴리즈 최적화 빌드에서 스택이 이상하게 나오면요?<ul>
+<li><span class="answer-line"><b>A:</b> FPO나 인라이닝으로 프레임이 접힌 것입니다. 인라인 심볼 정보(/Zo)를 켜고, 의심 지점 주변 디스어셈블리와 레지스터 값으로 재구성합니다. 호출 규약을 알고 있으면 RCX/RDX에 남은 값으로 인자를 역추적할 수 있습니다.</span></li>
+</ul>
+</li>
+<li>함정: Winters 자체 코드에는 이 파이프라인이 아직 없다(외부 Tracy만 crash filter 보유) — &#39;구현했다&#39; 발화는 즉시 반증되고, 감사로 부재를 확정해 P0에 올렸다는 정직 서사가 정답.</li>
+</ul>
+<p><strong>14. 힙 손상·누수 디버깅과 브레이크포인트</strong></p>
+<ul>
+<li>핵심: 힙 손상은 &#39;터진 곳&#39;이 아니라 <strong>&#39;쓴 곳&#39;을 찾는 문제</strong>다 — 증상 지점 디버깅보다 오염 순간을 앞당기는 검출 도구가 정석이다. PageHeap/Application Verifier는 할당 뒤에 guard page를 붙여 오버런 순간 AV로 즉사시키고(그 주소가 곧 범인), ASan(/fsanitize=address)은 섀도 메모리로 use-after-free·오버런을 검출한다. 누수는 CRT 디버그 힙(할당 번호 브레이크)과 카테고리별 할당 태깅으로 잡는다.</li>
+<li>Q: 브레이크포인트는 내부적으로 어떻게 동작하나요?<ul>
+<li><span class="answer-line"><b>A:</b> 소프트웨어 BP는 디버거가 해당 주소의 명령 첫 바이트를 INT3(0xCC)로 바꿔치기해 실행 순간 예외로 제어를 가져오는 방식이고, 하드웨어 BP는 CPU 디버그 레지스터(DR0–DR3)를 씁니다. &#39;이 변수를 누가 덮어쓰는가&#39;는 쓰기 감시 데이터 브레이크포인트가 정답 도구인데, 하드웨어 레지스터를 쓰므로 감시 지점이 4개로 제한됩니다.</span></li>
+</ul>
+</li>
+<li>함정: DLL 경계 힙 불일치(다른 모듈에서 new/delete)도 힙 손상의 단골 원인 — 도구보다 모듈 소유권 규약이 먼저다.</li>
+</ul>
+<p><strong>15. strict aliasing과 비트 재해석 (메모리 UB 축)</strong></p>
+<ul>
+<li>핵심: 컴파일러는 &#39;서로 다른 타입의 lvalue는 같은 메모리를 가리키지 않는다&#39;고 가정해도 된다 — 이 가정이 로드/스토어 재정렬과 레지스터 캐싱을 가능하게 하는 최적화의 토대다. 그래서 reinterpret_cast로 float를 uint32 lvalue로 읽으면 UB이고, 합법 경로는 <strong>memcpy(컴파일러가 mov 한 줄로 최적화)·std::bit_cast·char/std::byte 바이트 접근</strong> 셋뿐이다. UB는 크래시 보장이 아니라 &#39;아무 일이나 일어나도 됨&#39; — 최적화기가 조용히 코드를 지우는 쪽이 더 무섭다.</li>
+<li>Q: 실제로 이 규칙을 지켜야 했던 곳이 있나요?<ul>
+<li><span class="answer-line"><b>A:</b> SimLab 결정론 게이트의 float 비트 패턴 해싱입니다. +0.0과 -0.0은 값 비교로는 같지만 비트가 다르고 NaN은 자기 자신과도 다르기 때문에, 값이 아니라 비트 패턴을 FNV-1a에 넣어 재현 실행이 비트까지 동일한지 판정합니다. 이때 비트 추출을 reinterpret_cast로 하면 strict aliasing 위반이라 memcpy나 C++20 bit_cast 경로를 씁니다.</span></li>
+</ul>
+</li>
+<li>함정: union 트릭은 C에서는 합법이지만 C++에서는 엄밀히 UB다.</li>
+</ul>
+<p><strong>16. 비용 자릿수 감각 (종합)</strong></p>
+<ul>
+<li>핵심: 설계 선택은 전부 자릿수 비교에서 나온다 — &#39;잡 하나가 10μs 미만이면 오버헤드가 지배하니 배칭하라&#39;, &#39;프레임 경로에서 시스템 콜을 제거하라&#39;, &#39;대기는 스레드 스위치 대신 fiber 전환으로&#39;. <strong>수치를 외운 게 아니라 측정할 계획을 세워 본 경험</strong>으로 답하는 것이 강하다.</li>
+<li>숫자: L1 ≈1ns(≈4cyc) · DRAM 200–400cyc / CAS 10–40cyc · fiber 수십ns / syscall 100–300ns · 스레드 스위치 1–2μs / hard fault SSD 수십–수백μs</li>
+<li>Q: 그 수치 감각이 실제 설계에 반영된 예를 하나만요.<ul>
+<li><span class="answer-line"><b>A:</b> 잡시스템 워커의 유휴 대기입니다. yield 스핀은 READY 스레드가 없으면 즉시 리턴해 코어를 100% 태우므로, condition_variable 1ms 타임아웃 블로킹으로 바꿨습니다. 스핀의 비용(코어 점유)과 잠들기의 비용(커널 왕복 수 μs)을 자릿수로 비교해 내린 결정이고, notify가 유실돼도 1ms 안에 자가 회복하는 bounded-wait 설계입니다.</span></li>
+</ul>
+</li>
+<li>함정: 단일 런 수치로 % 주장을 하는 것 — 런 간 편차가 커서 중앙값 실측 없이 자릿수 이상을 말하면 반증된다.</li>
+</ul>
+<h3>압박 질문 (12)</h3>
+<p><strong>1. [기초] 소스 코드가 실행 파일이 되어 실행되기까지의 과정을 설명해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 전처리(#include 전개·매크로 치환) → 컴파일(번역 단위 하나만 보고 .obj 생성, 타 TU 함수는 선언만 믿고 심볼 참조) → 링크(심볼 해석 — LNK2019는 여기서) → 로드(이미지 매핑, IAT 임포트 바인딩). &#39;컴파일러는 TU 밖을 못 본다&#39;는 사실에서 늦은 실패(링크 에러)와 헤더 비용이 모두 도출된다.</span></li>
+<li>앵커: Winters = Engine DLL / Client·Server EXE — 링크 단위 경계가 곧 아키텍처 경계 (cpp.md Q1)</li>
+</ul>
+<p><strong>2. [기초] 서로 다른 두 프로세스가 완전히 같은 값의 포인터를 가질 수 있나요? 그 포인터는 같은 메모리인가요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 가능하고, 같은 메모리가 아니다. 가상 주소는 프로세스-로컬 이름일 뿐이고, CR3가 가리키는 페이지 테이블이 프로세스마다 달라 같은 숫자가 서로 다른 물리 페이지로 번역된다 — 이것이 프로세스 격리의 실체다. 예외는 공유 메모리 섹션과 매핑된 DLL 코드 페이지(읽기 전용이라 물리 공유, 쓰기 시 copy-on-write). 실제 배치는 ASLR로 프로세스마다 달라질 수 있다는 단서까지.</span></li>
+</ul>
+<p><strong>3. [기초] 스택이 그렇게 빠르면 전부 스택에 할당하면 되지 않나요? 힙이 필요한 이유는요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 스택 프레임의 수명은 함수 스코프와 함께 끝난다 — 함수보다 오래 사는 데이터는 담을 수 없다. 크기가 런타임에 정해지는 데이터, 스레드당 reserve(기본 1MB)를 위협하는 큰 데이터, 스레드 간에 소유권이 넘어가는 데이터가 힙의 몫이다. 그래서 실무 답은 &#39;스택 vs 힙&#39; 이분법이 아니라 수명 패턴별 배정 — 프레임 수명은 아레나, 동종 대량은 풀, 나머지만 범용 힙.</span></li>
+</ul>
+<p><strong>4. [기초] 함수를 호출하면 스택에서 무슨 일이 일어나나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> Windows x64 기준 — 인자 4개를 RCX·RDX·R8·R9에 배치(초과분은 스택), call이 복귀 주소를 push, 프롤로그가 비휘발성 레지스터 저장 후 sub rsp로 지역 변수와 shadow space(32B)를 확보, 에필로그가 복원하고 ret. 멤버 함수의 this는 RCX. 이 계약이 있어야 따로 컴파일된 코드가 연결된다.</span></li>
+</ul>
+<p><strong>5. [심화] 헤더에 함수 정의를 넣으면 왜 링크 에러가 나고, inline을 붙이면 왜 사라지나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 비inline 외부 링키지 함수 정의가 여러 TU에 복제되면 심볼 중복(LNK2005). inline의 현대적 의미는 &#39;ODR 완화 마커&#39; — 각 TU가 COMDAT으로 인스턴스화하고 링커가 하나로 병합한다. 함정은 병합 시 정의 동일성 검사가 없다는 것 — 매크로 상태 차이로 TU마다 정의가 다르면 에러가 아니라 진단 없는 UB로 넘어간다. 방어는 게이트 매크로의 #ifndef 기본값 고정 + 프로젝트 단위 재정의 규약.</span></li>
+<li>앵커: Engine_Defines.h의 WINTERS_ENABLE_NON_AI_DEBUG_STRING #ifndef 게이트 (cpp.md 1-2)</li>
+</ul>
+<p><strong>6. [심화] x64 가상 주소 공간이 128TB나 되는데 왜 메모리 할당이 실패할 수 있나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 주소 공간과 커밋은 서로 다른 자원이다. MEM_RESERVE는 주소 공간만 소모하지만 MEM_COMMIT은 커밋 차지(commit charge)에 계상되고, 커밋 한도는 물리 RAM+페이지파일 크기로 유한하다 — 주소 공간이 남아돌아도 커밋 한도를 넘으면 할당이 실패한다. 32비트 프로세스라면 커밋 이전에 주소 공간 단편화로 연속 구간 확보 실패가 먼저 온다. 진단은 커밋 차지 계측(작업 관리자·PerfMon)부터.</span></li>
+</ul>
+<p><strong>7. [심화] DLL 경계에서 메모리를 넘길 때의 규칙은 무엇인가요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 원칙은 &#39;할당한 모듈이 해제한다&#39; — /MT면 모듈마다 CRT 힙이 달라 교차 delete가 heap corruption. /MD 통일도 컴파일러 버전이 갈리면 STL ABI가 어긋난다. 안전한 export 표면은 C ABI, Create/Destroy 팩토리 쌍, deleter 동봉 스마트 포인터.</span></li>
+<li>앵커: Winters Create() 팩토리 컨벤션 + CRT 힙 경계 정리 (cpp.md 12-4)</li>
+</ul>
+<p><strong>8. [실물] dllexport 클래스에 unique_ptr 멤버를 넣었더니 아무도 복사하지 않는데 컴파일 에러가 났다고요. 원리를 설명해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 일반 클래스는 암묵 특수 멤버를 실제 사용될 때만 인스턴스화하지만, dllexport 클래스는 모든 멤버 함수를 즉시 인스턴스화해 export한다. 그래서 암묵 복사 생성자를 만들려다 unique_ptr(복사 불가) 멤버에서 실패(C2280). 처방은 복사 생성/대입 명시 =delete로 &#39;복사 없음&#39;을 계약으로 박는 것 — DLL 경계에서는 암묵 생성 코드가 어느 모듈에 사는지가 항상 문제라는 일반화까지.</span></li>
+<li>앵커: CMCTSSystem (EngineSDK/inc/ECS/Systems/MCTSSystem.h) + gotchas 2026-04-23 박제</li>
+</ul>
+<p><strong>9. [실물] 크래시 리포팅 파이프라인이 본인 엔진에 있나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 정직하게 — 자체 코드에는 SetUnhandledExceptionFilter/MiniDumpWriteDump가 아직 없다(외부 Tracy만 자체 crash filter 보유). UE5.7 대비 감사에서 부재를 HIGH로 확정하고 P0 로드맵에 올렸다. 분석 흐름(최종 필터 → 덤프 → PDB GUID 매칭 → !analyze -v → .ecxr → k)은 체득했고, 덤프 라이팅은 힙 오염 가능성 때문에 별도 watchdog 프로세스가 원칙이라는 설계 판단까지 답한다.</span></li>
+<li>앵커: os-systems-programming.md §14 — Tracy만 crash filter(TracyProfiler.cpp:1524), UE5.7 감사 HIGH·P0 로드맵</li>
+</ul>
+<p><strong>10. [실물] 프로파일러 카운터 이름을 문자열 리터럴 포인터로 비교하면 무슨 일이 나나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 같은 문자열 리터럴도 모듈/번역 단위가 다르면 주소가 다르다 — 포인터 비교면 같은 카운터가 중복 행으로 갈라진다. strcmp 비교로 고정했다. DLL 경계가 힙 소유권만이 아니라 &#39;리터럴 identity&#39; 같은 암묵 가정까지 깨뜨린다는 실전 디테일.</span></li>
+<li>앵커: Engine/Private/Core/Profiler/CPUProfiler.cpp AddCounter 주석 — strcmp 비교 고정 (os-systems-programming.md §15)</li>
+</ul>
+<p><strong>11. [가설] mimalloc이나 tcmalloc 같은 대체 할당자는 안 써보셨죠? 힙 경합을 아는 지식으로 그것들이 왜 빠른지 추론해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> (1) 실사용 없음을 먼저 선언한다. (2) 인접 지식 — 범용 힙의 비용은 락 경합·탐색·단편화이고, 내가 아는 해법이 per-thread 아레나와 크기별 풀이다. (3) 가설 — 스레드별 로컬 힙으로 락을 없애고, 크기 클래스별 프리리스트로 탐색을 O(1)화하며, 타 스레드 free는 소유 스레드 큐로 돌려보내는 구조일 것이다. (4) 검증 — mimalloc 기술 문서와 멀티스레드 할당 벤치마크로 확인하겠다.</span></li>
+</ul>
+<p><strong>12. [가설] large page를 실제로 적용해 본 적은 없으시죠? 어떤 워크로드에 이득이고 어떤 비용이 따를지 추론해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> (1) 적용 경험 없음을 선언한다. (2) 인접 지식 — TLB 미스는 수십–수백 사이클이고 4KB 페이지는 엔트리당 커버리지가 작다. (3) 가설 — 2MB면 엔트리당 512배 커버라 대용량 연속 접근(대형 에셋 버퍼, 아레나)에 이득일 것이고, 비용은 연속 물리 메모리 확보 실패 가능성(단편화 시 할당 실패), 페이지 단위가 커져 생기는 낭비와 관리 유연성 손실일 것이다. (4) 검증 — VirtualAlloc MEM_LARGE_PAGES 문서와 ETW로 TLB 미스 전후 실측을 하겠다.</span></li>
+</ul>
+<h3>발화 수위 (도메인)</h3>
+<ul>
+<li>과거 프레임 수치(17.8ms→9ms 등)는 전부 Debug 빌드 실측 — 병목 판정·성과 수치는 Release 계측으로만 발화하고, -75.5%는 CPU Update 구간 한정임을 항상 붙인다.</li>
+<li>minidump/SetUnhandledExceptionFilter는 Winters 자체 코드에 아직 없다(외부 Tracy만 crash filter 보유) — &#39;크래시 리포팅 구현했다&#39; 금지, &#39;감사로 부재 확정 + P0 로드맵&#39;의 정직 서사만.</li>
+<li>범용 풀/아레나 할당자는 아직 미구현 — 실물은 WorkStealingDeque 4096 고정 슬롯과 ECS 연속 배열. &#39;커스텀 할당자 만들었다&#39; 과장 금지.</li>
+<li>예외는 &#39;껐다&#39;가 아니라 &#39;/EHsc 유지하되 게임플레이 경계에서 설계 수단으로 안 쓴다&#39; — 끈 것과 안 쓰는 것을 구분해 발화한다.</li>
+<li>IOCP는 Winters 서버 귀속, 던전스 서버는 select 기반 20TPS — 서버 경험의 출처를 섞으면 즉시 반증된다.</li>
+</ul>
+<h3>직전 스캔</h3>
+<ol>
+<li>x64 유저 주소 공간 128TB · 페이지 4KB · 캐시 라인 64B · large page 2MB(TLB 커버 512배)</li>
+<li>스택: 스레드당 reserve 1MB, 할당=SP 이동 ≈0 · 힙: uncontended 수십–수백ns, 경합 시 μs</li>
+<li>자릿수 사슬: L1 ≈4cyc &lt; DRAM 200–400cyc &lt; syscall 100–300ns &lt; 스레드 스위치 1–2μs(+간접 수십μs) &lt; hard fault SSD 수십–수백μs &lt; HDD ms</li>
+<li>Windows x64 호출 규약: RCX·RDX·R8·R9 + shadow space 32B(호출자 예약), 반환 RAX, this=RCX</li>
+<li>파이프라인: 전처리→컴파일(TU→.obj)→링크(LNK2019)→로드(IAT) / inline=ODR 완화, COMDAT 병합</li>
+<li>ODR 위반=진단 없는 UB — 매크로 상태 차이로 헤더가 TU마다 다르게 전개되는 경로가 전형</li>
+<li>DLL: /MT=모듈별 CRT 힙 → &#39;할당한 모듈이 해제&#39; / DllMain=loader lock 지뢰 / 리터럴 주소도 모듈마다 다름(strcmp)</li>
+<li>dllexport 클래스=암묵 특수 멤버 즉시 인스턴스화 → unique_ptr 멤버면 복사 =delete (C2280)</li>
+<li>soft fault &lt;1μs vs hard fault SSD 수십–수백μs — 히치 의심 시 Hard Fault/sec 카운터부터</li>
+<li>VirtualAlloc RESERVE(주소만)/COMMIT(커밋 차지) 분리 = 포인터 무효화 없는 성장형 아레나</li>
+<li>덤프: 최종 필터→MiniDumpWriteDump(별도 watchdog)→PDB GUID 매칭→!analyze -v→.ecxr→k / Winters는 P0(부재를 정확히 인지)</li>
+<li>float 비트 추출: reinterpret_cast=UB → memcpy·bit_cast·std::byte 3경로 / 힙 손상은 &#39;쓴 곳&#39; 찾기 — PageHeap·ASan으로 오염 순간 앞당기기</li>
+</ol>
+<hr>
+</div>
+    </section>
+<section class="domain-section prose search-unit" id="section-8" data-search-unit>
+      <header class="domain-header">
+        <span>08</span>
+        <div>
+          <h2>D4. 자료구조 — 메모리는 평평하지 않다 → 빅오가 후보를 거르고, 캐시가 승자를 정한다</h2>
+          <p>30 answer checkpoints</p>
+        </div>
+      </header>
+      <div class="markdown-body"><h3>개념 뼈대 (18)</h3>
+<p><strong>1. 빅오와 상수항</strong></p>
+<ul>
+<li>핵심: 빅오는 입력 크기에 대한 성장률의 상한이지 실제 시간이 아니다. **후보를 거르는 건 빅오, 승자를 정하는 건 상수항(캐시·분기·할당)**이다. 이 원리가 이후 모든 선택 — vector 우선, sparse set, flat map, 비트마스크 — 의 공통 원인이다.</li>
+<li>숫자: 단순연산 ≈10^8–10^9회/초 / N=10^5 → O(N log N) 예산 / N≤20 → O(2^N) 비트마스크 허용</li>
+<li>Q: n이 10 정도로 작아도 빅오가 좋은 자료구조를 골라야 하나요?<ul>
+<li><span class="answer-line"><b>A:</b> 아닙니다. 작은 n에서는 상수항이 지배해 선형 탐색 배열이 해시맵이나 트리를 이기는 경우가 흔합니다. 할당이 없고 캐시 한 라인에 다 들어가기 때문입니다. 빅오는 스케일 예측 도구이고, 작은 고정 크기에서는 실측이 판단 기준입니다.</span></li>
+</ul>
+</li>
+<li>함정: 빅오가 같으면 성능이 같다는 오해 — vector와 list 순회는 둘 다 O(n)이지만 실측은 수 배–수십 배 갈린다.</li>
+</ul>
+<p><strong>2. 캐시 계층과 캐시 라인</strong></p>
+<ul>
+<li>핵심: CPU는 메모리를 64바이트 라인 단위로 읽고, 계층마다 지연이 수십 배씩 벌어진다. <strong>캐시 미스 한 번이 산술 연산 수십–수백 개 값</strong>이라, 연속 순회(프리페치가 먹힘)와 포인터 추적의 차이가 자료구조 실측 순위를 결정한다. false sharing이 생기는 단위이기도 하다.</li>
+<li>숫자: 라인 64B / L1 ≈4cyc · L2 ≈12cyc · L3 ≈40cyc / DRAM 100–300cyc</li>
+<li>Q: 캐시 라인은 왜 그 단위로 뭉텅이로 가져오나요?<ul>
+<li><span class="answer-line"><b>A:</b> 공간 지역성 가정 때문입니다. 한 주소를 쓰면 근처도 곧 쓸 확률이 높아 라인 단위로 가져오는 게 이득입니다. 연속 순회가 빠른 이유이자, 서로 다른 스레드가 쓰는 변수가 같은 라인에 있으면 false sharing이 나는 이유이기도 합니다.</span></li>
+</ul>
+</li>
+<li>함정: false sharing을 같은 변수 경합으로 답하면 오답 — 다른 변수인데 같은 64B 라인이라 소유권이 코어 간 핑퐁하는 레이아웃 문제다. 처방은 alignas(64).</li>
+</ul>
+<p><strong>3. 배열 vs 연결 리스트</strong></p>
+<ul>
+<li>핵심: 배열은 연속 메모리 — 인덱스 접근 O(1), 중간 삽입 O(n). 리스트는 삽입 자체는 O(1)이지만 위치 탐색이 O(n)이고 노드마다 캐시 미스가 난다. <strong>실무 기본값은 항상 vector</strong>이고, 리스트는 LRU 같은 O(1) 임의 삭제 조합·intrusive list·주소 안정성이 필요할 때만 산다.</li>
+<li>Q: 그럼 연결 리스트는 실무에서 언제 쓰나요?<ul>
+<li><span class="answer-line"><b>A:</b> 세 자리입니다. 첫째 LRU처럼 임의 노드 O(1) 제거가 구조적으로 필요한 조합 구조, 둘째 객체 안에 링크를 심어 할당이 없는 intrusive list, 셋째 노드 주소 안정성이 필요한 경우입니다. 그 전에 항상 vector와 swap-and-pop으로 안 되는지 먼저 검토합니다.</span></li>
+</ul>
+</li>
+<li>함정: 삽입 많으면 리스트라는 교과서 조언 — 삽입 위치를 찾는 O(n)이 붙는 순간 O(1) 삽입은 무의미하고, n 수천 이하면 vector의 memmove가 보통 이긴다.</li>
+</ul>
+<p><strong>4. vector — amortized 성장과 무효화</strong></p>
+<ul>
+<li>핵심: 용량이 차면 1.5–2배 재할당+이동 — 개별 최악 O(n)이지만 기하 성장으로 n번 push의 총 이동이 상수×n(2배 성장 기준 2n 미만)이라 <strong>amortized O(1)</strong>. 대신 재할당 순간 <strong>모든 iterator/포인터/참조가 무효화</strong>된다 — 컴포넌트 배열 포인터를 캐싱해 두면 재할당 순간 use-after-free가 나는 ECS의 전형적 사고 원인.</li>
+<li>숫자: 성장 배율 1.5–2배 / 2배 성장 시 n번 push 총 이동 &lt; 2n</li>
+<li>Q: amortized O(1)이면 게임 루프에서 안심해도 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> 아닙니다. amortized는 연산열 총비용의 보장이지 그 한 번의 O(n) 스파이크를 없애 주지 않습니다. 프레임 중 재할당은 곧 스파이크라서, 크기를 아는 컨테이너는 로딩 타임에 reserve로 최악 자체를 제거합니다.</span></li>
+</ul>
+</li>
+<li>함정: 무효화 대책을 조심한다로 답하면 감점 — 인덱스/핸들 참조 또는 reserve로 구조적으로 막는다고 답한다.</li>
+</ul>
+<p><strong>5. swap-and-pop과 sparse set</strong></p>
+<ul>
+<li>핵심: 순서를 포기하면 중간 삭제 O(n)이 O(1)이 된다 — 지울 원소를 마지막과 바꾸고 pop_back. 이걸 체계화한 것이 sparse set: sparse[id]→dense 인덱스, dense에 <strong>컴포넌트 실데이터가 빈틈없이 연속</strong>. Has/Get/Add/Remove 전부 O(1), 순회는 순수 연속 스캔 — 내 ECS ComponentStore가 이 구조다.</li>
+<li>Q: unordered_map&lt;EntityID, T&gt;도 O(1)인데 왜 sparse set인가요?<ul>
+<li><span class="answer-line"><b>A:</b> 복잡도는 동률이지만 상수항이 다릅니다. 해시는 해싱 비용과 버킷 간접 참조, 순회 시 노드 점프가 있고, sparse set은 조회가 배열 인덱싱 두 번, 순회가 프리페치 친화적인 연속 메모리입니다. 비용은 sparse 배열이 최대 엔티티 ID만큼 커지는 메모리와 swap-remove로 인한 순서 불안정입니다.</span></li>
+</ul>
+</li>
+<li>함정: 다중 컴포넌트 조인을 빼먹기 쉽다 — 가장 작은 dense를 기준으로 순회하며 나머지 store에 Has 검사를 하는 게 정석.</li>
+</ul>
+<p><strong>6. SoA vs AoS</strong></p>
+<ul>
+<li>핵심: AoS는 구조체의 배열(struct{pos,vel,hp}[]), SoA는 필드별 배열(pos[],vel[],hp[]). 특정 필드만 순회하는 시스템에서는 <strong>SoA가 캐시 라인을 쓸 데이터로만 채워</strong> 대역폭 낭비가 없고 SIMD도 걸기 쉽다. ECS가 컴포넌트를 타입별 배열로 쪼개는 저장 구조의 동기가 정확히 이것이다.</li>
+<li>Q: SoA가 항상 이기나요?<ul>
+<li><span class="answer-line"><b>A:</b> 아닙니다. 한 개체의 여러 필드를 함께 만지는 접근은 AoS가 한 라인으로 끝나고 SoA는 배열 수만큼 미스가 납니다. 접근 패턴이 필드 단위 순회냐 개체 단위 접근이냐가 선택 기준입니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>7. 해시 테이블 — 충돌과 load factor</strong></p>
+<ul>
+<li>핵심: 키를 해시로 정수화해 버킷 인덱스로 쓴다 — 충돌은 비둘기집 원리로 필연이고, 평균 O(1)은 좋은 해시+적정 load factor 전제다. 체이닝(unordered_map — 노드 기반, reference 안정)과 <strong>오픈 어드레싱(연속 메모리·무할당 — 게임 런타임 선호)</strong> 두 갈래가 있고, load factor가 상한을 넘으면 O(n) 리해시가 온다.</li>
+<li>숫자: 오픈 어드레싱 상한 ≈0.7 / 리해시 = 버킷 ≈2배 + 전 원소 재삽입 O(n)</li>
+<li>Q: rehash 때 iterator는 무효인데 reference는 살아남는 이유는요?<ul>
+<li><span class="answer-line"><b>A:</b> 표준 unordered_map은 체이닝이라 노드 자체는 이동하지 않고 버킷 링크만 재배치되기 때문입니다. 버킷을 걷는 iterator는 무효지만 원소 주소는 유지됩니다. flat/오픈 어드레싱 맵은 원소가 통째로 이사해 포인터도 죽습니다 — 자료구조 선택이 참조 안정성 계약을 결정합니다.</span></li>
+</ul>
+</li>
+<li>함정: 해시 플러딩 DoS — 클라이언트 입력이 해시 키가 되면 공격자가 최악 O(n)을 만들 수 있어 시드 랜덤화나 SipHash 같은 keyed hash가 필요하다.</li>
+</ul>
+<p><strong>8. FNV-1a — 결정론 게이트의 해시</strong></p>
+<ul>
+<li>핵심: hash = offset_basis에서 시작해 바이트마다 (hash XOR byte) × FNV_prime. 몇 줄 구현으로 플랫폼/컴파일러 무관하게 결정적이라 <strong>시뮬레이션 상태를 매 틱 해싱해 두 실행이 갈리는 첫 틱을 잡는 결정론 게이트</strong>에 썼다. float은 값이 아니라 비트 패턴을 memcpy로 해싱해 0.0f/-0.0f, NaN 표현 차이까지 잡는다.</li>
+<li>Q: epsilon 비교로 하면 왜 안 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> 결정론 검증의 목적이 비트 단위 동일성이기 때문입니다. epsilon 비교는 오차 누적 드리프트를 숨겨서 게이트로 쓸 수 없습니다. RNG 내부 상태까지 해시에 포함해 분기가 생긴 바로 그 틱에서 잡고, 이분 탐색 범위를 1틱으로 만듭니다.</span></li>
+</ul>
+</li>
+<li>함정: FNV는 상태 전이가 가역이라(홀수 곱은 mod 2^64에서 역원 존재) 역산이 쉽다 — 신뢰 경계 밖 입력에는 못 쓰고 적대자 없는 용도 전용이라는 결론까지 가야 만점.</li>
+</ul>
+<p><strong>9. 전치표 — lossy 캐시로서의 해시</strong></p>
+<ul>
+<li>핵심: NYPC alpha-beta의 전치표를 2^21 엔트리로 잡았다 — 2의 거듭제곱이라 모듈로가 <strong>hash &amp; (size-1) 비트마스크 한 번</strong>이고, 정확성이 아니라 힌트가 목적이라 충돌 시 체이닝 없이 덮어쓴다. <strong>캐시로서의 해시 테이블은 lossy해도 된다</strong>는 것이 일반 맵과의 본질적 차이다.</li>
+<li>숫자: 2^21 엔트리 고정 / 모듈로 = hash &amp; (size-1)</li>
+<li>Q: 충돌로 잘못된 항목이 조회되면 어떻게 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> 탐색 힌트가 틀릴 뿐 정답성은 탐색 자체가 보장합니다. 상위 해시 비트를 같이 저장해 검증만 하는 방식도 있습니다. 메모리 고정과 O(1) 보장이 정확한 보존보다 중요한 자리라 replace 정책이 맞는 선택입니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>10. 트리 — BST·레드블랙·B+tree</strong></p>
+<ul>
+<li>핵심: BST는 정렬 입력에서 O(n) 리스트로 퇴화해 자가 균형이 필요하다. 레드블랙은 균형을 느슨하게(최장 ≤ 2×최단) 잡아 <strong>수정 시 회전이 상수 회</strong> — std::map이 채택한 이유. B+tree는 노드를 디스크 페이지에 맞춰 fan-out 수백 — <strong>접근 단위(캐시 라인 64B vs 페이지 4KB+)가 노드 크기를 결정한다</strong>는 같은 원리의 스케일업이다.</li>
+<li>숫자: RB: 최장 경로 ≤ 2×최단 / B+: 높이 3–4로 수억 건 / 페이지 4–16KB</li>
+<li>Q: std::map과 unordered_map은 언제 갈라 쓰나요?<ul>
+<li><span class="answer-line"><b>A:</b> 정렬 순회·범위 질의(lower_bound)·최악 보장이 필요하면 map, 순수 키 조회면 unordered_map이나 flat map입니다. 실제로는 대부분 후자로 내려가고, map을 고를 때는 순서가 정말 필요한지부터 묻습니다.</span></li>
+</ul>
+</li>
+<li>함정: 레드블랙 규칙 5개 암기 요구에는 규칙 나열보다 불변식의 목적(검은 높이 동일 + 빨강 연속 금지 → 높이 2배 이내 보장)으로 답하는 게 안전하다.</li>
+</ul>
+<p><strong>11. 힙 — decrease-key와 lazy deletion</strong></p>
+<ul>
+<li>핵심: 완전 이진 트리를 배열로 — 부모 i의 자식이 2i+1, 2i+2라 포인터가 없다. top O(1), push/pop O(log n). std::priority_queue엔 decrease-key가 없어 A*/다익스트라의 실무 정석은 <strong>lazy deletion — 더 좋은 f로 중복 push하고 pop했을 때 closed거나 stale이면 버린다</strong>. 내 A* open list가 이 구조다.</li>
+<li>Q: pop한 노드가 stale인지 어떻게 판별하나요?<ul>
+<li><span class="answer-line"><b>A:</b> 두 방식이 있습니다. closed 플래그를 확인하거나, pop한 g가 기록된 gScore보다 크면 stale로 버립니다. 큐에 중복이 최대 간선 수만큼 쌓이지만 원소당 O(log n)은 유지되고, 인덱스드 힙의 위치 추적 복잡도보다 실전에서 거의 항상 낫습니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>12. 큐·링 버퍼 — 시간 축의 완충</strong></p>
+<ul>
+<li>핵심: 배열 큐의 앞 pop O(n)은 링 버퍼로 해결 — head/tail 인덱스만 움직이고 크기를 2^k로 잡아 &amp; mask로 감는다. 고정 용량·무할당이라 실시간 코드의 표준. <strong>던전스 20TPS 서버의 Order Queue</strong>는 수신과 시뮬레이션의 시간 축을 분리해 틱을 순수 함수(이전 상태, 명령 리스트)로 만드는 완충 자료구조였다.</li>
+<li>Q: 명령을 도착 즉시 처리하면 왜 안 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> 네트워크 도착 타이밍이 게임 상태 변경 시점이 되어 비결정적이 되고, 틱 중간에 상태가 바뀌면 같은 틱 안에서 관측 불일치가 납니다. FIFO 큐에 쌓았다가 틱 경계에서 일괄 드레인하면 결정론·리플레이·검증이 가능해집니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>13. 비트마스크 집합 — popcount</strong></p>
+<ul>
+<li>핵심: uint64 하나가 64원소 집합 — 합집합 |, 교집합 &amp;, 포함 검사, 원소 수 popcount 전부 명령어 한두 개. **ECS 시그니처 매칭 (entitySig &amp; querySig) == querySig가 O(1)**이고, NYPC 보드는 열별 uint16으로 상태 복사가 memcpy 수준·줄 채움 판정이 비교 한 번이 됐다. EnTT 없이 이 방식으로 자체 ECS를 만들었다.</li>
+<li>숫자: 64원소 = 레지스터 1개 / 256종 = uint64 워드 4개 / 분기 미스 플러시 ≈15cyc → branchless 동기</li>
+<li>Q: popcount 하드웨어 명령이 없다면 어떻게 구현하겠어요?<ul>
+<li><span class="answer-line"><b>A:</b> x &amp;= x-1로 최하위 켜진 비트를 하나씩 끄며 켜진 비트 수만큼만 반복하거나, SWAR 분할 정복 비트 트릭으로 상수 시간, 또는 바이트 단위 룩업 테이블을 씁니다. 하드웨어로는 POPCNT 한 명령입니다.</span></li>
+</ul>
+</li>
+<li>함정: 밀도를 안 따지면 오답 — 희소하고 원소 범위가 크면(수백만 중 몇 개) 비트셋 순회가 낭비라 sparse set이 낫다. 밀도가 선택 기준.</li>
+</ul>
+<p><strong>14. 세대(generation) 핸들</strong></p>
+<ul>
+<li>핵심: 64비트에 인덱스+세대를 패킹 — 인덱스는 밀집 슬롯 재사용을 허용하고, <strong>세대 카운터가 슬롯 재사용 뒤의 댕글링 참조를 탐지</strong>한다(핸들 세대 ≠ 슬롯 세대면 죽은 핸들). 포인터였다면 재할당/재사용 시 use-after-free를 잡을 방법이 없다. 내 구현은 세대의 홀짝으로 생존 여부까지 인코딩해 별도 alive 플래그가 없다.</li>
+<li>Q: 세대 카운터가 오버플로하면 어떻게 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> 세대 비트 폭 안에서 랩어라운드하면 이론적으로 옛 핸들이 우연히 유효해질 수 있습니다. 세대 비트를 충분히 넓게 잡아 확률을 낮추고, 핸들 수명 규약상 그 정도 재사용 간격이 실제로 발생하지 않게 설계하는 것이 실무 답입니다.</span></li>
+</ul>
+</li>
+<li>함정: ABA 방어와 같은 원리임을 놓치기 쉽다 — 값 재사용을 단조 증가 카운터로 구분한다는 점에서 lock-free의 태그드 포인터와 동일한 아이디어다.</li>
+</ul>
+<p><strong>15. Chase-Lev work-stealing deque</strong></p>
+<ul>
+<li>핵심: 주인은 bottom에서 LIFO(방금 넣은 잡 — 캐시가 뜨겁다), 도둑은 top에서 FIFO(가장 오래된·큰 잡 — 한 번의 스틸로 오래 일한다). <strong>양끝을 가르면 경합이 마지막 원소 하나로 줄고, 그 하나만 top CAS로 판정</strong>하는 것이 핵심. 링 버퍼라 CAS 대상이 포인터가 아닌 단조 증가 인덱스 — ABA가 원천 차단된다. lock-free 구조의 정합성은 코드가 아니라 <strong>호출 규약</strong>이다.</li>
+<li>숫자: 4096 슬롯(2^12) 링 버퍼 / alignas(64) top/bottom 분리 / bottom 감소 후 seq_cst fence</li>
+<li>Q: 이 구조에서 직접 겪은 문제가 있나요?<ul>
+<li><span class="answer-line"><b>A:</b> Main 스레드가 worker의 deque에 직접 Push하는 owner-only 규약 위반으로, bottom을 두 스레드가 조작해 작업이 유실되고 첫 프레임에서 WaitForCounter가 영원히 안 풀리는 hang을 겪었습니다. 호출자를 스레드 식별로 라우팅해 — worker는 자기 deque, 외부 스레드는 mutex 보호 global queue — 규약 위반이 물리적으로 불가능한 API로 재설계했습니다.</span></li>
+</ul>
+</li>
+<li>함정: lock-free = 항상 빠르다 금지 — 무경합에선 뮤텍스도 충분히 빠르고, 고경합에선 CAS 재시도와 라인 핑퐁으로 더 느릴 수 있다. 쓰는 이유는 꼬리 지연과 전진 보장.</li>
+</ul>
+<p><strong>16. 공간 분할 — 균일 그리드</strong></p>
+<ul>
+<li>핵심: n 엔티티 쌍별 판정 O(n²)을 깨는 표준 — 월드를 셀로 나눠 버킷팅하면 반경 질의가 주변 몇 셀만 본다. <strong>유닛 크기가 비슷하고 동적인 MOBA엔 쿼드트리보다 균일 그리드</strong> — 매 틱 이동이 많아 재버킷팅이 트리 재구축을 이긴다. 내 서버 SpatialIndex가 이 역할이고, 스케줄러 phase 경계가 이 비-ECS 자원의 producer/consumer 동시성을 보호한다.</li>
+<li>숫자: 500유닛 쌍별 = 12.5만 회/프레임 / cellSize 8 해시 그리드</li>
+<li>Q: 한 셀에 유닛이 몰리면 어떻게 하나요?<ul>
+<li><span class="answer-line"><b>A:</b> 그리드의 근본 약점입니다. 셀 내부는 여전히 선형이라 셀당 최대 엔티티 수 같은 통계로 감시하고, 편중이 실측으로 확인되면 계층화나 loose 쿼드트리로 넘어갑니다. 셀 크기는 평균 질의 반경과 비슷하게 잡는 게 기준입니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>17. LRU — 조합 설계의 교과서</strong></p>
+<ul>
+<li>핵심: 해시맵 + 이중 연결 리스트 — 맵이 키→노드 O(1) 조회, 리스트가 사용 순서 유지(splice로 재할당 없이 맨 앞 이동), 축출은 꼬리 제거. **둘 중 하나만으로는 조회나 순서 갱신 중 하나가 O(n)**이 된다 — 자료구조 두 개가 서로의 약점을 지우는 조합 설계의 표준 예제.</li>
+<li>Q: 왜 단일 연결 리스트로는 안 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> 임의 노드를 O(1)에 제거하려면 prev 포인터가 필요하기 때문입니다. 단일 리스트는 앞 노드를 몰라 제거가 O(n)이 됩니다. 멀티스레드에서 리스트 갱신이 병목이 되면 키 해시로 캐시를 샤딩하거나 CLOCK 같은 근사 LRU로 완화합니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>18. 불변(immutable) 자료구조</strong></p>
+<ul>
+<li>핵심: 쓰기가 없으면 레이스 자체가 불가능 — 스레드들이 락 없이 공유하고, 해시 한 번으로 무결성을 검증하고, 핫리로드가 <strong>새 팩 빌드 후 포인터 스왑 원자 교체</strong>로 끝난다. 내 JSON→검증→immutable 팩 파이프라인이 이 구조다. 포기하는 것은 부분 수정(전체 재빌드)과 빌드 타임 검증 단계 필수 — 읽기 전용+가끔 통째 교체 워크로드에 정확히 맞는 트레이드오프.</li>
+<li>Q: 런타임 문자열 키 조회는 어떻게 처리했나요?<ul>
+<li><span class="answer-line"><b>A:</b> 로드/쿡 타임에 문자열을 정수 ID로 해석을 끝내고 런타임은 배열 인덱싱만 합니다. JSON 검증 단계에서 이름을 해석해 팩에는 인덱스로 굽고, 문자열은 에디터/디버그 경계까지만 씁니다. 문자열 비교 O(길이)와 해싱 비용을 프레임에서 제거하는 원리입니다.</span></li>
+</ul>
+</li>
+<li>함정: persistent 자료구조와 혼동 금지 — persistent는 structural sharing으로 이전 버전을 살려두는 다른 개념이고, 내가 만든 것은 통째 교체형 immutable 팩이다.</li>
+</ul>
+<h3>압박 질문 (12)</h3>
+<p><strong>1. [기초] 빅오만 보면 리스트가 유리한 경우도 많아 보이는데, 실무는 왜 std::vector를 압도적으로 쓰나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 캐시 지역성. 배열은 캐시 라인 하나에 여러 원소가 실려 오고 프리페처가 다음을 미리 가져오는데, 리스트는 노드마다 미스가 나 상수항이 수십–수백 배 커진다. 빅오는 성장률이지 실제 시간이 아니고, 삽입 위치를 찾는 O(n)이 붙는 순간 리스트의 O(1) 삽입도 무의미해진다.</span></li>
+<li>앵커: Engine/Public/ECS/ComponentStore.h — 컴포넌트를 연속 vector에 배치, 삭제는 swap-and-pop</li>
+</ul>
+<p><strong>2. [기초] push_back이 amortized O(1)이라는 말의 정확한 의미와, 게임에서 그래도 조심할 점을 말해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 재할당 한 번은 O(n)이지만 성장 배율이 곱셈이라 n번 push의 총 복사가 등비급수로 상수×n에 수렴(2배 성장 기준 2n 미만) — 평균 한 번당 O(1). amortized는 확률이 아니라 총비용 보장이다. 다만 프레임 관점에선 그 한 번이 스파이크라 reserve로 최악을 제거하고, 재할당 시 iterator/포인터 전부 무효화된다는 계약을 함께 말한다.</span></li>
+</ul>
+<p><strong>3. [기초] 충돌 해결 두 갈래 — 체이닝과 오픈 어드레싱을 비교하고, 게임 런타임엔 뭐가 유리한가요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 체이닝은 버킷마다 리스트, 오픈 어드레싱은 빈 슬롯 탐사. 오픈 어드레싱(특히 선형 탐사)은 연속 메모리라 캐시 친화적이고 할당이 없어 런타임에 유리하다. 대신 load factor에 민감하고 삭제에 tombstone이 필요하다. std::unordered_map은 표준의 참조 안정성 요구로 체이닝이라, 게임에서 flat map을 따로 쓰는 이유가 여기 있다.</span></li>
+</ul>
+<p><strong>4. [심화] std::deque는 앞뒤 O(1) 삽입과 O(1) 임의 접근을 동시에 주는데, 내부가 어떻게 생겼길래 가능한가요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 고정 크기 블록들과 그 포인터를 담는 블록 맵의 2단 구조다. 임의 접근은 블록 인덱스+블록 내 오프셋 계산으로 간접 참조 두 번 — O(1). 양끝 삽입은 끝 블록에 자리가 없을 때 블록 하나만 새로 달아 기존 원소가 이동하지 않으므로, 양끝 삽입에서 기존 원소 참조는 유지된다(iterator는 무효). 대신 vector보다 간접 참조가 한 단계 많아 순회 상수항이 크고 메모리가 연속이 아니라 data() 같은 연속 뷰가 없다 — 기본값은 여전히 vector다.</span></li>
+</ul>
+<p><strong>5. [심화] std::priority_queue에는 decrease-key가 없는데, A*의 open set은 어떻게 처리하나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 실무 정석은 lazy deletion — 더 좋은 f로 그냥 중복 삽입하고, pop했을 때 이미 closed거나 기록된 g보다 나쁘면 버린다. 힙이 최대 간선 수만큼 커지지만 원소당 O(log n)은 유지되고 인덱스 추적 자료구조가 필요 없다. 대안은 인덱스드 힙으로 진짜 decrease-key O(log n).</span></li>
+<li>앵커: Engine/Private/Manager/Navigation/Pathfinder.cpp — 중복 push + pop 직후 closed 체크 / 스타크래프트 Octile A*</li>
+</ul>
+<p><strong>6. [실물] ECS의 세대 핸들 — 64비트에 인덱스와 세대를 패킹했는데, 포인터 대신 그렇게 한 이유를 자료구조 관점에서 설명해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 인덱스는 밀집 배열 슬롯을 가리켜 재사용이 가능하고, 세대 카운터가 슬롯 재사용 뒤의 댕글링 참조를 탐지합니다(핸들 세대 ≠ 슬롯 세대면 죽은 핸들). 포인터였다면 재할당/재사용 시 use-after-free를 잡을 방법이 없습니다. 제 구현은 세대의 홀짝으로 생존 여부까지 인코딩해 별도 alive 플래그 없이 판별합니다.</span></li>
+<li>앵커: EngineSDK/inc/ECS/Entity.h — 64비트 핸들 패킹, 홀짝 생존 인코딩</li>
+</ul>
+<p><strong>7. [실물] float을 해시에 넣을 때 값이 아니라 비트 패턴을 해싱하셨죠. 왜 그래야 하나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 결정론 검증의 목적이 비트 단위 동일성이라 0.0f와 -0.0f, 같은 값의 다른 NaN처럼 ==는 같아도 비트가 다른 경우를 구분해야 합니다. memcpy로 uint32에 옮겨 비트를 해싱하면 표현 차이까지 잡힙니다. epsilon 비교는 오차 누적 드리프트를 숨겨 게이트로 못 쓰고, RNG 상태까지 포함해 분기가 생긴 바로 그 틱에서 잡습니다.</span></li>
+<li>앵커: Tools/SimLab — FNV-1a float 비트 패턴 해싱 + RNG 상태 해싱</li>
+</ul>
+<p><strong>8. [실물] deque에 잡이 딱 1개 남았을 때 주인 pop과 도둑 steal이 동시에 오면 어떻게 되나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 둘 다 같은 슬롯을 노리므로 top에 대한 CAS로 승자를 하나만 정합니다 — 주인도 이 경우만은 CAS에 참여하고, 지면 큐를 비운 것으로 처리합니다. bottom 감소와 top 읽기 사이의 seq_cst fence가 둘 다 잡을 가져가는 중복 실행을 막습니다. 배열이라 슬롯 위치는 불변이니 누가 가져가는가가 인덱스 경쟁 하나로 환원됩니다.</span></li>
+<li>앵커: Engine/Public/Core/JobSystem/WorkStealingDeque.h — top CAS + seq_cst fence</li>
+</ul>
+<p><strong>9. [실물] 엔티티 1만 개가 매 틱 서로 거리 판정을 하면 O(n²)입니다. 당신 서버는 실제로 뭘 쓰고 있죠?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 균등 그리드 버킷팅입니다 — 반경 질의가 주변 몇 셀만 보므로 밀도가 균일하면 O(n) 근처로 내려갑니다. 제 서버의 SpatialIndex가 이 역할이고, 스케줄러에서 producer/consumer phase를 합치지 않는 이유가 이 비-ECS 자료구조의 갱신/조회 동시성 보호였습니다. 이동이 많은 게임에선 쿼드트리 재구축보다 그리드 재버킷팅이 보통 이깁니다.</span></li>
+<li>앵커: Engine/Public/ECS/SpatialIndex.h — cellSize 8 해시 그리드, QueryRadius/QueryClosest</li>
+</ul>
+<p><strong>10. [가설] lock-free 큐의 ABA 문제는 직접 안 겪으셨을 수 있어요. CAS 원리로부터 ABA가 뭘지, 왜 당신 Chase-Lev에서는 문제가 안 됐을지 추론해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 직접 겪지는 않았음을 먼저 선언합니다. 인접 지식: CAS는 값이 기대와 같으면 교체 — 그 사이의 역사를 모릅니다. 가설: 포인터가 A→B→A로 되돌아오면(노드 해제 후 같은 주소 재할당) CAS가 변화 없음으로 착각해 깨진 구조에 성공합니다. 제 deque이 안전한 이유는 CAS 대상이 포인터가 아니라 단조 증가하는 top 인덱스라 같은 값으로 되돌아올 수 없어서입니다 — 세대 핸들과 동일한 원리. 검증은 태그드 포인터/에포크 회수 구현들과 대조하는 것입니다.</span></li>
+<li>앵커: WorkStealingDeque.h — 단조 증가 인덱스 CAS</li>
+</ul>
+<p><strong>11. [가설] epoll은 안 써보셨죠. select의 O(n)과 IOCP의 완료 큐를 다 만들어 본 지식으로, epoll의 내부 자료구조를 추론해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 안 써봤음을 선언합니다. 인접 지식: select의 낭비는 관심 목록을 매번 재전달하고 전수 스캔하는 것, IOCP는 커널이 완료를 큐에 담아 줍니다. 가설: 관심 fd 집합을 커널에 상주시키고(등록 한 번 — 해시/레드블랙 트리), 준비 이벤트 발생 시 커널이 ready 리스트에 추가해 두면 wait는 그 리스트만 비우면 되니 활성 이벤트 수 k에 대해 O(k), n 무관입니다. select와는 스캔 vs 통지, IOCP와는 준비 통지 vs 완료 통지라는 모델 차이일 것입니다. 검증: man epoll에서 epoll_ctl/epoll_wait 분리 확인, idle 연결을 늘리며 wait 시간 벤치.</span></li>
+<li>앵커: 던전스 select 20TPS 서버 + Winters IOCP — 양쪽 구현 경험</li>
+</ul>
+<p><strong>12. [가설] B-트리는 안 만들어 보셨죠. 디스크가 4KB 페이지 단위로 읽힌다는 사실과 이진 트리 지식으로, B-트리가 왜 그렇게 생겼는지 추론해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 만들어 본 적 없음을 선언합니다. 인접 지식: 페이지 접근은 한 번이 수 ms로 비싸고 단위가 4KB, 이진 트리는 노드당 키 1개라 깊이가 곧 접근 횟수입니다. 가설: 노드 하나를 페이지 하나에 맞춰 키 수백 개를 채우면 분기 계수가 수백이 되어 깊이가 3–4 — 수억 건도 접근 3–4회로 끝납니다. 캐시 라인에 배열이 유리했던 논리를 페이지 스케일로 키운 것입니다. 검증: EXPLAIN으로 인덱스 스캔의 페이지 접근 수를 보거나 노드 크기를 바꿔가며 벤치합니다.</span></li>
+<li>앵커: Go + PostgreSQL 백엔드 E2E</li>
+</ul>
+<h3>발화 수위 (도메인)</h3>
+<ul>
+<li>던전스 서버를 IOCP라고 말하면 반증된다 — 던전스는 select 기반 20TPS(4인 팀)이고 IOCP는 Winters 서버다. fd_set O(n) 한계를 겪고 IOCP로 간 서사만 정직하다.</li>
+<li>ECS를 EnTT 기반이라고 말하기 금지 — EnTT 미사용. 비트마스크 시그니처+popcount+sparse set을 직접 구현했다고만 말한다.</li>
+<li>JobSystem/병렬화로 게임이 빨라졌다고 단정 금지 — 실게임 이득은 입증 실패했고, Scheduler 구간 중앙값 0.0675ms 손익분기 실측까지가 발화 상한이다.</li>
+<li>-75.5%는 CPU Update 구간 한정(지연 포즈 평가) — 전체 프레임·FPS로 확장 금지, 이론 FPS 환산 발화 금지. 17.8→9ms류 Debug 캡처 수치를 병목 근거로 인용하지 않는다(병목 판정은 Release 3×3 중앙값만).</li>
+<li>FNV-1a를 보안·신뢰 경계 밖 입력용 해시로 말하기 금지 — 역산 가능한 비암호학 해시로, 적대자 없는 결정론 게이트 전용이다.</li>
+</ul>
+<h3>직전 스캔</h3>
+<ol>
+<li>캐시 라인 64B · L1 ≈4cyc · L2 ≈12 · L3 ≈40 · DRAM 100–300cyc — 미스 1회 = 산술 수십–수백 개</li>
+<li>push_back = amortized O(1)(2배 성장 시 총 이동 &lt; 2n), 재할당 시 iterator 전멸 → reserve로 최악 제거</li>
+<li>swap-and-pop: 순서 포기 → 삭제 O(1). sparse set = 인덱싱 2번 조회 + dense 연속 순회</li>
+<li>unordered_map=체이닝: rehash에 iterator 죽고 reference 산다. 오픈 어드레싱 상한 ≈0.7</li>
+<li>decrease-key 없음 → 중복 push + pop 후 closed 체크(lazy deletion)</li>
+<li>RB = 느슨 균형(최장 ≤ 2×최단)·회전 상수 회. B+ = 페이지 fan-out 수백, 높이 3–4</li>
+<li>비트마스크: (sig &amp; query)==query O(1) · popcount · 256종 = 워드 4개</li>
+<li>세대 핸들: 인덱스+세대 패킹, 홀짝 생존 인코딩 — 포인터는 댕글링을 못 잡는다</li>
+<li>Chase-Lev: 주인 bottom LIFO(핫 캐시)·도둑 top FIFO(경합 격리), 마지막 1개만 top CAS, alignas(64)</li>
+<li>FNV-1a: (h XOR b)×prime, float은 비트 패턴, RNG 상태까지 — 갈린 그 틱에서 잡는다</li>
+<li>전치표 2^21: &amp; (size-1) 모듈로, lossy 덮어쓰기 — 캐시로서의 해시는 손실 허용</li>
+<li>fd_set: POSIX=고정 비트마스크(FD_SETSIZE 1024) · 윈속=SOCKET 배열(기본 64) — 매 호출 셋 재구성+O(n) 스캔 → select→IOCP 이행의 이유</li>
+</ol>
+<hr>
+</div>
+    </section>
+<section class="domain-section prose search-unit" id="section-9" data-search-unit>
+      <header class="domain-header">
+        <span>09</span>
+        <div>
+          <h2>D5. 알고리즘 — 탐색 노드는 b^d로 폭발한다 → 이기는 알고리즘은 더 빨리 탐색하는 게 아니라 덜 탐색한다 (가지치기·사전계산·direct bypass)</h2>
+          <p>29 answer checkpoints</p>
+        </div>
+      </header>
+      <div class="markdown-body"><h3>개념 뼈대 (17)</h3>
+<p><strong>1. 복잡도 예산과 상수항</strong></p>
+<ul>
+<li>핵심: Big-O는 점근 상한이자 <strong>풀이 선택의 예산표</strong> — N=10^5면 O(N log N)까지가 허용선이다. 같은 Big-O에서 실측이 뒤집히는 원인은 메모리 계층: 캐시 미스 한 번이 산술 수십–수백 개 값이라 알고리즘 교체보다 데이터 레이아웃이 병목인 경우가 많다. 이 감각이 이후 모든 자료구조·탐색 선택의 원인이 된다.</li>
+<li>숫자: 10^8–10^9 연산/초 / N=10^5 → O(N log N) 예산 / L1 ≈4cyc · L2 ≈12 · L3 ≈40 / DRAM 100–300cyc · 캐시라인 64B</li>
+<li>Q: 이론 복잡도가 같은 vector와 list 순회가 왜 실측 수 배–수십 배 차이 나나요?<ul>
+<li><span class="answer-line"><b>A:</b> vector는 연속 메모리라 프리페처가 다음 캐시라인을 미리 가져오지만, list는 노드마다 포인터 추적으로 캐시 미스가 납니다. 미스 한 번이 DRAM 100–300사이클로 산술 수십 개 값이라, 같은 O(N)이라도 상수항이 수 배에서 수십 배로 벌어집니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;Big-O가 같으면 성능도 비슷하다&#39; — 상수항(캐시)이 지배하는 구간에서는 더 나쁜 Big-O가 이기기도 한다.</li>
+</ul>
+<p><strong>2. BFS / DFS</strong></p>
+<ul>
+<li>핵심: BFS는 큐로 층별(거리 순) 방문 — <strong>무가중치 최단 경로</strong>를 보장하는 기본기(가중치가 붙으면 다익스트라로 일반화). DFS는 스택/재귀로 한 갈래를 끝까지 — 존재성·사이클 검출·위상 정렬·백트래킹의 뼈대. 시작점 여러 개를 동시에 넣는 멀티 소스 BFS는 &#39;가장 가까운 소스까지의 거리장&#39;을 한 번에 만든다 — Winters의 &#39;벽 클릭 → 최근접 walkable 셀&#39; 사전 테이블이 이것이다.</li>
+<li>숫자: 둘 다 O(V+E) / 기본 스택 1–8MB → 10^6셀 재귀 금지</li>
+<li>Q: 방문 표시는 언제 해야 하나요?<ul>
+<li><span class="answer-line"><b>A:</b> 큐에 넣을 때 해야 합니다. 꺼낼 때 표시하면 같은 셀이 큐에 중복으로 쌓여 메모리가 폭발합니다. Winters flood fill도 push 시점에 generation 마킹을 합니다.</span></li>
+</ul>
+</li>
+<li>Q: 백만 셀 그리드를 재귀 DFS로 flood fill하면요?<ul>
+<li><span class="answer-line"><b>A:</b> 최악 재귀 깊이가 셀 수에 비례해 기본 스택 1–8MB를 넘겨 스택 오버플로가 납니다. 명시적 스택이나 BFS 큐로 바꿔야 하고, Winters의 도달성 캐시도 std::queue 기반 반복 BFS로 짰습니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;최단&#39;이 붙으면 무조건 BFS — DFS가 먼저 찾은 경로는 최단이 아니다.</li>
+</ul>
+<p><strong>3. 다익스트라 — BFS의 일반화</strong></p>
+<ul>
+<li>핵심: BFS의 큐를 &#39;누적 비용 최소 우선&#39;의 우선순위 큐로 바꾼 <strong>일반화</strong> — 비용이 전부 1이면 BFS로 퇴화한다. 간선 ≥ 0이면 큐에서 꺼낸 정점의 거리는 더는 줄 수 없다는 탐욕적 확정이 정당성의 전부고, 음수 간선은 이 확정을 깨서 벨만-포드로 가야 한다. A*는 여기에 목표 방향 힌트(h)를 더한 것이다.</li>
+<li>숫자: O((V+E) log V) / 음수 간선 → 벨만-포드 O(VE)</li>
+<li>Q: 우선순위 큐 없이 구현하면 어떻게 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> 매번 미확정 정점을 선형 스캔해 O(V²)이 됩니다. 다만 간선이 V²에 가까운 밀집 그래프에서는 오히려 그쪽이 더 나을 수 있습니다.</span></li>
+</ul>
+</li>
+<li>함정: 음수 간선에서 &#39;조금 부정확해지는&#39; 게 아니라 확정 논리 자체가 무너진다.</li>
+</ul>
+<p><em><em>4. A</em> — f = g + h와 최적성</em>*</p>
+<ul>
+<li>핵심: g는 시작→현재 확정 비용, h는 목표까지 남은 비용의 추정 — f는 &#39;이 노드를 경유하는 전체 경로의 낙관적 추정&#39;이라 가장 유망한 노드부터 확장한다. <em><em>admissible(h ≤ h</em>)이면 최적해 보장</em>*, consistent(h(n) ≤ cost(n,n&#39;)+h(n&#39;))면 닫힌 노드 재오픈이 불필요하다. h=0이면 다익스트라로 퇴화한다.</li>
+<li>숫자: h=0 → 다익스트라 / weighted A*: 해 비용 ≤ 최적 × w</li>
+<li>Q: admissible인데 consistent가 아니면 무슨 일이 생기나요?<ul>
+<li><span class="answer-line"><b>A:</b> 닫힌 노드가 나중에 더 싼 g로 다시 발견될 수 있습니다. 최적성을 지키려면 재오픈을 허용해야 하고, 같은 노드를 여러 번 확장해 성능이 나빠집니다. consistent면 처음 닫힐 때 g가 이미 최적이라 재오픈이 필요 없습니다.</span></li>
+</ul>
+</li>
+<li>Q: h에 1보다 큰 가중치를 곱하면요?<ul>
+<li><span class="answer-line"><b>A:</b> 목표 방향으로 탐욕적으로 파고들어 확장 노드가 급감하지만 admissibility가 깨져 최적성을 잃습니다. 대신 해의 비용이 최적의 w배 이내로 유계라, &#39;충분히 그럴듯한 경로를 빨리&#39;가 목표인 게임에서 프레임 예산 안에서 자주 채택합니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;A*는 항상 최단 경로&#39; — 휴리스틱이 과대평가하는 순간 그 보장은 사라진다.</li>
+</ul>
+<p><strong>5. 휴리스틱 선택 — 맨해튼/유클리드/옥타일</strong></p>
+<ul>
+<li>핵심: 휴리스틱은 이동 모델과 짝이다: 4방향=맨해튼, 자유각=유클리드, 8방향(대각 √2)=<strong>옥타일</strong>. 옥타일은 장애물 없는 8방향 실비용 그 자체라 과대평가가 불가능한, 도달 가능한 가장 타이트한 admissible 휴리스틱이다. 모델과 안 맞으면 과대평가(최적성 상실) 또는 과소평가(탐색 낭비)가 난다.</li>
+<li>숫자: octile = max(|dx|,|dy|) + (√2−1)·min / √2−1 ≈ 0.414</li>
+<li>Q: 8방향 격자에 맨해튼을 쓰면 어떻게 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> 대각 한 칸(실비용 √2 ≈ 1.414)을 2로 추정해 과대평가가 되고 admissibility가 깨져 최적성이 무너집니다. 유클리드는 admissible이지만 격자 실비용보다 항상 작아 탐색 노드가 늘어납니다. 그래서 스타크래프트 모작에서 옥타일을 골랐습니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;유클리드가 제일 정확하니 제일 좋다&#39; — admissible이긴 하지만 느슨해서 옥타일보다 노드를 더 태운다.</li>
+</ul>
+<p><em><em>6. A</em> 실전 엔지니어링 (Winters Pathfinder)</em>*</p>
+<ul>
+<li>핵심: 교과서 밖 문제 다섯이 실전의 본체: decrease-key 부재 → <strong>lazy deletion</strong>(중복 push + closed 체크), 방문 배열 초기화 → generation counter로 O(1) 리셋, 도달 불가 목표 → flood fill 연결 요소 라벨로 O(1) 거절, 벽 모서리 관통 → corner-cut 방지(대각은 양쪽 직교 셀 개방 시만), 시작→목표 선분이 깨끗하면 A* 자체를 생략(direct bypass). 가장 큰 최적화는 탐색을 안 하는 것이다.</li>
+<li>Q: &#39;경로 없음&#39;과 &#39;탐색 실패&#39;를 어떻게 구분하나요?<ul>
+<li><span class="answer-line"><b>A:</b> open list 소진 후 종료면 진짜 도달 불가라는 그래프 사실이고, 노드·시간 예산 초과 중단이면 미확정입니다. 반환 타입으로 구분해야 하고, Winters는 빈 경로 침묵 실패로 미니언이 제자리에 서던 사고 후 ePathFindResult enum으로 원인을 데이터로 노출했습니다.</span></li>
+</ul>
+</li>
+<li>Q: lazy deletion에서 stale 항목은 어떻게 알아보나요?<ul>
+<li><span class="answer-line"><b>A:</b> pop한 노드가 이미 closed거나, pop한 g가 기록된 gScore보다 크면 stale이라 버립니다. 큐가 커지는 대신 decrease-key 지원 힙보다 구현이 단순하고 캐시 친화적이라 실전에서 보통 이깁니다.</span></li>
+</ul>
+</li>
+<li>함정: corner-cut 방지 제약이 admissibility를 깰까 걱정 — 실비용 h<em>를 키우는 방향이라 h ≤ h</em>는 오히려 여유 있게 유지된다.</li>
+</ul>
+<p><strong>7. 정렬 — 비교 하한과 introsort</strong></p>
+<ul>
+<li>핵심: 비교 1회는 정보를 최대 절반으로 나누니 n! 순열 구분에 log₂(n!) ≈ n log n 비교가 필요하다는 <strong>결정트리 하한</strong> — 계수/기수 정렬은 비교를 안 써서 이를 우회한다. std::sort는 introsort: 퀵으로 시작, 재귀 깊이 2·log₂N 초과 시 힙으로 전환(최악 O(n log n) 보장), 작은 구간(≈16)은 삽입으로 마무리. 안정성이 필요하면 stable_sort(머지 계열, O(n) 버퍼)다.</li>
+<li>숫자: log₂(n!) ≈ n log n / 퀵 최악 O(n²) = 정렬된 입력 + 첫/끝 피벗 / 작은 구간 ≈16 → 삽입</li>
+<li>Q: 안정 정렬이 실제로 필요한 상황은요?<ul>
+<li><span class="answer-line"><b>A:</b> 다단계 정렬 — 2차 키로 먼저 정렬하고 1차 키로 다시 정렬하는 기법이 안정성 위에서만 성립합니다. 저는 NYPC 무브 오더링에서 같은 점수 수들의 생성 순서를 보존해 탐색을 결정적으로 재현하려고 stable_sort를 썼습니다.</span></li>
+</ul>
+</li>
+<li>Q: 상위 10개만 필요하면요?<ul>
+<li><span class="answer-line"><b>A:</b> 전체 정렬은 낭비입니다. nth_element(평균 O(n)), partial_sort(O(n log k)), 스트리밍이면 크기 10의 힙 유지 중에 고릅니다. 힙의 top이 &#39;현재 상위 K 중 최약체&#39;라 새 원소와 O(1) 비교로 진입 판정이 됩니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;퀵정렬 최악은 랜덤 데이터에서&#39; — 반대로 이미 정렬된 입력 + 첫/끝 피벗이 최악 O(n²)의 고전 시나리오다.</li>
+</ul>
+<p><strong>8. 이진 탐색과 파라메트릭 서치</strong></p>
+<ul>
+<li>핵심: 정렬(또는 단조성) 위에서 범위를 절반씩 — 답의 공간이 단조라면 &#39;조건을 만족하는 최소/최대값&#39; 자체를 이진 탐색하는 게 파라메트릭 서치다. 버그의 근원은 경계 — <strong>반열림 [lo, hi) 불변식</strong> 하나로 통일하면 오버플로(lo+(hi−lo)/2)·무한 루프·off-by-one이 함께 사라진다.</li>
+<li>숫자: mid = lo + (hi−lo)/2 / 불변식: 답은 항상 [lo, hi) 안</li>
+<li>Q: 실수(float) 범위 이진 탐색의 종료 조건은요?<ul>
+<li><span class="answer-line"><b>A:</b> epsilon 비교보다 반복 횟수를 100회처럼 고정하는 게 안전합니다. 부동소수점에서는 epsilon 목표가 스케일에 따라 도달 불가능할 수 있기 때문입니다.</span></li>
+</ul>
+</li>
+<li>함정: mid = (lo+hi)/2 — 오버플로 고전 버그. lo + (hi−lo)/2로 쓴다.</li>
+</ul>
+<p><strong>9. DP와 그리디</strong></p>
+<ul>
+<li>핵심: DP 성립의 두 성질: <strong>겹치는 부분 문제 + 최적 부분 구조</strong> — 부분 해를 캐시해 지수 탐색을 다항으로 줄인다. 상태 정의가 곧 풀이(&#39;무엇을 알면 미래가 과거와 독립인가&#39;), 복잡도 = 상태 수 × 전이 비용. 그리디는 탐욕 선택 속성이 증명될 때만 안전하다 — 다익스트라·허프만이 그 예이고, 증명이 없으면 DP나 완전 탐색으로 가야 한다.</li>
+<li>Q: 메모이제이션과 타뷸레이션은 언제 갈라 쓰나요?<ul>
+<li><span class="answer-line"><b>A:</b> 메모이제이션은 점화식을 그대로 옮겨 실수가 적고 필요한 상태만 계산하지만 콜스택 부담이 있습니다. 타뷸레이션은 스택 안전에 캐시 친화적이고 rolling array 공간 최적화가 쉽습니다. 상태 공간이 희소하면 top-down, 빽빽하면 bottom-up이 기본값입니다.</span></li>
+</ul>
+</li>
+<li>Q: 상태 공간이 폭발하면 어떻게 줄이나요?<ul>
+<li><span class="answer-line"><b>A:</b> 대칭 국면 정규화(canonical form), 순서 무관 정보의 비트마스크 집합화, 이전 층만 남기는 rolling array, 도달 불가능 상태 제외를 씁니다. 핵심은 결과에 영향 주는 정보만 상태에 남기는 것입니다.</span></li>
+</ul>
+</li>
+<li>함정: 증명 없는 그리디가 최다 오답 원인 — &#39;느낌상 국소 최선&#39;은 근거가 아니다.</li>
+</ul>
+<p><strong>10. minimax와 alpha-beta</strong></p>
+<ul>
+<li>핵심: &#39;나는 max, 상대는 min&#39;을 가정하고 리프 평가값을 번갈아 올리는 게 minimax — 상대가 최선을 둔다는 가정하의 보장값이다. alpha-beta는 <strong>결과에 영향을 못 주는 분기만</strong> 자르므로 루트 선택이 minimax와 완전히 동일하다. 노드 수는 b^d 지수 폭발이라, 실전은 b를 줄이고(가지치기) d를 버는(오더링·전치표·iterative deepening) 싸움이다.</li>
+<li>숫자: 노드 수 b^d / 완벽 오더링 시 O(b^(d/2)) — 같은 시간에 깊이 2배</li>
+<li>Q: alpha-beta가 minimax와 결과가 달라질 수 있나요?<ul>
+<li><span class="answer-line"><b>A:</b> 아니요. &#39;이미 확보한 대안(α)보다 상대가 확실히 나쁘게 만들 수 있는 분기&#39;는 루트 값에 영향을 줄 수 없어서 자르는 것이므로, 루트의 선택은 완전히 동일합니다. 다르다면 구현 버그입니다.</span></li>
+</ul>
+</li>
+<li>함정: 가지치기를 &#39;근사&#39;로 오해 — alpha-beta는 무손실이다. 손실은 깊이 제한·평가 함수 쪽에서 생긴다.</li>
+</ul>
+<p><strong>11. 무브 오더링·전치표·iterative deepening (NYPC)</strong></p>
+<ul>
+<li>핵심: 컷오프는 좋은 수를 먼저 봐야 일어난다 — 오더링이 최악이면 순수 minimax O(b^d)로 퇴화하므로 <strong>오더링이 성능을 사실상 결정</strong>한다. 전치표는 Zobrist 해싱(칸×상태 랜덤 64비트 XOR, NYPC 구현은 셀×소유자 — 수 하나 = XOR 두 번의 증분 갱신)으로 이전 탐색 최선수를 기억하고, iterative deepening은 얕은 층의 답을 깊은 층의 오더링 힌트로 되먹인다 — 재계산 낭비는 b^d 지수 성장 덕에 상수배(≈b/(b−1))에 불과하다.</li>
+<li>Q: 본인 오더링 기준은 뭐였나요?<ul>
+<li><span class="answer-line"><b>A:</b> 전치표에 저장된 이전 깊이의 최선수를 최우선으로 시도하고, 나머지는 정적 평가 점수로 정렬했습니다. 같은 점수 수들의 생성 순서를 보존해 탐색을 결정적으로 재현하려고 stable_sort를 썼습니다.</span></li>
+</ul>
+</li>
+<li>Q: FNV-1a를 전치표 키 해싱에 그대로 쓰면요?<ul>
+<li><span class="answer-line"><b>A:</b> 보드 전체를 매번 순회하는 O(보드 크기) 해싱이라, 수 하나에 XOR 두 번인 Zobrist의 O(1) 증분 갱신에 비해 노드당 해싱하는 탐색에서는 결정적 결격입니다. 해시 분포 품질보다 증분 가능성이 승부처입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;iterative deepening은 다시 계산하니 낭비&#39; — 마지막 깊이가 전체 비용을 지배해 오버헤드는 상수배고, 오더링 개선 이득이 그것을 압도한다.</li>
+</ul>
+<p><strong>12. 비트보드와 popcount (NYPC)</strong></p>
+<ul>
+<li>핵심: 보드를 열별 uint16으로 — 열 하나가 레지스터 하나라 시프트/AND/OR로 낙하·라인 판정이 <strong>branchless</strong>로 끝나고 캐시에 통째로 들어간다. 상태 복사가 싸서 탐색 트리 전개 비용이 급감한다. popcount는 채워진 칸 수·높이/구멍 평가를 O(1) 하드웨어 명령으로 — 평가 함수가 리프마다 수만 번 불리는 탐색에서 이 상수 차이가 탐색 깊이를 바꾼다.</li>
+<li>숫자: 하드웨어 POPCNT 1사이클급 / SWAR 접기 or Kernighan(v &amp;= v−1)</li>
+<li>Q: popcount를 소프트웨어로 짜야 한다면요?<ul>
+<li><span class="answer-line"><b>A:</b> SWAR 비트 접기 방식이나 Kernighan 루프(v &amp;= v−1을 세트 비트 수만큼 반복)가 있습니다. 하드웨어 POPCNT가 1사이클급이라, 리프마다 수만 번 불리는 평가 함수에서는 이 상수 차이가 같은 시간의 탐색 깊이를 바꿉니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;비트 트릭은 마이크로 최적화일 뿐&#39; — 여기선 상태 복사 비용이 트리 전개 전체를 지배해 알고리즘급 이득이다.</li>
+</ul>
+<p><strong>13. 기하 기초 — 내적·외적·점-선분 거리</strong></p>
+<ul>
+<li>핵심: 내적 a·b = |a||b|cosθ는 방향 일치도이자 <strong>투영</strong> — 시야각/후방 판정과 선분 최근접점의 원료. 2D 외적 부호는 좌/우(CCW) 판정 — 선분 교차·회전 방향 결정의 원료. 점-선분 거리는 t = (P−A)·(B−A)/|B−A|²를 [0,1]로 클램프한 최근접점과의 거리 — 클램프가 직선과 선분의 차이 그 자체다.</li>
+<li>숫자: t = (P−A)·(B−A)/|B−A|² / 클램프 [0,1] · 거리²로 sqrt 회피</li>
+<li>Q: 클램프를 빼먹으면 무슨 버그가 나나요?<ul>
+<li><span class="answer-line"><b>A:</b> 스킬 선분의 연장선상에 있는 유닛까지 맞는 오판정이 납니다. 유한한 칼날·투사체 경로이지 무한 직선이 아니기 때문입니다. GameplayStateQuery의 선분 히트 판정에서 이 클램프가 핵심입니다.</span></li>
+</ul>
+</li>
+<li>Q: 수치적으로 조심할 엣지 케이스는요?<ul>
+<li><span class="answer-line"><b>A:</b> 길이 0의 퇴화 선분은 분모 |B−A|²가 0이라 나누기 전에 가드하고 점-점 거리로 폴백해야 합니다. 그리고 sqrt 없이 거리 제곱으로 비교해 비용과 정밀도 손실을 줄입니다.</span></li>
+</ul>
+</li>
+<li>함정: 점-직선 거리 공식을 그대로 쓰면 끝점 밖 처리(클램프)가 사라진다.</li>
+</ul>
+<p><strong>14. 충돌 판정과 swept CCD</strong></p>
+<ul>
+<li>핵심: 원-원은 중심 거리² ≤ (r1+r2)² — sqrt 없는 비교, AABB는 축별 구간 겹침 — 몇 번의 산술로 끝나 <strong>브로드페이즈 1차 필터</strong>가 된다. 이산 틱에서 빠른 투사체가 한 틱에 대상 두께를 넘으면 터널링으로 히트가 증발한다 — 이동을 선분으로 보고 선분-선분 최소 거리 ≤ 반지름 합의 swept 판정으로 바꾼다. 판정 방식을 결정하는 건 프레임레이트가 아니라 <strong>틱레이트와 최고 속도</strong>다.</li>
+<li>숫자: 던전스 서버 20TPS = 틱 50ms / 틱 이동량 &gt; 대상 두께 → 터널링</li>
+<li>Q: 20TPS 서버에서 빠른 투사체 히트가 샌다면 어떻게 고치겠어요?<ul>
+<li><span class="answer-line"><b>A:</b> 이전 위치에서 현재 위치까지를 선분으로 보고, 이미 갖고 있는 점-선분(선분-선분) 최소 거리 판정으로 swept 검사를 하면 됩니다. 틱 사이 이동이 대상 두께를 넘는 순간 이산 판정은 구조적으로 새기 때문에, 최고 속도와 틱레이트가 판정 방식을 결정해야 합니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;틱레이트를 올리면 해결&#39; — 비용만 늘고 상한이 또 생긴다. 근본 해법은 swept 판정이다.</li>
+</ul>
+<p><strong>15. 확률과 랜덤의 공정성</strong></p>
+<ul>
+<li>핵심: 1% 가챠 100회는 보장이 아니라 1−0.99^100 ≈ 63.4% — 기대 시도 1/p(기하분포)와 &#39;1/p회 안에 보장&#39;은 다르고, 그래서 실게임은 천장(pity)으로 분산을 자른다. rand()%100은 RNG 출력 범위가 100의 배수가 아니면 <strong>모듈로 편향</strong> — 거절 샘플링이 정석. 셔플은 Fisher-Yates만 균일(경우의 수 정확히 n!) — naive 스왑은 n^n이 n!로 나눠떨어지지 않아 필연적으로 편향된다.</li>
+<li>숫자: 1−0.99^100 ≈ 63.4% / E[첫 성공까지 시도] = 1/p</li>
+<li>Q: E = 1/p를 직관적으로 설명해 보세요.<ul>
+<li><span class="answer-line"><b>A:</b> E = 1 + (1−p)E로 세우면 됩니다. 첫 시도에 실패하면 기대가 처음부터 다시 시작된다는 식이고, 풀면 E = 1/p입니다. 시도당 평균 p개 성공이니 1개당 1/p회라는 빈도 직관도 같은 답을 줍니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;기대 100회 = 100회면 나온다&#39; — 기댓값과 보장을 섞는 순간 반증된다.</li>
+</ul>
+<p><strong>16. 결정론과 해싱 (SimLab)</strong></p>
+<ul>
+<li>핵심: 리플레이 결정론의 계약은 &#39;같은 시드 + 같은 소비 순서 = 같은 결과&#39; — 이를 감시하려고 <strong>RNG 출력이 아니라 상태까지</strong> 해시한다(출력이 같아도 상태가 다르면 미래에 발산). float는 값이 아니라 비트 패턴을 해싱 — 동등 비교 기반 해시는 -0.0==0.0인데 비트가 다르고 NaN!=NaN이라 계약이 깨지기 때문이고, &#39;비트가 같으면 같은 상태&#39;가 결정론의 정의와 정확히 일치한다. 해시는 FNV-1a 직접 구현.</li>
+<li>Q: RNG 출력값만 비교하면 왜 부족한가요?<ul>
+<li><span class="answer-line"><b>A:</b> 출력 스트림이 지금까지 같아도 내부 상태가 다르면 미래 분기에서 발산합니다. 상태 해시는 &#39;앞으로도 같을 것&#39;까지 보장하는 충분조건이라, 한쪽만 RNG를 한 번 더 뽑는 소비 횟수 차이 같은 침묵 드리프트를 프레임 단위로 즉시 잡습니다.</span></li>
+</ul>
+</li>
+<li>Q: 서버 권위 가챠에 이 경험을 어떻게 옮기겠어요?<ul>
+<li><span class="answer-line"><b>A:</b> 서버가 시드와 RNG 상태를 소유하고 클라이언트는 결과만 받게 합니다. 스트림 인덱스와 상태 해시를 로그에 남기면 감사 시 전체 뽑기 이력을 재현할 수 있습니다. 결정론 게이트와 동일한 원리입니다.</span></li>
+</ul>
+</li>
+<li>함정: float 비트 해싱은 -0.0과 +0.0을 다른 상태로 취급한다 — 이것을 버그가 아니라 의도로 못박아야 한다.</li>
+</ul>
+<p><strong>17. 공간 분할로 O(N²) 깨기</strong></p>
+<ul>
+<li>핵심: N 유닛 쌍별 검사는 N²/2회 — 500기면 프레임당 12.5만 회. 공간 분할로 &#39;가까울 가능성 있는 후보&#39;만 남기는 broad-phase가 정답: 크기 균일 + 동적 다수 + 반경 질의면 <strong>균일 그리드</strong>, 분포 편중·크기 다양이면 쿼드트리, 레이·정밀 형상이면 BVH. Winters는 cellSize 8 해시 그리드(SpatialIndex)로 미니언 최근접 탐색의 O(N²)를 대체했다.</li>
+<li>숫자: 500²/2 = 12.5만 쌍/프레임 / cellSize 8 · 매 프레임 Rebuild O(N)</li>
+<li>Q: 한 셀에 유닛이 몰리면요?<ul>
+<li><span class="answer-line"><b>A:</b> 그리드의 근본 약점입니다. 셀 내부는 여전히 선형이라 maxEntitiesInCell 같은 통계로 감시하고, 필요해지면 계층화합니다. 셀 크기는 평균 질의 반경과 비슷하게 잡는 게 기준입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;쿼드트리가 항상 그리드보다 고급&#39; — LoL류처럼 유닛 크기가 균일하면 갱신 O(1)인 그리드가 이긴다.</li>
+</ul>
+<h3>압박 질문 (12)</h3>
+<p><strong>1. [기초] BFS가 최단 경로를 보장하는 조건이 뭔가요? 어떤 경우엔 보장이 깨지죠?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 모든 간선 비용이 동일한 무가중치 그래프일 때만 보장됩니다. 비용이 다르면 먼저 도달한 경로가 최단이 아닐 수 있어 다익스트라가 필요합니다. 다익스트라는 BFS의 큐를 우선순위 큐로 바꾼 일반화이고, 비용이 전부 1이면 BFS로 퇴화합니다.</span></li>
+</ul>
+<p><strong>2. [기초] 비교 기반 정렬이 O(n log n)보다 빠를 수 없는 이유를 직관적으로 설명해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> n개 순열은 n!가지이고 비교 1회는 정보를 최대 절반으로 나눕니다. n!를 구분하려면 log₂(n!) ≈ n log n번 비교가 필요하다는 결정트리 하한입니다. 비교를 안 쓰는 계수/기수 정렬은 이 하한을 우회합니다.</span></li>
+</ul>
+<p><strong>3. [기초] 1% 확률 가챠를 100번 돌리면 반드시 나온다고 믿는 유저에게 뭐라고 설명하시겠어요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 각 시도가 독립이라 100번 안에 나올 확률은 1−0.99^100 ≈ 63.4%입니다. &#39;기대 시도 횟수 100회&#39;와 &#39;100회 안 보장&#39;은 다른 개념입니다. 그래서 실제 게임은 천장(pity) 시스템으로 분산을 잘라줍니다.</span></li>
+</ul>
+<p><strong>4. [심화] f값이 같은 노드가 잔뜩 쌓일 때 타이브레이킹을 어떻게 하느냐가 왜 탐색 노드 수를 크게 바꾸나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 열린 격자에선 최단 경로가 여러 개라 같은 f의 평원이 넓게 생깁니다. g 큰 쪽(= h 작은 쪽, 목표에 가까운 쪽) 우선으로 깨면 평원을 훑지 않고 목표로 직진합니다. h에 미세한 스케일(1+ε)을 곱하는 트릭도 같은 효과를 냅니다.</span></li>
+</ul>
+<p><strong>5. [심화] 전치표에 Zobrist 해싱을 쓰는 원리와, 해시 충돌이 났을 때의 위험·대처를 설명해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 칸×상태별 랜덤 64비트를 XOR — 수를 두면 두 값만 XOR하는 증분 갱신이 핵심입니다. 인덱스 충돌은 풀 키 비교로 거르고, 진짜 키 충돌(다른 국면이 같은 64비트)은 확률적으로 감수하되 저장된 depth/bound 타입 검증으로 오염 영향을 줄입니다.</span></li>
+<li>앵커: 전치표+Zobrist(NYPC)</li>
+</ul>
+<p><strong>6. [심화] 무브 오더링이 완벽하면 alpha-beta가 O(b^(d/2))가 되는 이유를 증명 스케치로 설명해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 최선수가 항상 먼저 오면 각 노드에서 첫 자식만 전부 탐색하고 나머지는 반박수 하나로 컷됩니다. 층마다 &#39;전체 탐색층/1수 반박층&#39;이 교대해 유효 branching이 √b가 됩니다. 같은 시간에 탐색 깊이가 2배가 된다는 뜻입니다.</span></li>
+<li>앵커: alpha-beta+무브 오더링(NYPC)</li>
+</ul>
+<p><em><em>7. [실물] 스타크래프트 모작에서 A</em> 휴리스틱으로 옥타일을 고른 이유는요? 맨해튼이나 유클리드였다면 각각 뭐가 문제였을까요?</em>*</p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 8방향 이동이라 맨해튼은 대각 경로에서 실제 비용보다 커져(과대평가) admissibility가 깨지고, 유클리드는 admissible이지만 격자 실비용보다 항상 작아 탐색 노드가 늘어납니다. 옥타일은 8방향 실비용과 정확히 일치하는 가장 타이트한 admissible 휴리스틱입니다.</span></li>
+<li>앵커: Octile A* + corner-cut 방지(스타크래프트)</li>
+</ul>
+<p><strong>8. [실물] NYPC 보드를 열별 uint16 비트마스크로 표현하셨는데, 2차원 배열 대비 뭐가 좋았고 popcount는 어디에 썼나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 열 하나가 레지스터 하나 — 시프트/AND/OR로 낙하 위치·라인 판정이 branchless로 끝나고 캐시에 통째로 들어갑니다. popcount는 채워진 칸 수와 높이/구멍 평가를 O(1) 하드웨어 명령으로 계산하는 데 썼습니다. 상태 복사가 싸서 탐색 트리 전개 비용도 급감합니다.</span></li>
+<li>앵커: 열별 uint16 비트마스크+popcount(NYPC)</li>
+</ul>
+<p><strong>9. [실물] 벽이나 도달 불가 지점을 클릭했을 때 A*를 그대로 돌리면 무슨 일이 생기고, Winters에선 어떻게 처리했나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 도달 불가 목표는 open list가 시작 연결 요소 전체를 소진할 때까지 탐색하는 최악 비용이라, 실패하는 탐색이 가장 비쌉니다. 그래서 flood fill로 연결 요소 라벨을 미리 만들어 시작·목표가 다른 컴포넌트면 O(1)에 거절하고, 전 walkable 셀을 소스로 넣는 멀티 소스 BFS 사전 테이블로 최근접 walkable 셀에 목표를 스냅합니다.</span></li>
+<li>앵커: ReachabilityCache 연결 요소 + 최근접 walkable 테이블(Winters Pathfinder.cpp)</li>
+</ul>
+<p><strong>10. [실물] SimLab 해시에서 float를 값이 아니라 비트 패턴으로 해싱하신 이유는요? -0.0과 NaN은 어떻게 되죠?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 동등 비교 기반 해싱은 -0.0==0.0인데 비트가 다르고 NaN!=NaN이라 해시 계약이 깨집니다. 비트 패턴 해싱은 &#39;비트가 같으면 같은 상태&#39;라는 결정론 정의와 정확히 일치합니다. 대신 -0.0과 +0.0이 다른 해시가 되는 건 버그가 아니라 의도로 못박아야 합니다.</span></li>
+<li>앵커: float 비트 패턴 해싱 HashF32(SimLab main.cpp)</li>
+</ul>
+<p><strong>11. [가설] JPS(Jump Point Search)는 안 써보셨죠? 균일 8방향 격자에서 A*가 낭비하는 게 뭔지부터 짚고, JPS가 어떤 원리로 그걸 없앨지 추론해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 구현해 본 적은 없다고 먼저 말씀드립니다. 인접 지식: 열린 평원에서 A<em>는 같은 최단 경로의 대칭 변형들을 전부 open에 넣습니다. 가설: 균일 비용이면 중간 셀엔 &#39;결정&#39;이 없으니, 방향을 유지한 채 장애물 곁(강제 이웃)이 나타나는 점프 포인트까지 직진 스킵하고 그 점만 노드로 취급하면 대칭이 제거되고 결과 비용은 옥타일 기준 동일할 것입니다. 검증: 같은 맵에서 A</em> 대비 확장 노드 수와 경로 비용 일치를 계측하겠습니다.</span></li>
+<li>앵커: Octile A*(스타크래프트) 기반 추론</li>
+</ul>
+<p><strong>12. [가설] 유닛 200기가 같은 목표로 이동하는 상황 — flow field는 안 만들어보셨죠? 유닛별 A*의 비용 구조에서 출발해 흐름장이 왜 이기는지 추론해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 만들어 본 적은 없습니다. 인접 지식: 같은 목표면 유닛별 A*는 거의 같은 계산을 200번 반복합니다. 가설: 목표에서 다익스트라 한 번으로 전 셀의 비용장을 만들고 셀마다 최저 비용 이웃 방향만 저장하면 유닛은 O(1) 벡터 조회로 이동해 비용이 유닛 수와 무관해집니다 — 대가는 목표별 필드 메모리와 유닛별 개별 목표엔 부적합하다는 점입니다. 검증: 유닛 수를 늘려가며 프레임당 경로 계산 시간 곡선을 비교하겠습니다.</span></li>
+<li>앵커: Octile A* + 스타크래프트 다수 유닛 경험 기반 추론</li>
+</ul>
+<h3>발화 수위 (도메인)</h3>
+<ul>
+<li>JPS·D* Lite·flow field·MCTS·PVS·GJK·funnel·Bloom filter는 전부 미구현 — &#39;써봤다&#39; 금지, &#39;모름 선언 → 인접 지식 → 가설 → 검증&#39; 4단계로만 답한다.</li>
+<li>던전스 투사체·틱 판정 이야기는 select 기반 20TPS 서버(4인 팀) 맥락이다 — IOCP는 Winters 쪽이므로 섞으면 즉시 반증된다.</li>
+<li>NYPC는 본선 미진출이 정직 서사 — 성적이 아니라 비트보드·alpha-beta·전치표·결정적 재현(stable_sort) 구현 자체로 어필한다.</li>
+<li>ECS는 EnTT가 아니라 자체 구현(비트마스크+popcount) — 라이브러리 사용 경험처럼 들리는 발화 금지.</li>
+<li>성능 주장은 계측 사실까지만 — A*는 NodesVisited/DirectBypass 카운터 존재 사실까지, 병렬 알고리즘 일반론에서는 &#39;실게임 병렬화 이득 입증 실패(Scheduler 구간 중앙값 0.0675ms 손익분기 실측)&#39; 프레임을 유지하고 이론 FPS를 말하지 않는다.</li>
+</ul>
+<h3>직전 스캔</h3>
+<ol>
+<li>BFS 최단 보장 = 무가중치일 때만 · 가중치 → 다익스트라(= 우선순위 큐 BFS) · 음수 간선 → 벨만-포드</li>
+<li>A* 최적성 = admissible(h ≤ h*) · consistent면 재오픈 불필요 · h=0 → 다익스트라</li>
+<li>옥타일 = max + (√2−1)·min ≈ max + 0.414·min — 8방향 실비용 그 자체, 가장 타이트한 admissible</li>
+<li>비교 정렬 하한 log₂(n!) ≈ n log n · std::sort = introsort(퀵 → 깊이 2log₂N 초과 시 힙 → 작은 구간 삽입)</li>
+<li>decrease-key 없음 → lazy deletion(중복 push + closed/gScore 체크)</li>
+<li>alpha-beta 완벽 오더링 = O(b^(d/2)) — 같은 시간에 깊이 2배 · 컷은 무손실</li>
+<li>Zobrist = XOR 2회 증분 O(1) vs FNV-1a = 보드 전체 순회 — 노드당 해싱에선 증분이 승부처</li>
+<li>1% 가챠 100회 = 1−0.99^100 ≈ 63.4% · 기하분포 E = 1/p · 천장 = 분산 절단</li>
+<li>점-선분: t = (P−A)·(B−A)/|B−A|² → [0,1] 클램프 · 분모 0 가드 · 거리²로 sqrt 회피</li>
+<li>터널링 = 틱 이동량 &gt; 대상 두께 → swept(선분-선분) 판정 · 20TPS = 틱 50ms</li>
+<li>rand()%100 = 모듈로 편향 → 거절 샘플링 · 셔플은 Fisher-Yates만 균일(정확히 n!)</li>
+<li>L1 ≈4cyc · L2 ≈12 · L3 ≈40 · DRAM 100–300cyc — 캐시 미스 1회 = 산술 수십–수백 개</li>
+</ol>
+<hr>
+</div>
+    </section>
+<section class="domain-section prose search-unit" id="section-10" data-search-unit>
+      <header class="domain-header">
+        <span>10</span>
+        <div>
+          <h2>D6. 네트워크 — 패킷은 반드시 유실된다 → &#039;무엇을 재전송하고 무엇을 버릴 것인가&#039;라는 계약 선택이 모든 프로토콜 설계를 가른다</h2>
+          <p>30 answer checkpoints</p>
+        </div>
+      </header>
+      <div class="markdown-body"><h3>개념 뼈대 (18)</h3>
+<p><strong>1. TCP vs UDP — 보장의 가격</strong></p>
+<ul>
+<li>핵심: TCP는 연결·순서·재전송·혼잡제어를 <strong>지연이라는 화폐</strong>로 사는 것이고, UDP는 아무것도 사지 않는 대신 지연 특성이 예측 가능합니다. 선택 기준은 장르가 아니라 <strong>&#39;최신값 승(stale 폐기 가능) 데이터의 비중&#39;</strong> — 위치는 최신만 필요하고 스킬 이벤트는 전부 필요합니다. 이 구분이 뒤의 HOL blocking과 UDP lane 설계의 원인이 됩니다.</li>
+<li>숫자: TCP 헤더 20B + IP 헤더 20B / MSS 1460 = MTU 1500 − 40</li>
+<li>Q: 턴제 카드게임도 UDP로 가시겠습니까?<ul>
+<li><span class="answer-line"><b>A:</b> 아니요, TCP나 WebSocket으로 갑니다. UDP의 이득은 stale 데이터를 버릴 수 있을 때의 지연 절감인데, 턴제는 모든 수가 신뢰·순서 필수 이벤트고 수백 ms 지연도 체감이 없습니다. UDP로 가면 결국 TCP를 재발명하며 검증 비용만 냅니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;게임=UDP&#39;로 암기하면 함정 — 기준은 장르가 아니라 최신값 승 데이터의 비중이며, 그게 0이면 TCP입니다.</li>
+</ul>
+<p><strong>2. 핸드셰이크와 TIME_WAIT</strong></p>
+<ul>
+<li>핵심: 3-way는 연결 성립 의식이 아니라 <strong>양방향 초기 시퀀스 번호(ISN)의 상호 확인</strong>입니다 — 2-way면 서버는 자기 ISN이 도달했는지 확인 못 하고 지연된 옛 SYN이 유령 연결을 만듭니다. 종료는 전이중이라 방향별로 닫는 4-way이고, TIME_WAIT(2MSL)은 마지막 ACK 유실 대비와 옛 세그먼트가 같은 포트의 새 연결을 오염시키는 것을 막습니다.</li>
+<li>숫자: TIME_WAIT = 2×MSL / (MSL 보통 30–120초)</li>
+<li>Q: 서버를 껐다 켰더니 bind가 실패합니다. 어떻게 하시겠습니까?<ul>
+<li><span class="answer-line"><b>A:</b> 이전 연결이 TIME_WAIT에 남아 포트를 점유한 경우로, 일반 해법은 SO_REUSEADDR입니다. 다만 Windows의 SO_REUSEADDR는 다른 프로세스의 겹침 bind까지 허용해 포트 하이재킹 위험이 있어, Winters 리슨 소켓은 반대로 SO_EXCLUSIVEADDRUSE로 배타 점유하고 클라가 먼저 닫는 종료 방향 설계로 관리합니다.</span></li>
+</ul>
+</li>
+<li>함정: TIME_WAIT을 버그 취급해 없애려 하면 오답 — 정상 상태이며 종료 방향 설계와 재사용 옵션으로 관리하는 대상입니다.</li>
+</ul>
+<p><strong>3. 포트·4-tuple·NAT</strong></p>
+<ul>
+<li>핵심: IP는 호스트까지, 포트는 그 안의 프로세스까지 가는 16비트 주소이고, TCP 연결은 <strong>(src IP, src port, dst IP, dst port) 4-tuple</strong>로 식별되므로 서버 포트 하나로 수천 클라이언트를 구분합니다. 포트 네임스페이스는 프로토콜별로 분리라 (TCP,9000)과 (UDP,9000)은 다른 엔드포인트입니다. NAT은 (내부 IP:포트↔외부 포트) 매핑 테이블이고 무통신 시 회수됩니다 — keep-alive의 존재 이유입니다.</li>
+<li>숫자: 포트 = 16비트 (0–65535) / 연결 식별 = 4-tuple + 프로토콜</li>
+<li>Q: 로컬에서 TCP 9000엔 MinIO, UDP 9000엔 게임서버가 동시에 떠 있어도 충돌이 아니었던 이유는요?<ul>
+<li><span class="answer-line"><b>A:</b> 포트 네임스페이스가 프로토콜별로 분리이기 때문입니다. 실제 사고는 반대로 VS가 서버를 인자 없이 기본 TCP 9000으로 띄워 MinIO와 충돌한 것이었고, 이후 실행 프로필로 프로토콜+포트를 고정하는 규칙을 박제했습니다.</span></li>
+</ul>
+</li>
+<li>함정: 같은 포트 숫자가 늘 같은 자원이 아닙니다 — 프로토콜까지 포함해야 엔드포인트입니다.</li>
+</ul>
+<p><strong>4. 흐름 제어 vs 혼잡 제어</strong></p>
+<ul>
+<li>핵심: 흐름 제어는 <strong>수신자 버퍼</strong> 보호(rwnd 광고), 혼잡 제어는 <strong>네트워크 라우터 큐</strong> 보호(cwnd 추정)이고 실송신량은 min(rwnd, cwnd)입니다. slow start는 지수 탐색, ssthresh 이후 AIMD(선형 증가, 손실 시 절반)로 공평 수렴합니다. &#39;손실=혼잡 신호&#39; 가정이 전제라, 게임에서는 유실 순간 재전송 대기+cwnd 축소가 겹쳐 수백 ms 지연 스파이크가 오는 것이 TCP의 진짜 약점입니다.</li>
+<li>숫자: 송신량 = min(rwnd, cwnd) / RTO = SRTT + 4·RTTVAR (적응+지수 백오프)</li>
+<li>Q: 클라이언트가 렉이 걸려 recv를 못 하면 서버에는 무슨 일이 생기나요?<ul>
+<li><span class="answer-line"><b>A:</b> rwnd가 0으로 줄어 서버 send가 커널 버퍼에서 막히고 애플리케이션 송신 큐가 자라기 시작합니다. 그래서 송신 큐 길이를 클라 수신 건강도 지표로 보고, 임계 초과 시 연결을 끊는 것이 서버 메모리 보호의 정석입니다.</span></li>
+</ul>
+</li>
+<li>Q: 재전송 타임아웃은 왜 고정값이면 안 되죠?<ul>
+<li><span class="answer-line"><b>A:</b> RTT가 경로·혼잡에 따라 계속 변하기 때문입니다. SRTT와 편차 RTTVAR를 추적해 RTO=SRTT+4·RTTVAR로 적응시키고 재전송 시 지수 백오프합니다. 고정값은 짧으면 불필요 재전송 폭주, 길면 복구가 굼뜹니다 — 제 UDP 슬라이스도 같은 이유로 적응 RTO를 넣었습니다.</span></li>
+</ul>
+</li>
+<li>함정: 흐름 제어와 혼잡 제어를 한 메커니즘으로 뭉뚱그리면 감점 — 보호 대상(수신자 vs 네트워크)이 다릅니다.</li>
+</ul>
+<p><strong>5. Nagle × Delayed ACK</strong></p>
+<ul>
+<li>핵심: Nagle은 미ACK 데이터가 있으면 작은 송신을 모으는 최적화인데, 수신측 Delayed ACK(최대 ≈200ms)와 만나면 <strong>데이터는 ACK를 기다리고 ACK는 데이터를 기다리는 상호 대기</strong>가 됩니다. 게임 입력은 소량·저지연이 생명이라 TCP_NODELAY로 끄고, 대신 병합 책임을 앱이 집니다 — 스냅샷 틱당 1회 배칭, Move 명령 코얼레싱.</li>
+<li>숫자: Delayed ACK 최대 40–200ms / NODELAY는 accept 완료 직후 설정</li>
+<li>Q: NODELAY를 켜면 항상 빨라지나요?<ul>
+<li><span class="answer-line"><b>A:</b> 아닙니다. 소패킷을 난사하는 코드에서는 패킷 수 폭증으로 오히려 손해입니다. 틱 단위 배칭이 전제된 코드에서만 순이익이라, Winters는 accept 직후 NODELAY를 켜고 배칭은 애플리케이션 정책으로 보장합니다.</span></li>
+</ul>
+</li>
+<li>함정: NODELAY를 꺼도 상대의 Delayed ACK 자체는 남습니다 — 소량 요청-응답에 40ms대 지연이 남으면 응답에 ACK를 piggyback하는 프로토콜 설계를 의심합니다.</li>
+</ul>
+<p><strong>6. TCP 스트림 경계와 프레이밍</strong></p>
+<ul>
+<li>핵심: TCP는 바이트 스트림이라 send 단위와 recv 단위가 무관합니다 — &#39;패킷=recv 1회&#39; 가정은 WAN에서 반드시 깨집니다. 해법은 길이 프리픽스 프레이밍: 소켓별 누적 버퍼에 append하다 [헤더 완성→본문 길이만큼 축적]을 반복 확인해 완성분만 잘라 파싱합니다. 길이 필드는 신뢰 불가 입력이므로 magic/version/상한 검증이 필수이고, 오염 시 재동기화 대신 연결 폐기가 보수적 방어입니다.</li>
+<li>숫자: Winters 헤더 16B (magic 0x5742 &#39;WB&#39;) / payload 상한 64KB · 누적 버퍼 256KB / static_assert(sizeof==16)로 와이어 고정</li>
+<li>Q: 길이 필드 자체가 반만 도착하면 어떻게 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> 누적 버퍼 크기가 헤더 크기 미만이면 NeedMore로 대기하면 됩니다. Winters FrameParser::TryPop이 NeedMore/Complete/Invalid 상태 머신으로 이 케이스를 처리합니다. 로컬 테스트에서는 경계가 안 깨져 버그가 숨기 때문에 처음부터 누적 파서로 갔습니다.</span></li>
+</ul>
+</li>
+<li>함정: 스트림 중간에서 magic을 다시 찾는 재동기화는 오탐 위험 — 오염 세션은 신뢰 불가이므로 Clear 후 끊는 것이 정답입니다.</li>
+</ul>
+<p><strong>7. MTU·단편화·1200B 규율</strong></p>
+<ul>
+<li>핵심: MTU(이더넷 1500)를 넘으면 IP 단편화되고, 조각 하나만 잃어도 전체 데이터그램이 유실돼 <strong>손실률이 조각 수만큼 증폭</strong>됩니다. TCP는 MSS 협상으로 스스로 회피하지만 UDP는 개발자 책임이라, 게임 UDP는 안전 마진을 둔 ≈1200B로 자르고 큰 메시지는 앱 계층에서 조각/재조립합니다.</li>
+<li>숫자: UDP v3: datagram 1200B / = header 40B (+fragment header 16B) / → fragment data 1144B / 메시지 상한 64KiB · 최대 64조각</li>
+<li>Q: 스냅샷이 1200바이트를 넘으면 어떻게 하나요?<ul>
+<li><span class="answer-line"><b>A:</b> 앱 계층 조각화로 나눠 보내되, 조각 유실 시 전체 스냅샷을 폐기하고 다음 스냅샷을 기다리는 것이 상태 동기화의 정석입니다. 근본 해법은 델타 압축·AOI로 크기 자체를 줄이는 것이고, 실측 p95 18 datagrams가 그 우선순위를 증명합니다.</span></li>
+</ul>
+</li>
+<li>함정: PMTUD는 ICMP 의존이라 방화벽 환경에서 블랙홀이 납니다 — 그래서 경로 탐색보다 보수적 상한(≈1200B)이 게임의 표준입니다.</li>
+</ul>
+<p><strong>8. 직렬화 — FlatBuffers zero-copy와 Verify 규율</strong></p>
+<ul>
+<li>핵심: 구조체 raw memcpy는 패딩·엔디안·포인터·버전 진화에서 깨지므로 스키마 기반 직렬화가 계약을 명시합니다. FlatBuffers는 수신 버퍼를 파싱 없이 오프셋으로 바로 읽는 <strong>zero-copy</strong>라 30Hz 스냅샷 워크로드에 적합하지만, 그 대가로 미검증 접근=OOB 읽기이므로 <strong>Verify가 필수</strong>이고 실패는 bounded 로그로 관측 가능해야 합니다.</li>
+<li>숫자: verify 실패 로그 상한 8회 / (침묵 금지 + 스팸 금지 동시 만족)</li>
+<li>Q: verify 실패를 조용히 return하면 어떤 장애가 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> 스키마 드리프트로 전 패킷이 verify에서 떨어지는데 로그가 없으면 증상이 네트워크 정지와 완전히 동일한 &#39;조용한 월드 프리즈&#39;가 됩니다. 실제로 겪고 팀 규칙으로 박제해, 모든 복제 경계에 8회 상한 bounded trace를 배선했습니다.</span></li>
+</ul>
+</li>
+<li>Q: 라이브 중 스키마에 필드를 추가하려면 뭘 지켜야 하죠?<ul>
+<li><span class="answer-line"><b>A:</b> 필드는 끝에만 추가하고 기존 id/순서를 절대 바꾸지 않으며, 신규 필드는 기본값으로 동작하게 설계합니다. enum은 값 재사용 금지 — 런타임 Count와 생성 코드 MAX를 compile-time으로 비교해 3언어(C++/FlatBuffers/Go) 계약 드리프트를 커밋 전에 잡습니다.</span></li>
+</ul>
+</li>
+<li>함정: Protobuf 대비 장점을 &#39;더 빠르다&#39;로만 말하면 부족 — 파싱 단계의 유무(버퍼=자료구조)가 본질이고, 그래서 Verify 규율이 반드시 따라옵니다.</li>
+</ul>
+<p><strong>9. 블로킹 ⊥ 동기/비동기 — readiness vs completion</strong></p>
+<ul>
+<li>핵심: 블로킹/논블로킹은 &#39;호출이 기다리냐&#39;, 동기/비동기는 &#39;IO 완료(버퍼 복사)를 누가 하냐&#39;의 <strong>독립 2축</strong>입니다. select+논블로킹 recv는 동기(복사는 내 스레드), Overlapped/IOCP는 비동기(커널이 채워놓고 완료 통지). select는 &#39;읽어도 안 막힘&#39;(readiness), IOCP는 &#39;이미 다 읽어놨음&#39;(completion) — 버퍼 소유권과 수명 관리가 여기서 갈립니다.</li>
+<li>Q: epoll은 어느 쪽인가요?<ul>
+<li><span class="answer-line"><b>A:</b> readiness 기반 동기 다중화입니다. 통지 후 read 시스템 콜이 여전히 필요합니다. completion 기반의 리눅스 대응물은 io_uring이고, Windows의 IOCP와 같은 계열입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;논블로킹=비동기&#39;는 오답 — 논블로킹 recv도 복사는 내 스레드가 수행하는 동기입니다.</li>
+</ul>
+<p><strong>10. select — 던전스 20TPS 단일 스레드 루프</strong></p>
+<ul>
+<li>핵심: select는 fd_set을 넘기면 준비된 소켓이 생길 때까지(또는 timeout) 기다렸다 표시해 주는 I/O 다중화입니다. 던전스 서버는 <strong>다음 틱까지 남은 시간을 select timeout으로</strong> 줘서 &#39;입력 오면 즉시 깨고, 없어도 틱 시각엔 반드시 깬다&#39;를 한 스레드로 만족 — I/O와 시뮬이 단일 스레드라 락이 필요 없습니다. 한계는 FD_SETSIZE 상한과 매 호출 집합 복사+O(n) 스캔이며, 20TPS 소규모라 감당된 것입니다.</li>
+<li>숫자: 던전스 20TPS = 50ms 틱 / FD_SETSIZE 보통 64/1024</li>
+<li>Q: 동접이 늘면 select의 어디가 먼저 병목이 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> 호출마다 전체 fd 집합을 커널로 복사하고 커널이 O(n) 스캔하며, 리턴 후에도 앱이 전수 순회로 준비된 소켓을 찾아야 해 소켓 수에 비례해 틱당 비용이 커집니다. FD_SETSIZE 상한도 있어 대규모에서는 completion 모델로 가야 합니다.</span></li>
+</ul>
+</li>
+<li>함정: 던전스를 IOCP로 말하면 반증됩니다 — 던전스는 select 기반 20TPS이고, IOCP는 Winters 쪽입니다.</li>
+</ul>
+<p><strong>11. IOCP — 완료 큐와 워커 풀</strong></p>
+<ul>
+<li>핵심: 소켓을 completion port에 연계하고 WSARecv/WSASend를 OVERLAPPED로 걸면 OS가 I/O를 수행해 완료를 큐에 넣고, 워커들이 GetQueuedCompletionStatus로 꺼내 처리합니다. OVERLAPPED 포인터가 &#39;어느 IO였는지&#39;의 유일한 식별자라 IOContext에 내장해 <strong>CONTAINING_RECORD</strong>로 복원하고, 버퍼·OVERLAPPED는 완료까지 살아야 하므로 <strong>pending IO 카운트</strong>로 세션 파괴 시점을 보호합니다. 송신은 큐+in-flight 1개 체인이 표준입니다.</li>
+<li>숫자: AcceptEx 4개 선등록 / 워커 수 ≈ CPU 코어 수 / 종료 = PostQueuedCompletionStatus(nullptr)</li>
+<li>Q: GQCS가 FALSE인데 pOverlapped가 nullptr이 아니면 무슨 뜻인가요?<ul>
+<li><span class="answer-line"><b>A:</b> IO 자체가 실패로 완료된 것입니다(원격 리셋 등). FALSE에 nullptr이면 GQCS 호출 자체의 실패나 타임아웃입니다. Winters는 종료 시 워커 수만큼 null 완료를 밀어 INFINITE 대기를 깨우고, nullptr 검사로 종료 신호와 실제 IO를 구분합니다.</span></li>
+</ul>
+</li>
+<li>Q: 하나의 소켓에 WSASend를 연속으로 여러 번 걸어도 되나요?<ul>
+<li><span class="answer-line"><b>A:</b> 걸 수는 있지만 부분 완료·버퍼 잠금·완료 역전 처리의 복잡도가 급증합니다. 표준 패턴은 송신 큐+in-flight 1개로, 완료 핸들러가 다음 것을 체인 발행합니다. 큐가 무한히 자라면 rwnd 0 신호이므로 상한 초과 시 강제 disconnect가 서버 보호책입니다.</span></li>
+</ul>
+</li>
+<li>함정: AcceptEx 후 SO_UPDATE_ACCEPT_CONTEXT를 빼먹으면 소켓이 반쪽짜리가 되는 유명한 함정 — shutdown/getpeername이 실패합니다.</li>
+</ul>
+<p><strong>12. HOL blocking → UDP lane 설계</strong></p>
+<ul>
+<li>핵심: TCP는 세그먼트 하나가 유실되면 이미 도착한 뒤 데이터도 재전송 완료까지 앱에 안 올라옵니다. 게임 스냅샷은 최신이 오면 옛것이 필요 없는데, TCP는 <strong>필요 없어진 데이터의 복구를 기다리느라 최신까지 막습니다</strong> — UDP+자체 시퀀싱의 근본 이유. 해법은 메시지 의미별 채널(lane): Command/Event=reliable-ordered, Snapshot/Heartbeat=unreliable-sequenced로 서로의 손실이 서로를 안 막게 합니다.</li>
+<li>숫자: lane별 독립 시퀀스 / ACK = latest + 32-bit history / reliable lane 32 pending·256KiB 상한</li>
+<li>Q: UDP 위에 신뢰성을 얹을 때 최소 부품은 무엇인가요?<ul>
+<li><span class="answer-line"><b>A:</b> 시퀀스 번호(순서·중복·유실 판정), ACK(최신+비트필드 누적), 적응 RTO 재전송 타이머, 송신 폭주를 막을 최소한의 페이싱입니다. 핵심 설계는 신뢰가 필요한 데이터(입력·이벤트)와 최신만 필요한 데이터(위치)의 채널 분리입니다.</span></li>
+</ul>
+</li>
+<li>Q: chaos 테스트는 왜 필수라고 봤나요?<ul>
+<li><span class="answer-line"><b>A:</b> 로컬망은 손실 0%·RTT 1ms라 재전송·RTO·순서 복원 코드가 사실상 한 번도 실행되지 않습니다 — 테스트 안 된 코드는 없는 코드입니다. 손실·지연·재정렬을 주입해야 적응 RTO의 백오프와 시퀀싱이 실제로 발화하고, 중복 미적용·순서 보존 불변을 검증할 수 있습니다.</span></li>
+</ul>
+</li>
+<li>함정: 단일 시퀀스로 전부 묶으면 채팅 재전송이 위치 스냅샷을 막는 &#39;자작 HOL blocking&#39;이 생깁니다.</li>
+</ul>
+<p><strong>13. 서버 권위와 30Hz 고정 틱</strong></p>
+<ul>
+<li>핵심: 서버 권위는 시뮬레이션의 유일한 진실을 서버에 두고 클라는 입력만 올리는 모델 — 치트 내성의 대가로 RTT 체감을 예측으로 숨겨야 합니다. 틱은 가변 dt가 아니라 <strong>고정 dt</strong>여야 재현성·결정론이 서고, 루프는 sleep_for가 아니라 <strong>절대 시각 sleep_until</strong>이어야 틱 소요 시간이 주기를 잠식해도 드리프트가 누적되지 않습니다. 워커가 시뮬을 직접 만지면 완료 순서=비결정 순서가 새어 들어와 리플레이·해시 게이트가 깨집니다.</li>
+<li>숫자: 30Hz = 33,333µs 주기 / kFixedDt = 1/30 / 시간·쿨다운은 틱 단위로 환산 저장</li>
+<li>Q: IOCP 워커에서 게임 로직을 바로 실행하면 안 되는 이유는요?<ul>
+<li><span class="answer-line"><b>A:</b> 게임 월드는 틱 스레드가 단독 변경해야 결정론과 락 순서가 유지되기 때문입니다. 워커는 FlatBuffers Verify 후 명령 큐 적재까지만 하고, 틱 스레드가 틱 경계에서 큐를 드레인해 결정론적 순서로 적용합니다.</span></li>
+</ul>
+</li>
+<li>Q: 던전스 20TPS와 Winters 30Hz는 각각 어떤 근거였나요?<ul>
+<li><span class="answer-line"><b>A:</b> 던전스는 협동 던전 장르라 50ms 틱이면 판정이 충분하고 select 서버의 틱당 O(n) 비용도 낮게 유지됩니다. Winters는 LoL형 전투라 스킬 캐스트 프레임 정밀도가 필요해 33ms입니다. 둘 다 판정 정밀도와 서버 비용·스냅샷 대역폭의 트레이드오프에서 장르 최소 요구로 정했습니다.</span></li>
+</ul>
+</li>
+<li>함정: sleep_for(주기)는 매 틱 오차가 누적됩니다 — 절대 시각 스케줄링과 구분 못 하면 실구현 여부가 드러납니다.</li>
+</ul>
+<p><strong>14. 스냅샷 동기화 — full → 델타·AOI 로드맵</strong></p>
+<ul>
+<li>핵심: 스냅샷은 틱 시점 상태 전체를 브로드캐스트해 유실에 강합니다 — 다음 스냅샷이 곧 복구입니다. 델타 압축은 클라가 ACK한 baseline과의 차이만 보내는 Quake3 모델로, per-client baseline 추적과 미ACK 시 full 폴백이 필요합니다. Winters는 현재 매 틱 full 스냅샷(netId 정렬=결정론·diff 용이)이고, 리플레이 표본 실측이 델타/AOI의 우선순위를 증명합니다.</li>
+<li>숫자: 리플레이 표본 1,786장: / 평균 15,415.8B · p95 19,808B · max 22,104B / = p95 18 datagrams → 목표 4 (≈4.5KiB) / payload만 30Hz 약 451.63 KiB/s/client</li>
+<li>Q: AOI와 시야(FoW) 필터링은 목적이 같은가요?<ul>
+<li><span class="answer-line"><b>A:</b> 다릅니다. AOI는 대역폭 절약이 목적이고, 시야 필터링은 정보 치트 방지가 목적입니다 — 서버가 안 보내면 클라는 볼 수 없으므로 맵핵이 원천 차단됩니다. MOBA는 전장이 작아 후자가 본질입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;델타 압축을 구현했다&#39;고 말하면 반증됩니다 — 현재는 full 스냅샷이고 델타/AOI/quantization은 설계된 다음 단계입니다.</li>
+</ul>
+<p><strong>15. 클라 예측·보간·리컨실리에이션</strong></p>
+<ul>
+<li>핵심: 예측은 내 입력→서버 확인 사이의 RTT를 숨기고, 보간은 남의 상태가 스냅샷 간격으로 오는 것을 과거 두 스냅샷 lerp로 숨깁니다 — 숨기는 지연이 다릅니다. 예측에는 반드시 reconciliation이 따라오며, Winters의 실전 사례가 <strong>로컬 yaw 예측 보호</strong>: 클릭 직후 도착하는 스냅샷은 내 명령 반영 전의 과거라, 그대로 적용하면 예측을 과거값으로 되돌리는 회전 팝이 생깁니다. &#39;ack가 왔다고 서버 상태가 예측을 반영했다는 뜻이 아니다&#39;가 실측 교훈입니다.</li>
+<li>숫자: yaw 허용오차 0.20 rad / ACK 후 유예 12스냅샷 규약 / wrap-safe 비교: (i32)(lhs−rhs) &gt; 0</li>
+<li>Q: 예측이 크게 틀렸을 때는 어떻게 교정하나요?<ul>
+<li><span class="answer-line"><b>A:</b> 스냅 대신 수 프레임 스무딩으로 교정하되, 사망·텔레포트류는 즉시 스냅이 맞습니다. 보호 해제는 ack 하나가 아니라 서버 값 수렴·액션 락·유예 스냅샷 카운트의 다중 조건으로 잡았습니다 — ack 시퀀스 전진만으로 풀면 안 된다는 것이 디버깅으로 얻은 규칙입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;풀 위치 예측을 구현했다&#39;고 말하면 반증 — 실물은 yaw 보호 축소판이며, 보간 버퍼 도입은 명시된 다음 단계입니다.</li>
+</ul>
+<p><strong>16. Lag Compensation</strong></p>
+<ul>
+<li>핵심: 내 화면의 상대는 보간 지연+RTT/2만큼 과거이므로, 보이는 대로 쐈는데 서버 현재 상태로 판정하면 항상 빗나갑니다. 서버가 틱 단위 히트박스 히스토리를 보관하다 클라가 본 시점으로 <strong>월드를 되감아</strong> 판정하고, 고핑 악용을 막기 위해 되감기 상한을 둡니다. 부작용은 피격자의 &#39;behind cover death&#39;입니다.</li>
+<li>숫자: 되감기 상한 200ms = 30Hz 6틱 / EntityGeneration으로 ID 재사용 방어</li>
+<li>Q: 히스토리에서 엔티티 ID 재사용은 왜 위험한가요?<ul>
+<li><span class="answer-line"><b>A:</b> 죽은 엔티티의 ID를 새 엔티티가 물려받으면 과거 프레임 조회가 엉뚱한 대상의 히스토리를 읽습니다. 그래서 HistoryFrame에 세대(generation)를 함께 저장해 비교로 차단했고, 파일이 Security 폴더에 있는 것 자체가 &#39;상한 없는 되감기=치트 벡터&#39;라는 관점입니다.</span></li>
+</ul>
+</li>
+<li>함정: MOBA에는 필요 없다고 단정하면 얕습니다 — 히트스캔 FPS보다 덜 절실할 뿐, 클릭 타겟팅·스킬샷 공정성에 같은 원리가 적용됩니다.</li>
+</ul>
+<p><strong>17. 세션 방어 — 시퀀스·하트비트·코얼레싱</strong></p>
+<ul>
+<li>핵심: 전송 신뢰성과 별개로 애플리케이션 시퀀스 검증이 필요합니다 — <strong>단조 증가 강제 + 비정상 점프 격리</strong>가 리플레이·조작 클라이언트의 1차 방어선입니다. TCP keepalive는 기본 2시간이라 좀비 세션 감지에 무용하므로 앱 하트비트가 필수이고, Move 같은 &#39;최신 의도&#39; 명령은 pending 중 최신으로 교체(코얼레싱)하되 스킬 같은 이벤트성 명령은 전부 보존합니다.</li>
+<li>숫자: seq 단조 증가 + 점프 +60 초과 = suspicious / TCP keepalive 기본 2시간 → 앱 하트비트 / UDP idle timeout 15초</li>
+<li>Q: 스킬 연타도 코얼레싱하나요?<ul>
+<li><span class="answer-line"><b>A:</b> 안 됩니다. 스킬은 각각이 유효한 시도인 이벤트라 전부 전달하고, 서버 쿨다운·상태 검증이 거릅니다. &#39;상태형은 최신 승, 이벤트형은 전부 전달&#39;이라는 스냅샷 vs 이벤트 구분과 같은 원리입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;TCP는 연결지향이니 끊김을 안다&#39;는 오해 — 연결의 죽음은 다음 send가 실패할 때까지 모릅니다. 수신만 하는 서버는 클라 급사를 영원히 모를 수 있습니다.</li>
+</ul>
+<p><strong>18. HTTP 백엔드 분리와 인증 티켓</strong></p>
+<ul>
+<li>핵심: 상점·계정은 요청-응답형·저빈도·트랜잭션 무결성이 중요해 HTTP+DB 생태계(인증·재시도·LB·캐시)가 그대로 먹히고, 전투는 상태 지속·고빈도·저지연이라 커스텀 프로토콜이 필요합니다 — 확장 축도 다릅니다(무상태 수평 확장 vs 세션 고정). HTTP 계층의 인증을 게임서버 접속으로 이월하는 다리가 <strong>세션 티켓</strong>: 로그인으로 받은 티켓을 첫 핸드셰이크에 실어 서버가 백엔드와 검증합니다.</li>
+<li>숫자: 4xx = 클라 잘못(재시도 무용) / 5xx = 서버 잘못(재시도 여지) / 404 → &#39;미가입&#39; 해석 → 가입 유도 분기</li>
+<li>Q: std::async로 백엔드를 호출했는데 프레임이 튀었습니다. 원인은요?<ul>
+<li><span class="answer-line"><b>A:</b> 반환된 future를 버리면 임시 future의 소멸자가 작업 완료까지 블로킹해, 비동기 호출이 문장 끝에서 조용히 동기가 됩니다(표준 규정). future를 컨테이너가 소유하게 하고 콜백은 메인 루프 큐에서 소비하도록 재설계했습니다 — &#39;완료는 임의 스레드, 게임 상태 변경은 메인 스레드&#39; 원칙입니다.</span></li>
+</ul>
+</li>
+<li>함정: 로그인은 GET이 아니라 POST+HTTPS — 자격 정보가 URL·캐시·로그에 남으면 안 됩니다.</li>
+</ul>
+<h3>압박 질문 (12)</h3>
+<p><strong>1. [기초] TCP와 UDP의 차이를 비전공자에게 설명하듯 쉬운 말로 해보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> TCP는 전화 — 연결을 맺고, 말한 순서대로 도착하고, 못 들으면 다시 말해줍니다(연결지향·순서·재전송). UDP는 엽서 — 그냥 던지고 도착·순서·중복 아무것도 보장하지 않는 대신 오버헤드가 없습니다. 보장 비용(지연·헤더·상태 관리)을 낼지 말지가 선택 기준입니다.</span></li>
+</ul>
+<p><strong>2. [기초] 3-way handshake를 설명하고, 왜 2-way로는 안 되는지 말해보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> SYN(클라 ISN)→SYN+ACK(서버 ISN+클라 ISN 확인)→ACK. 목적은 양방향 초기 시퀀스 번호의 상호 확인입니다. 2-way면 서버는 자기 ISN이 클라에 도달했는지 확인할 수 없고, 지연돼 떠돌던 옛 SYN이 유령 연결을 만듭니다.</span></li>
+</ul>
+<p><strong>3. [기초] TCP는 스트림이라 recv 한 번이 send 한 번과 일치하지 않는다는데, 어떻게 해결하나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 메시지 경계가 없는 바이트 개울이라 두 패킷이 붙어 오거나 하나가 쪼개져 옵니다. 애플리케이션이 [길이 헤더+본문] 프레이밍을 정의하고, 누적 버퍼에 쌓다가 완성분만 잘라 파싱합니다. 길이 필드는 신뢰하지 말고 상한 검증 — 악성 길이로 거대 할당이 나면 안 됩니다.</span></li>
+<li>앵커: 던전스/Winters 길이 프리픽스 framing — 16B PacketEnvelope 헤더(magic 0x5742), FrameParser::TryPop 상태 머신, 64KB/256KB 상한</li>
+</ul>
+<p><strong>4. [심화] Head-of-Line blocking이 실시간 게임에서 TCP가 불리한 결정적 이유인 걸 설명해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 패킷 하나가 유실되면 뒤에 이미 도착한 데이터도 재전송 완료까지 앱 전달이 막힙니다. 게임 스냅샷은 최신이 오면 옛것이 필요 없는데, TCP는 필요 없어진 옛 데이터의 복구를 기다리느라 최신까지 지연시킵니다 — UDP+자체 시퀀싱으로 가는 근본 이유입니다.</span></li>
+<li>앵커: Winters TCP→UDP 전환 동기 — lane 분리(Command/Event=reliable-ordered, Snapshot/Heartbeat=unreliable-sequenced)</li>
+</ul>
+<p><strong>5. [심화] select와 IOCP를 readiness 모델 vs completion 모델로 대비해 설명해 보세요. 버퍼 소유권은 어떻게 달라지죠?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> select는 &#39;읽을 수 있게 됐다&#39;까지만 알려주고 read는 내가 합니다(버퍼는 호출 시점에 내가 제공). IOCP는 &#39;이 버퍼에 다 읽어놨다&#39;를 알려줍니다 — 버퍼를 미리 커널에 맡기므로 완료 전까지 건드리면 안 되고, OVERLAPPED와 버퍼 수명 관리가 핵심 난점이 됩니다.</span></li>
+<li>앵커: select(던전스)·IOCP(Winters) 양쪽 직접 구현 — AddPendingIo/CompletePendingIo pending IO 카운트로 세션 수명 보호</li>
+</ul>
+<p><strong>6. [심화] UDP 신뢰 lane의 ACK를 개별 ACK가 아니라 &#39;최신 seq + 32-bit history 비트필드&#39;로 설계한 이유는 뭔가요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> ACK 자체도 UDP라 유실되기 때문입니다. 최신 수신 seq에 직전 32개의 수신 여부를 비트필드로 함께 실으면 같은 정보가 매 ACK마다 중복 전달돼 ACK 몇 개가 사라져도 송신측 판정이 복원됩니다 — 고정 4바이트로 selective ACK 효과를 내는 셈입니다. 대신 history 창(32) 밖 seq는 판정 불가라, pending 상한이 창 안에서 순환하도록 함께 묶었습니다.</span></li>
+<li>앵커: Winters UdpReliabilityChannel — ACK=latest+32-bit history, pending 32개·256KiB 상한</li>
+</ul>
+<p><strong>7. [실물] Winters는 TCP를 기본 전송으로 두고 UDP를 수직 슬라이스로 붙였는데, 왜 처음부터 UDP로 안 갔나요? 전환 게이트로 뭘 뒀죠?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> TCP는 신뢰·순서·혼잡 제어가 공짜라 게임플레이 개발을 전송 걱정 없이 진행할 수 있었고, UDP는 그 보장을 전부 자작해야 해서 리스크를 분리했습니다. 전환 게이트로 보안·페이싱·패킷 diet·identity·소크 테스트를 두고 통과 전까지 기본값을 tcp로 유지 — 동작하는 보수적 경로 위에 성능 경로를 검증 후 얹는 원칙입니다.</span></li>
+<li>앵커: Winters 전송 계층(기본 tcp)+UDP 슬라이스, S031 cutover 게이트</li>
+</ul>
+<p><strong>8. [실물] 던전스 서버는 select 기반 20TPS인데, 틱 루프와 select를 어떻게 엮었는지 설명해 보세요. timeout은 어떻게 줬죠?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 루프마다 다음 틱까지 남은 시간을 select timeout으로 줘서 &#39;입력이 오면 즉시 깨고, 없어도 틱 시각엔 반드시 깬다&#39;를 한 스레드로 만족시켰습니다. 깨면 준비된 소켓만 recv해 명령 큐에 넣고, 틱 시각이 되면 시뮬레이션을 1스텝 진행 — I/O와 시뮬이 단일 스레드라 락이 필요 없습니다.</span></li>
+<li>앵커: 던전스 select 비차단 TCP 서버(20TPS)</li>
+</ul>
+<p><strong>9. [실물] FlatBuffers Verify를 통과한 패킷이면 신뢰해도 되나요? Verify가 못 막는 건 뭐죠?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 안 됩니다. Verify는 오프셋·경계 같은 구조 무결성만 보장해 OOB 읽기를 막을 뿐, 값의 의미는 전혀 검증하지 않습니다. 그래서 verify 뒤에 앱 계층 검증을 별도로 둡니다 — 명령 시퀀스 단조 증가 강제, 비정상 점프(+60 초과)는 suspicious 격리, 최종 판정은 서버 권위의 쿨다운·상태 검증. verify 실패 자체도 조용히 버리지 않고 suspicious 카운트와 bounded trace로 관측 가능하게 했습니다.</span></li>
+<li>앵커: PacketDispatcher verify 실패→FlagSuspicious, ServerSessionHub TryAcceptCommandSequence(+60 초과=suspicious)</li>
+</ul>
+<p><strong>10. [실물] 서버 권위 스냅샷이 로컬 예측 yaw를 덮어써서 클릭 방향이 튕기던 버그 — 원인과 해법을 지연 관점으로 설명해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 클릭 직후 도착하는 스냅샷은 내 명령이 반영되기 전의 과거 상태라, 그대로 적용하면 방금 예측한 yaw를 과거값으로 되돌립니다. Hello의 로컬 넷ID를 기억해 내 엔티티에 한해 서버 yaw가 예측을 따라잡거나 액션 락이 걸릴 때까지 예측값을 보호 — ack 시퀀스 전진만으로 보호를 풀면 안 된다는 것이 핵심 교훈입니다.</span></li>
+<li>앵커: SnapshotApplier 로컬 yaw 보호 — 0.20rad 수렴·유예 12스냅샷·wrap-safe seq 비교 (gotchas 2026-05-20)</li>
+</ul>
+<p><strong>11. [가설] epoll은 안 써보셨죠? select의 한계와 IOCP를 만들어 본 지식으로 epoll이 어떻게 설계됐을지 추론해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 직접 써본 적은 없다고 먼저 밝히겠습니다. 인접 지식: select의 병목은 매 호출 전체 집합 복사+O(n) 스캔입니다. 가설: 관심 집합을 커널에 한 번 등록해두고(epoll_ctl) 커널이 이벤트 발생분만 리스트로 돌려주면(epoll_wait) O(활성 수)가 됩니다 — 단 IOCP처럼 완료 통지가 아니라 select처럼 readiness 통지일 것입니다(read는 여전히 내가 함). 검증: man epoll에서 ctl/wait 분리와 LT/ET 모드 확인, 동접을 늘리며 select 대비 CPU 프로파일 비교.</span></li>
+<li>앵커: select(던전스)+IOCP(Winters) 직접 구현 경험 → epoll 추론</li>
+</ul>
+<p><strong>12. [가설] QUIC은 왜 TCP가 아니라 UDP 위에 만들어졌을까요? 본인 UDP 슬라이스 경험으로 추론해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 파본 적은 없어 추론으로 답하겠습니다. 인접 지식: TCP는 커널·미들박스에 박혀 있어 프로토콜 개선을 배포할 수 없고, 단일 스트림이라 HOL blocking을 못 피합니다. 가설: UDP 위 유저스페이스에 신뢰·혼잡 제어를 재구현하되(제 UDP 슬라이스의 대규모판), 스트림을 여러 개 독립 시퀀싱하면 한 스트림 손실이 다른 스트림을 안 막고, TLS까지 핸드셰이크에 합치면 RTT도 줍니다. 검증: RFC 9000의 스트림별 흐름 제어와 0-RTT 항목 확인.</span></li>
+<li>앵커: TCP HOL 이해 + UDP 신뢰 계층 자작 경험 → QUIC 추론</li>
+</ul>
+<h3>발화 수위 (도메인)</h3>
+<ul>
+<li>던전스 서버는 select 기반 20TPS·4인 팀(팀원 3명과)입니다 — &#39;IOCP&#39;나 &#39;대규모 동접&#39;으로 말하면 반증됩니다. IOCP는 Winters 쪽입니다.</li>
+<li>UDP는 수직 슬라이스이고 기본 전송은 TCP입니다 — &#39;UDP production cutover 완료&#39;는 금지. MAC/AEAD·pacing·congestion·delta/AOI·WAN soak가 미완 게이트로 남아 있습니다.</li>
+<li>클라 예측은 이동 yaw 보호(0.20rad 수렴·유예 12스냅샷 규약) 한정 — &#39;풀 위치 예측+리컨실리에이션을 구현했다&#39;고 말하면 반증됩니다.</li>
+<li>델타 압축·AOI·보간 버퍼는 설계된 다음 단계입니다 — 현재는 매 틱 full 스냅샷+직접 적용이며, 수치 인용은 리플레이 표본 실측(p95 19,808B=18 datagrams)까지만.</li>
+<li>상용 라이브 운영 경험은 없습니다 — 54,000틱은 가속 시뮬이지 온라인 소크가 아니며, 규모·운영 주장은 로컬 E2E와 리플레이 표본 실측 수위로만 말합니다.</li>
+</ul>
+<h3>직전 스캔</h3>
+<ol>
+<li>던전스 select 20TPS(50ms 틱)·단일 스레드 / Winters IOCP 30Hz(33,333µs·sleep_until 절대시각)</li>
+<li>UDP v3: datagram 1200B = header 40B (+fragment 16B) → data 1144B, 메시지 64KiB·최대 64조각</li>
+<li>TCP 프레이밍: 16B 헤더(magic 0x5742 &#39;WB&#39;), payload 64KB·누적 버퍼 256KB 상한, static_assert(16)</li>
+<li>스냅샷 실측 1,786장: 평균 15,415.8B·p95 19,808B = 18 datagrams → 목표 4 (≈4.5KiB, delta/AOI)</li>
+<li>lag comp 상한 200ms = 30Hz 6틱, EntityGeneration으로 ID 재사용 방어</li>
+<li>yaw 예측 보호: 허용오차 0.20rad·유예 12스냅샷·wrap-safe (i32)(lhs−rhs)&gt;0</li>
+<li>명령 시퀀스: 단조 증가 강제 + 점프 +60 초과 = suspicious 격리</li>
+<li>verify 실패 = bounded 로그 8회 상한 — 침묵 drop은 &#39;조용한 월드 프리즈&#39;</li>
+<li>Nagle×DelayedACK 최대 ≈200ms 상호 대기 — accept 직후 TCP_NODELAY, 배칭은 앱 책임</li>
+<li>MTU 1500/MSS 1460 · TIME_WAIT=2MSL · TCP keepalive 기본 2시간→앱 하트비트(UDP idle 15s)</li>
+<li>select: FD_SETSIZE 64/1024·O(n) 스캔 / IOCP: 완료 큐+GQCS 워커·AcceptEx 4개 선등록</li>
+<li>송신량 = min(rwnd, cwnd) · RTO = SRTT + 4·RTTVAR(적응+지수 백오프)</li>
+</ol>
+<hr>
+</div>
+    </section>
+<section class="domain-section prose search-unit" id="section-11" data-search-unit>
+      <header class="domain-header">
+        <span>11</span>
+        <div>
+          <h2>D7. 서버 프로그래밍 — 진실이 두 곳에 살면 반드시 갈라진다 → 상태의 소유자는 서버 하나, 클라와 봇은 입력(GameCommand)만 만든다</h2>
+          <p>28 answer checkpoints</p>
+        </div>
+      </header>
+      <div class="markdown-body"><h3>개념 뼈대 (16)</h3>
+<p><strong>1. IO 모델의 2축 — 대기 여부 × 복사 주체</strong></p>
+<ul>
+<li>핵심: blocking/non-blocking은 &#39;호출이 기다리느냐&#39; 축이고, 동기/비동기는 &#39;버퍼 복사를 누가 하느냐&#39; 축이다. select+non-blocking recv는 여전히 <strong>동기</strong>(복사는 내 스레드가 recv로 수행)이고, Overlapped/IOCP는 <strong>비동기</strong>(커널이 내 버퍼를 채워놓고 완료 통지). 이 readiness vs completion 구분이 이후 모든 서버 모델 선택의 원인이다.</li>
+<li>Q: epoll은 어느 쪽입니까?<ul>
+<li><span class="answer-line"><b>A:</b> epoll은 준비(readiness) 기반이라 동기 계열입니다. 통지 후 read 시스템콜은 여전히 제 몫이고, 리눅스에서 completion 대응물은 io_uring입니다. 대신 epoll은 버퍼 소유·수명이 단순하고, IOCP는 걸어둔 버퍼의 수명 관리가 어렵다는 트레이드오프가 있습니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;non-blocking = 비동기&#39;라고 답하는 것 — 두 축은 독립이며, 이 구분이 IO 모델 질문의 핵심 채점 포인트다.</li>
+</ul>
+<p><strong>2. select 모델 — 던전스 서버의 실물</strong></p>
+<ul>
+<li>핵심: 준비 기반 폴링: 매 호출마다 fd_set 재구성 + 커널 전수 스캔 O(n) + 리턴 후 어떤 소켓인지 다시 전수 순회, FD_SETSIZE 상한. <strong>던전스 팀 프로젝트 서버는 단일 스레드 select 비차단 TCP + 초당 20회(20TPS) 스냅샷 브로드캐스트</strong>였고, 4인 LAN 규모에는 옳은 선택이었다. 이 모델의 한계와 이중 권위 사고를 겪은 것이 Winters를 IOCP+서버 단일 진실로 지은 출발점(원인)이다.</li>
+<li>숫자: FD_SETSIZE 윈도우 기본 64 / 던전스 = select · 20TPS · 4인 LAN / IOCP는 Winters에서 구현</li>
+<li>Q: select는 몇 명부터 문제가 됩니까?<ul>
+<li><span class="answer-line"><b>A:</b> 4인 시연에서는 전혀 문제가 없었고, 수백 세션부터 CPU가 준비 검사 전수 스캔에 소모되기 시작합니다. FD_SETSIZE 상한과 O(n) 스캔, 단일 스레드 처리라는 세 한계가 함께 오기 때문에, 규모가 커지면 완료 통지 모델로 가는 것이 맞습니다. 다만 우리 규모에서는 select가 충분했고 그게 옳은 선택이었다는 판단까지 같이 말씀드립니다.</span></li>
+</ul>
+</li>
+<li>함정: 던전스를 IOCP라고 말하는 순간 정직성이 반증된다 — 던전스=select 20TPS, IOCP=Winters. 먼저 명확히 긋는다.</li>
+</ul>
+<p><strong>3. IOCP 구조 — 완료 큐 + 워커 풀</strong></p>
+<ul>
+<li>핵심: 완료(completion) 기반: 비동기 IO를 걸어두면 커널이 완료 패킷을 큐에 넣고, GetQueuedCompletionStatus를 도는 소수 워커가 소비한다 — <strong>통지 구조가 곧 스레딩 모델</strong>이라 세션 수와 무관하게 스레드를 코어 수에 맞출 수 있다. OVERLAPPED를 IOContext 확장 구조체에 내장하고 CONTAINING_RECORD로 op 종류/sessionId를 복원하며, AcceptEx 4개 선등록으로 accept까지 완료 큐에 일원화했다. 종료는 워커 수만큼 PostQueuedCompletionStatus(nullptr)를 밀어 INFINITE 대기를 깨운다.</li>
+<li>숫자: AcceptEx 선등록 4개 / completion key = sessionId / 종료 신호 = PQCS + pOverlapped==nullptr 검사</li>
+<li>Q: GQCS가 FALSE를 반환하면 무슨 뜻입니까?<ul>
+<li><span class="answer-line"><b>A:</b> 두 경우를 구분해야 합니다. FALSE인데 pOverlapped가 nullptr가 아니면 IO 자체가 실패로 완료된 것(원격 리셋 등)이라 세션 정리로 라우팅하고, FALSE에 nullptr이면 GQCS 호출 자체의 실패나 타임아웃입니다. 이 구분을 아는지로 실구현 여부가 갈린다고 생각합니다.</span></li>
+</ul>
+</li>
+<li>함정: AcceptEx 완료 후 SO_UPDATE_ACCEPT_CONTEXT를 빠뜨리면 소켓이 반쪽짜리가 되어 shutdown/getpeername이 실패하는 유명한 함정.</li>
+</ul>
+<p><strong>4. Overlapped 수명과 송신 직렬화</strong></p>
+<ul>
+<li>핵심: WSARecv/WSASend에 넘긴 OVERLAPPED와 버퍼는 완료 통지까지 살아 있어야 한다 — 미결 IO가 남은 채 세션을 파괴하면 <strong>커널이 해제된 메모리에 쓰는 UAF</strong>다. CSession은 AddPendingIo/CompletePendingIo 참조 카운트로 파괴를 지연하고, 송신은 send queue + in-flight 1개 체인으로 직렬화하며, recv/send 컨텍스트를 분리해 OVERLAPPED 재사용 충돌을 원천 차단한다. recv 0바이트는 상대 FIN(우아한 종료)이다.</li>
+<li>Q: 같은 소켓에 WSASend를 여러 개 겹쳐 걸면 안 됩니까?<ul>
+<li><span class="answer-line"><b>A:</b> 걸 수는 있지만 부분 완료와 버퍼 잠금, 완료 역전 처리의 복잡도가 급증합니다. 그래서 표준 패턴대로 새 송신은 큐에 넣고 진행 중 send가 없을 때만 발행, 완료 핸들러가 다음 것을 체인하는 구조를 썼습니다. 큐가 무한히 자라면 수신이 느린 클라이언트(rwnd 0) 신호이므로 바이트 상한 초과 시 끊는 것이 서버 보호의 정석입니다.</span></li>
+</ul>
+</li>
+<li>함정: 발행 실패(WSA_IO_PENDING가 아닌 에러) 경로에서 CompletePendingIo 롤백을 빼먹으면 카운트가 영원히 안 떨어져 세션이 누수된다.</li>
+</ul>
+<p><strong>5. TCP 스트림 경계와 프레이밍</strong></p>
+<ul>
+<li>핵심: TCP는 메시지가 아니라 <strong>바이트 스트림</strong>이다 — send 3번이 recv 1번에 뭉치거나 한 메시지가 두 recv에 걸쳐 온다. 해법은 길이 프리픽스: 16바이트 고정 헤더(magic 0x5742 &#39;WB&#39;/version/type/payloadSize/sequence)를 붙이고 누적 파서가 NeedMore/Complete/Invalid 상태 머신으로 프레임을 잘라낸다. 오염된 스트림은 재동기화를 시도하지 않고 버퍼 Clear 후 단절하는 보수 정책이며, static_assert(sizeof==16)로 와이어 ABI를 컴파일 타임에 못박았다.</li>
+<li>숫자: 헤더 16B · payload 상한 64KB / 누적 버퍼 상한 256KB / magic 0x5742 &#39;WB&#39;</li>
+<li>Q: 길이 필드 자체가 쪼개져 오면 어떻게 됩니까?<ul>
+<li><span class="answer-line"><b>A:</b> 누적 버퍼가 헤더 크기에 미달이면 NeedMore로 대기하므로 정확히 처리됩니다. 이 케이스를 놓친 구현이 실무에서 가장 흔한 사고라고 알고 있고, 로컬 테스트에서는 경계가 안 깨져 버그가 숨기 때문에 처음부터 누적 파서로 갔습니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;패킷 = recv 1회&#39;라는 가정은 로컬에서 우연히 성립하다가 WAN에서 반드시 깨진다.</li>
+</ul>
+<p><strong>6. 직렬화 — FlatBuffers와 verify 규율</strong></p>
+<ul>
+<li>핵심: FlatBuffers는 <strong>zero-copy</strong> — 수신 버퍼 위에서 오프셋 점프로 바로 읽어 30Hz 스냅샷의 파싱 비용을 없앤다. zero-copy이기 때문에 Verifier 없이 신뢰 불가 입력에 접근하면 조작된 오프셋으로 OOB 읽기가 난다. verify 실패를 침묵 drop하면 스키마 드리프트가 네트워크 정지와 구분 불가능한 &#39;조용한 월드 프리즈&#39;로 위장하므로, 모든 복제 경계에 8회 상한 bounded trace를 배선했다. 버전 방어는 3단: 헤더 version(전송 포맷) → Verifier(스키마) → Hello dataBuildHash(게임 데이터).</li>
+<li>숫자: verify 실패 로그 상한 8회 / 버전 방어 3단: version → Verify → dataBuildHash</li>
+<li>Q: 던전스의 static_assert 구조체 계약과는 뭐가 다른 선택입니까?<ul>
+<li><span class="answer-line"><b>A:</b> struct memcpy+static_assert는 구현 비용 제로에 크기 드리프트만 잡고 버전 호환·엔디안·검증이 없습니다 — 4인 LAN 동수 빌드에는 충분했습니다. FlatBuffers는 스키마가 단일 정본이 되어 verify로 위조·드리프트 패킷을 경계에서 거르고 C++/Go 백엔드와 계약 공유가 되는 대신, 코드젠 파이프라인 관리 비용이 있습니다. 규모와 신뢰 경계에 맞춘 선택이라고 답하겠습니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;verify는 성능 낭비&#39;라는 답 — zero-copy이기에 오히려 필수이고, 대안은 접근 전 전체 디코딩(더 비쌈)뿐이다.</li>
+</ul>
+<p><strong>7. 30Hz 고정 틱 루프</strong></p>
+<ul>
+<li>핵심: 가변 dt는 물리·판정을 프레임레이트 의존으로 만들어 재현성과 결정론을 파괴한다 — 그래서 <strong>고정 dt(1/30) + 절대 시각 스케줄링</strong>이다. GameRoomTick은 period=microseconds(33333)로 sleep_until(next += period)을 쓰는데, sleep_for였다면 Tick 소요 시간이 매 틱 오차로 누적된다. 쿨다운·지속시간은 초가 아니라 틱 단위로 환산 저장해 부동소수 누적 오차를 차단하고, 33ms 격자의 판정 구멍(터널링)은 스윕 판정으로 메운다.</li>
+<li>숫자: 30Hz = 33,333μs 주기 / LoL 30 / 오버워치 63 / 발로란트 128틱 / kFixedDt = 1/30</li>
+<li>Q: 60Hz로 올리면 판정도 조작감도 좋아지지 않습니까?<ul>
+<li><span class="answer-line"><b>A:</b> 틱당 33ms 예산으로 10봇+미니언 규모 시뮬과 스냅샷 빌드를 안정적으로 닫는 실측 가능 지점이 30Hz였고, LoL 계열의 통상 범위와 일치합니다. 60Hz는 CPU와 대역폭이 2배인데 조작감 이득은 예측·보간이 이미 가리는 영역이라 손익이 맞지 않았습니다. 스킬샷 정밀도는 스윕 판정으로 틱 사이를 메웁니다.</span></li>
+</ul>
+</li>
+<li>함정: 틱이 주기를 지속 초과하면 sleep_until이 즉시 리턴하며 따라잡기를 시도하다 death spiral — 틱 예산 프로파일링이 전제다.</li>
+</ul>
+<p><strong>8. 스레드 모델 — IOCP 워커와 틱 스레드의 경계</strong></p>
+<ul>
+<li>핵심: 완료 처리(파싱·프레임 조립)는 워커, <strong>월드 변경은 30Hz 틱 스레드 단독 소유</strong>다. 워커는 ingress 큐에 적재만 하고(시퀀스 게이트·Move 병합까지), CGameRoom::Tick이 드레인해 결정론적 순서로 실행한다 — 이 경계가 입력 순서 결정론과 lock-order의 원인이다. 같은 원리로 IOCP wait는 fiber화하지 않는다: completion 문맥에서 yield하면 스레드 바인딩과 락 소유가 꼬이므로, 틱 뒤 순수 CPU DAG만 job/fiber 후보다.</li>
+<li>숫자: 틱당 ingress 드레인 상한 512 events / 임계 구역 = 짧은 큐 스왑 수준</li>
+<li>Q: 그 커맨드 큐의 락 경합이 병목이면 어떡합니까?<ul>
+<li><span class="answer-line"><b>A:</b> 수신은 적재만, 실행은 틱 드레인이라 임계 구역이 짧은 큐 스왑 수준이고, 사람 입력 유량(초당 수 개 × 인원)이 락 경합을 만들 규모가 아닙니다. 병목 주장은 실측 후에만 한다는 원칙을 여기도 적용하고, 정말 문제로 실측되면 MPSC 락프리 큐나 세션별 큐 후 틱 병합으로 갑니다. work-stealing deque를 직접 구현해 본 경험상 락프리는 필요가 증명된 뒤에 씁니다.</span></li>
+</ul>
+</li>
+<li>함정: IOCP 수신 스레드에서 바로 ExecuteCommand — 입력 순서 결정론과 스레드 안전이 동시에 깨진다.</li>
+</ul>
+<p><strong>9. 서버 권위와 GameCommand 관문</strong></p>
+<ul>
+<li>핵심: 게임플레이 진실(위치/HP/쿨다운/피해/승패)은 서버만 만든다. 핵심은 <strong>봇 AI조차 상태를 직접 못 고치고 사람과 같은 GameCommand 파이프로 명령을 생산만</strong> 한다는 것 — 검증이 한 초크포인트에 모이고, 봇이 곧 통합 테스트 트래픽이 되며, 커맨드 스트림 기록만으로 리플레이가 성립한다. 판정은 접수 시점이 아니라 실행 시점 상태로 하므로(IsAliveForCommand) 시간차 악용이 안 된다. 서버 권위와 결정론은 독립 축이다 — Winters는 권위 모델 위에 리플레이·회귀 검증 목적의 결정론 인프라를 따로 깔았다.</li>
+<li>숫자: 시퀀스: 단조 증가 + 윈도우 60 밖 점프 = suspicious / 10봇 54,000틱(30Hz×30분) 소크가 같은 관문 경유·2회 해시 일치</li>
+<li>Q: 봇까지 관문을 태우면 성능 낭비 아닙니까?<ul>
+<li><span class="answer-line"><b>A:</b> 검증은 커맨드당 상수 수준 검사라 실측상 무시 가능했고, 10봇 54,000틱 결정론 소크가 그 경로로 돈 실측이 있습니다. 반대로 직접 조작을 허용하는 순간 봇 코드가 규칙 위에 서게 되어 결정론·공정성·봇 버그 격리가 전부 무너집니다. 성능이 문제로 실측되면 우회가 아니라 검증 결과 캐시가 먼저입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;서버 권위니까 결정론적&#39;이라는 등치 — 독립 축이다. 권위는 진실 소유 문제, 결정론은 재현 가능성 문제.</li>
+</ul>
+<p><strong>10. 안티치트 표면 — 막는 것과 못 막는 것</strong></p>
+<ul>
+<li>핵심: 방어는 계층별이다: ①프레이밍(magic/크기 상한) ②FlatBuffers Verifier ③세션 시퀀스 단조 증가 ④게임 로직(쿨다운·사거리·자원 서버 판정) ⑤정보 은닉(시야 밖 미전송). 관문이 막는 것은 상태 직접 조작·불법 명령·위조 좌표까지고, <strong>봇팅(입력 자동화)과 정보 기반 치트는 관문 밖 문제</strong>다 — 각각 이상 패턴 탐지와 수신자별 스냅샷 필터링이 별도 대응이다. 속도핵도 무효: 서버가 이동을 시뮬레이션하므로 클라 좌표 조작은 반영될 곳이 없다.</li>
+<li>Q: 맵핵은요? 클라 메모리에 적 위치가 있으면 끝 아닙니까?<ul>
+<li><span class="answer-line"><b>A:</b> 맞습니다, 그래서 입력 방어와 별개로 송신 필터링이 필요합니다. 수신자별 스냅샷 빌드로 그 클라이언트 시야에 없는 엔티티는 아예 패킷에 싣지 않는 것이 원리적 해법입니다 — 클라에 없는 정보는 해킹할 수 없습니다. 부쉬·와드 시야 판정의 서버 비용이 트레이드오프입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;서버 권위 = 치트 끝&#39;이라는 과장 — 못 막는 영역(봇팅·정보 치트)의 경계를 먼저 긋는 답이 신뢰를 만든다.</li>
+</ul>
+<p><strong>11. 스냅샷 동기화와 브로드캐스트</strong></p>
+<ul>
+<li>핵심: 상태(위치·HP)는 <strong>스냅샷</strong>으로 멱등하게 덮고 — 유실돼도 다음 것이 곧 복구 — 발생 사실(피격·사망·킬)은 <strong>이벤트</strong>로 보낸다: 놓치면 재구성이 안 되기 때문이다. 현재는 매 틱 full 스냅샷을 netId 오름차순 정렬(결정론·디프 용이)로 브로드캐스트하고, 델타(ack baseline, Quake3 모델)와 AOI는 측정이 우선순위를 증명한 다음 단계다 — 측정 전 최적화 회피가 이유였고, 이제 실측치가 그 다음 단계를 가리킨다.</li>
+<li>숫자: 리플레이 표본 1,786장(2026-07-13 v1 — 이후 스키마 변경, 현행 HEAD 수치로 말하지 않는다): 평균 15,415.8B · p50 16,256B · p95 19,808B · max 22,104B / 30Hz payload ≈ 451.63 KiB/s/client / 델타/AOI 목표: p95 ≤ 4 datagrams(≈4.6KiB)</li>
+<li>Q: 델타 압축에서 기준 스냅샷이 유실되면요?<ul>
+<li><span class="answer-line"><b>A:</b> baseline은 &#39;클라이언트가 ACK한 스냅샷&#39;만 쓰기 때문에 서버가 유실을 이미 알고 있습니다. ACK가 한동안 없으면 오래된 baseline으로 만들거나 full 스냅샷으로 강등하는 폴백이 필요하고, 이 per-client baseline 추적이 델타의 실제 비용입니다.</span></li>
+</ul>
+</li>
+<li>함정: full 스냅샷을 &#39;미완성&#39;으로 말하기 — 무상태 단순성(클라별 추적 불필요+유실 무관)을 선택한 것이고, 전환 근거는 실측치로 댄다.</li>
+</ul>
+<p><strong>12. 클라 예측 보호 — 12스냅샷 규약</strong></p>
+<ul>
+<li>핵심: 예측은 <strong>표현(yaw·이동 시작)에만 허용하고 판정 입력에는 절대 쓰지 않는다</strong>. 핵심 발견: ack는 명령 수신 확인일 뿐 그 결과가 지금 도착한 스냅샷에 반영됐다는 보장이 아니다 — ack 직후 구 yaw 스냅샷이 예측을 되돌리는 역방향 튐을 실측으로 재현했고, 그래서 ack 이후에도 유예 12스냅샷을 둔다. 해제는 세 조건: 서버 yaw 수렴(0.20rad) / 유예 만료 / 반바퀴 반대 지시(권위 침해 방지선), 액션 락이면 즉시 서버 수용.</li>
+<li>숫자: 허용오차 0.20rad / 유예 12스냅샷 (30Hz ≈ 400ms) / wrap-safe seq 비교: (i32)(lhs-rhs) &gt; 0</li>
+<li>Q: 보호를 무한정 걸면 뭐가 나빠집니까?<ul>
+<li><span class="answer-line"><b>A:</b> 서버가 다른 결정을 내렸을 때 클라이언트가 거짓 화면을 고집하는 권위 침해가 됩니다. 반대로 순종만 하면 우클릭마다 RTT+틱만큼 회전이 늦고 역방향 튐이 보입니다. 그래서 수렴·유예 만료·반대 지시라는 세 해제 조건으로 두 극단 사이에 경계를 그었습니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;ack가 왔으니 서버가 반영했다&#39;는 교과서 가정 — 이 가정이 실측으로 깨진 것이 12스냅샷 유예의 기원이다.</li>
+</ul>
+<p><strong>13. Lag Compensation과 스윕 판정</strong></p>
+<ul>
+<li>핵심: 서버가 매 틱 엔티티별 deque에 위치 히스토리를 기록하고, 되감기 상한은 <strong>200ms = 6틱</strong> — 상한 없는 되감기는 고핑 유저가 우려먹는 치트 벡터라 파일도 Security/에 있다. HistoryFrame에 EntityGeneration을 함께 저장해 ID 재사용으로 죽은 엔티티의 히스토리를 읽는 버그를 세대 비교로 차단했다. 30Hz 틱 사이 터널링은 스윕(직전 틱 위치→현재 위치 선분 판정)으로 메우되, 블링크는 PositionDiscontinuityComponent로 그 틱의 히스토리 사용을 배제한다 — 연속성 전제를 검사하는 것이 핵심.</li>
+<li>숫자: kMaxRewindMs = 200 → 6틱 / (200×30+999)/1000 = 6 / 메모리 = 룸당 수 KB</li>
+<li>Q: 밸브식 lag compensation과는 뭐가 다릅니까?<ul>
+<li><span class="answer-line"><b>A:</b> 제 스윕은 서버 시간 축 안에서 틱 사이 터널링을 막는 연속 판정이고, 밸브식은 슈터의 과거 화면 기준으로 월드를 되감아 판정하는 클라 지연 보상입니다. 후자는 히트스캔 FPS용이고, 투사체 MOBA는 투사체가 월드에 실존해 날아가므로 되감기가 오히려 &#39;이미 피했는데 맞는&#39; 부작용을 만듭니다. 장르별 판정 철학의 차이로 답하겠습니다.</span></li>
+</ul>
+</li>
+<li>함정: 히스토리를 항상 쓰는 게 아니다 — 순간이동 틱에 과거→현재 선분을 만들면 지나가지 않은 경로에서 피격이 난다.</li>
+</ul>
+<p><strong>14. 세션 방어 — 하트비트·시퀀스·코얼레싱</strong></p>
+<ul>
+<li>핵심: TCP keepalive 기본 2시간은 게임 좀비 세션 감지에 무용 → 앱 레벨 하트비트(UDP peer는 15초 idle timeout). 명시적 Disconnect(정상)/하트비트 타임아웃(급사)/zero-byte recv=FIN(우아한 종료)의 3경로를 구분한다. 이동 명령은 누적 이벤트가 아니라 <strong>최신 의도</strong>라 펜딩 중 옛 Move를 최신으로 교체(coalescing)하고 비이동 명령은 보존하며, Move 페이로드는 클라 보정 좌표가 아닌 raw 클릭 XZ를 담는다 — 명령은 의도 선언, 해석은 서버.</li>
+<li>숫자: TCP keepalive 기본 2시간 → 무용 / UDP idle timeout 15초 / 시퀀스 윈도우 +60</li>
+<li>Q: 스킬 연타도 코얼레싱합니까?<ul>
+<li><span class="answer-line"><b>A:</b> 안 됩니다 — 스킬은 각각이 유효한 시도라 유실시키면 안 되고, 대신 서버 쿨다운·상태 검증이 거릅니다. 이동은 마지막 클릭만 의미가 있어 교체가 맞습니다. 명령 종류별로 다른 정책이 필요하다는 일반화로 답하겠습니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;패킷을 빨리 보내면 이동이 빨라진다&#39;는 오해 — Move는 목표 지정일 뿐, 위치 갱신은 서버 MoveSystem이 서버 틱과 서버 스탯으로만 한다.</li>
+</ul>
+<p><strong>15. Go 백엔드 — 매치 밖 진실의 소유자</strong></p>
+<ul>
+<li>핵심: 매치 안(30Hz C++ 스테이트풀 게임서버)과 매치 밖(Go 무상태 서비스)을 다른 소유자로 분리한 것이 아키텍처의 핵심. 서비스 7개: auth(JWT)/shop/payment(멱등키)/profile/matchmaking(행 락 capacity)/leaderboard(Redis ZSet)/replay(MinIO S3+계정별 ACL). <strong>진실은 PostgreSQL에만</strong>(구매=잔액 차감·지급·원장 기록의 단일 트랜잭션), Redis는 파생 뷰(날아가면 PG에서 재구축), Kafka는 전달 로그다. 경기 결과는 outbox 패턴(UNIQUE(match_id, event_type))으로 &#39;결과는 한 번만 확정&#39; 원칙을 매치 밖까지 연장했다.</li>
+<li>숫자: 서비스 7개 + migrate·loadtest / JWT: access=무상태 짧은 TTL / refresh=jti 저장형(폐기 가능) / pgx 커넥션 풀 기본 20(DB_POOL_MAX)</li>
+<li>Q: 모든 요청이 auth 서비스를 거칩니까?<ul>
+<li><span class="answer-line"><b>A:</b> 아닙니다 — 각 서비스가 공유 시크릿으로 JWT를 자체 검증하는 무상태 검증입니다. 네트워크 홉 없이 확장되는 대신 발급 후 만료 전까지 즉시 무효화가 안 되는 트레이드오프를 access의 짧은 TTL로 받아들였고, 폐기가 필요한 refresh만 서버 저장형으로 두는 하이브리드를 골랐습니다.</span></li>
+</ul>
+</li>
+<li>Q: 게임 서버가 profile에 HTTP로 직접 쏘면 안 됩니까?<ul>
+<li><span class="answer-line"><b>A:</b> 결과 저장과 이벤트 발행이 다른 시스템이면 한쪽만 성공하는 이중 쓰기 문제가 생깁니다. 결과와 이벤트를 같은 DB 트랜잭션으로 outbox에 쓰고 발행기가 Kafka로 내보내면 &#39;DB에 있으면 언젠가 반드시 발행된다&#39;가 보장됩니다. 직접 HTTP는 수신자 다운 시 유실되거나 재시도 이중 반영이 됩니다.</span></li>
+</ul>
+</li>
+<li>함정: 로컬 E2E 완주와 상용 라이브 운영을 섞어 말하기 — 해본 것=구조·정합성 검증, 안 해본 것=실트래픽·모니터링·무중단 배포·온콜.</li>
+</ul>
+<p><strong>16. 확장과 수평분할</strong></p>
+<ul>
+<li>핵심: 확장 단위가 다르다: 무상태 Go 서비스는 인스턴스 증설(상태가 전부 PG/Redis에 있어 어느 인스턴스가 받아도 같음), 스테이트풀 게임서버는 <strong>룸=독립 월드 단위 샤딩</strong>이 자연 확장축이다. DB는 수직 확장→읽기 복제→샤딩 순서이고, 샤딩 키는 지갑·인벤토리·전적 트랜잭션이 그 안에서 닫히는 user_id 해시 — 포기하는 것은 샤드 횡단 트랜잭션/조인이며, 랭킹 같은 횡단 집계는 Redis로 이미 빼놓은 구조가 유리하게 작용한다. 쓰기 폭주는 큐(Kafka)로 완충, 읽기 폭주는 캐시로 흡수.</li>
+<li>숫자: 순서: 수직 → 읽기 복제 → user_id 해시 샤딩 / 포기: 샤드 횡단 트랜잭션/조인 / UUID PK = 샤딩·클라 선발급 궁합(절충=시간순 v7)</li>
+<li>Q: 게임 룸이 100개가 되면 어떻게 확장합니까?<ul>
+<li><span class="answer-line"><b>A:</b> 룸 단위가 독립 월드라 룸별 워커·프로세스 샤딩이 자연 확장축입니다. 관문 공통 검사는 O(1)이라 병목은 보통 핸들러(내비·판정) 쪽이고, 입력량은 rate limit과 coalescing으로 먼저 깎습니다. 다만 &#39;병목일 것 같다&#39;로 구조를 바꾸지 않고 Release 계측 실측 후에만 판단하는 것이 제 프로파일링 규율입니다.</span></li>
+</ul>
+</li>
+<li>함정: 샤딩·오토스케일링 실운영 경험이 있는 것처럼 말하기 — 지식 수위와 실측 경계를 구분해 답해야 정직성이 산다.</li>
+</ul>
+<h3>압박 질문 (12)</h3>
+<p><strong>1. [기초] 실시간 게임인데 왜 기본 전송이 TCP입니까? UDP로 왜 안 갔어요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> TCP는 &#39;전부, 순서대로&#39; 단일 계약이라 유실 1개가 이후 데이터 전부를 세우는 HOL blocking이 생긴다 — 게임은 위치=유실 허용 최신만, 스킬 명령=신뢰, 이벤트=순서처럼 메시지 종류별로 다른 계약이 필요해 UDP+선택적 신뢰성이 정석이다. Winters는 IOCP TCP 기준선 위에 UDP transport(1200B 데이터그램 상한·fragment 재조립·15초 idle timeout)를 수직 슬라이스까지 구현하고 smoke를 통과했지만, AEAD·혼잡 제어·WAN soak 게이트가 남아 기본 전송은 여전히 TCP다 — 구현 완료와 production cutover를 구분해 답하는 것이 정직 경계다.</span></li>
+<li>앵커: Server/Private/Network/UdpIocpCore.cpp(kPeerIdleTimeoutMs=15,000), Shared/Network/UdpPacketHeader.h — 기본 전송=TCP</li>
+</ul>
+<p><strong>2. [기초] TCP는 왜 패킷 경계가 없고, 어떻게 해결했습니까?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> TCP는 바이트 스트림이라 send 단위와 recv 단위가 무관하다 — MSS 분할·병합으로 경계는 반드시 뭉개진다. 길이 프리픽스 프레이밍이 표준: 16B 고정 헤더에 payloadSize를 담고 누적 파서가 완성분만 잘라낸다. magic/version 검사·64KB payload·256KB 버퍼 상한, 오염 시 재동기화 대신 Clear+단절. static_assert(16)로 와이어 ABI 고정.</span></li>
+<li>앵커: Shared/Network/PacketEnvelope.h(magic 0x5742), Server/Private/Network/FrameParser.cpp::TryPop</li>
+</ul>
+<p><strong>3. [기초] 틱레이트 30Hz는 왜입니까? 서버 틱 루프는 어떻게 구현했어요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 틱당 33ms 예산으로 10봇+미니언 규모 시뮬·스냅샷 빌드를 안정적으로 닫는 실측 가능 지점이었고 LoL 계열 통상 범위. 구현은 고정 dt(1/30) + 절대 시각 sleep_until(next += period)로 드리프트 누적 방지, 시간·쿨다운은 틱 단위 저장. 60Hz는 CPU·대역폭 2배 대비 이득이 예측·보간이 가리는 영역이라 손익 불성립 — 판정 정밀도는 스윕으로 보완.</span></li>
+<li>앵커: Server/Private/Game/GameRoomTick.cpp — microseconds(33333) + sleep_until</li>
+</ul>
+<p><strong>4. [심화] 클라 커맨드는 IOCP 수신 스레드에서 바로 ExecuteCommand 됩니까?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 아니다 — 수신 스레드는 파싱·시퀀스 게이트·큐 적재까지만 하고, 30Hz 틱 스레드가 틱 경계에서 드레인해 결정론적 순서로 실행한다. 수신 스레드에서 직접 실행하면 입력 순서 결정론과 스레드 안전이 둘 다 깨진다. 월드는 틱 스레드 단독 소유라는 경계가 lock-order와 재현성의 원인.</span></li>
+<li>앵커: Server/Private/Game/CommandIngress.cpp → GameRoomTick.cpp 드레인</li>
+</ul>
+<p><strong>5. [심화] FlatBuffers verify 실패를 조용히 drop하면 왜 안 됩니까?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> zero-copy라 미검증 접근은 OOB 읽기 — verify는 필수다. 그런데 실패를 로그 없이 return하면 스키마 드리프트(서버만 재빌드)가 &#39;패킷은 오는데 월드가 안 움직이는&#39; 침묵 프리즈로 나타나 네트워크 장애와 구분 불가가 된다. 그래서 전 수신 경계에 8회 상한 bounded trace — 침묵 실패 금지와 로그 폭주 금지를 동시 만족. 근본 해결은 Hello dataBuildHash 핸드셰이크의 사전 차단.</span></li>
+<li>앵커: SnapshotApplier.cpp/EventApplier.cpp — s_...VerifyFailLogCount &lt; 8, gotcha 2026-07-09</li>
+</ul>
+<p><strong>6. [심화] 서버 권위 관문이 막는 것과 못 막는 것의 경계를 그어보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 막는 것: 상태 직접 조작(HP·골드·쿨다운 변조), 불법 명령(사망 중 시전·쿨다운 무시·사거리 밖), 위조 좌표(NaN). 못 막는 것: 입력 자동화(봇팅)와 정보 기반 치트 — 관문 밖 문제로, 각각 이상 패턴 탐지와 수신자별 스냅샷 필터링(서버가 안 보내면 못 본다)이 별도 대응. 이 경계를 먼저 긋는 답이 과장 없는 답이다.</span></li>
+<li>앵커: CommandExecutor 검증 관문 / SnapshotBuilder.cpp 수신자별 스냅샷 빌드</li>
+</ul>
+<p><strong>7. [심화] 위치도 피격도 전부 이벤트로 보내면 안 됩니까? 스냅샷과 이벤트를 왜 나눠요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 상태(위치·HP)는 멱등한 최신값이라 유실돼도 다음 스냅샷이 복구한다 — per-client 재전송 추적이 필요 없다. 발생 사실(피격·사망·킬)은 놓치면 다음 상태로 재구성이 안 되므로 이벤트로 보낸다. 전부 이벤트로 가면 유실 하나가 이후 상태 누적을 전부 오염시켜 ack·재전송 추적이 강제되고, 전부 스냅샷으로 가면 &#39;발생 순간&#39; 정보(킬 크레딧·피격 연출 트리거)가 사라진다. 그래서 매 틱 full 스냅샷 + 이벤트 채널 분리이고, 클라는 이벤트를 1회 재생만 한다 — 전투 사실은 서버 Event로만 확정.</span></li>
+<li>앵커: Server/Private/Game/SnapshotBuilder.cpp·ReplicationEmitter.cpp / Client/Private/Network/Client/EventApplier.cpp</li>
+</ul>
+<p><strong>8. [실물] &#39;IOCP 기반 비동기 서버&#39;라고 썼는데, 던전스도 IOCP였어요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 아니다 — 던전스는 select 기반 비차단 TCP 20TPS였고 IOCP는 Winters에서 구현했다. 지원서에도 그렇게 구분해 썼고, 섞어 말하는 순간 정직성이 무너지는 지점이라 먼저 명확히 한다. 던전스 규모(4인 LAN)에는 select가 옳은 선택이었다는 판단 근거까지 붙이고, 그 한계·이중 권위 사고 체감이 Winters IOCP+서버 단일 진실의 출발점이었다고 잇는다.</span></li>
+<li>앵커: 방어 은행 서버 권위 §82/네트워크 §18 — 던전스=select 정직 경계</li>
+</ul>
+<p><strong>9. [실물] 12스냅샷 보호가 해제되는 세 조건을 코드 조건식 수준으로 말해보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> ①서버 yaw가 예측에 수렴 — IsYawClose 0.20rad(bServerCaughtProtectedYaw) ②명령 ack를 덮는 스냅샷 이후 보호 카운트 12 이상(bProtectedAckGraceExpired) ③서버가 반바퀴 반대 지시 — IsYawHalfTurn(bServerOpposesProtectedYaw). 추가로 액션 락이면 즉시 서버 yaw 수용, 로컬 챔피언·netId 일치가 전제. 시퀀스 비교는 wrap-safe (i32)(lhs-rhs)&gt;0.</span></li>
+<li>앵커: Client/Private/Network/Client/SnapshotApplier.cpp — 보호 상태머신 불리언들</li>
+</ul>
+<p><strong>10. [실물] 결제 요청이 타임아웃으로 재시도되면 이중 결제 아닙니까? 멱등키는 어떻게 구현했어요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 타임아웃은 &#39;실패&#39;가 아니라 &#39;결과 미상&#39;이라는 것이 출발점 — 재시도가 정상 경로여야 한다. 요청마다 멱등키를 담게 하고 payment_transactions.idempotency_key를 UNIQUE 제약으로 저장, 같은 키가 다시 오면 새 트랜잭션 대신 기존 결과를 조회해 그대로 반환한다(FindByIdempotencyKey) — &#39;한 번만 실행, 항상 같은 응답&#39;. 잔액 차감·지급·원장 기록은 단일 PG 트랜잭션이라 부분 성공도 없다. 네트워크는 exactly-once를 줄 수 없으니 저장소 제약으로 만든다는 일반화로 닫는다.</span></li>
+<li>앵커: Services/migrations/000005(idempotency_key UNIQUE), internal/payment/service.go·repository.go::FindByIdempotencyKey</li>
+</ul>
+<p><strong>11. [가설] 이 관문이 병목이 되면 어떡할 겁니까? 룸이 100개, 틱당 커맨드 수천 개라면요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> ①모름 선언: 그 규모를 실측한 적 없다. ②인접 지식: 관문 공통 검사는 O(1)·커맨드 수에 선형이라, 병목은 보통 핸들러(내비·판정) 쪽이고 Debug/Release 계측 순위 반전을 겪어 실측 없이 단정하지 않는다. ③가설: 룸=독립 월드이므로 룸별 워커 샤딩이 자연 확장축이고, 관문보다 입력량 절감(rate limit+coalescing)이 먼저 효과를 낸다. ④검증: Release 계측으로 틱 예산을 관문/핸들러/스냅샷 빌드로 분해 실측한 뒤에만 구조를 바꾼다.</span></li>
+</ul>
+<p><strong>12. [가설] 12스냅샷 유예, 해외 300ms RTT 환경에서도 충분합니까? 재발하면요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> ①모름 선언: 충분하지 않을 수 있다 — 12는 로컬 실측 기반 경험 상수이고 300ms 환경 실측은 없다. ②인접 지식: 유예는 ack 도착 이후 카운트라 RTT 자체는 일부 흡수된다. ③가설: 서버 처리 지연 분산이 크면 역방향 튐이 재발할 수 있다. ④검증: 상수를 RTT·틱 지연 실측 기반 동적 유예로 바꾸고, 재현 리플레이에 인위 지연을 주입하는 회귀 테스트로 고정한다 — 지금 그 테스트는 없다고 긋는다.</span></li>
+</ul>
+<h3>발화 수위 (도메인)</h3>
+<ul>
+<li>던전스 서버를 IOCP라고 말하지 않는다 — select 기반 비차단 TCP 20TPS(4인 LAN)이고, IOCP는 Winters에서 구현한 것. 이 구분을 먼저 긋는다.</li>
+<li>UDP를 &#39;기본 전송&#39; 또는 &#39;production cutover 완료&#39;라고 말하지 않는다 — UDP는 수직 슬라이스까지 검증, 기본 전송은 TCP. AEAD·혼잡 제어·WAN soak가 남은 게이트.</li>
+<li>54,000틱 소크를 온라인/라이브 소크처럼 말하지 않는다 — 가속 시뮬 2회 실행 해시 일치이며, 거절률 등 운영 지표는 뽑지 않았다.</li>
+<li>상용 라이브 운영 경험을 시사하지 않는다 — 로컬 E2E 완주까지가 사실이고, 실트래픽·모니터링·무중단 배포·온콜은 미경험 경계.</li>
+<li>병목·스케일 수치를 실측 없이 단정하지 않는다 — Debug/Release 프로파일 순위 반전을 실측으로 겪은 것이 이 규율의 근거.</li>
+</ul>
+<h3>직전 스캔</h3>
+<ol>
+<li>select: FD_SETSIZE 윈도우 기본 64 · O(n) 전수 스캔 — 던전스=select 20TPS 4인 LAN, 옳은 선택이었다</li>
+<li>IOCP: 완료 큐+워커 풀, GQCS/CONTAINING_RECORD, AcceptEx 4개 선등록, 종료=PQCS nullptr</li>
+<li>틱: 30Hz = microseconds(33333) + sleep_until 절대시각, kFixedDt=1/30, 시간은 틱 단위 저장</li>
+<li>프레이밍: 16B 헤더 magic 0x5742 &#39;WB&#39;, payload 64KB·버퍼 256KB 상한, 오염=Clear+단절</li>
+<li>verify: 실패 bounded trace 8회 상한 — 침묵 drop=조용한 월드 프리즈. 버전 3단: version→Verify→dataBuildHash</li>
+<li>관문: 시퀀스 단조 증가+60 윈도우, 점프=suspicious. 실행 시점 판정(IsAliveForCommand). 봇도 GameCommand 생산만</li>
+<li>스냅샷: full·netId 정렬, p95 19,808B=18 datagrams(07-13 v1 표본, 현행 HEAD 수치 아님), 목표 p95 4 datagrams(≈4.6KiB) — 델타/AOI 다음 단계</li>
+<li>예측 보호: 0.20rad 수렴 / ack 후 12스냅샷 유예(≈400ms) / 반바퀴 반대 → 해제. 판정은 100% 서버</li>
+<li>LagComp: 상한 200ms=6틱, EntityGeneration으로 ID 재사용 방어, 블링크=히스토리 제외</li>
+<li>결정론: 10봇 54,000틱(30Hz×30분) 2회 해시 일치 — 가속 시뮬, 온라인 소크 아님</li>
+<li>Go 7서비스: auth/shop/payment/profile/matchmaking/leaderboard/replay — 진실=PG 단일 트랜잭션, Redis=파생 뷰, Kafka=전달 로그, outbox UNIQUE(match_id,event_type)</li>
+<li>확장: 무상태=인스턴스 증설, 게임서버=룸 샤딩, DB=수직→읽기 복제→user_id 해시 샤딩 (횡단 트랜잭션 포기)</li>
+</ol>
+<hr>
+</div>
+    </section>
+<section class="domain-section prose search-unit" id="section-12" data-search-unit>
+      <header class="domain-header">
+        <span>12</span>
+        <div>
+          <h2>D8. 데이터베이스 — 애플리케이션 if문은 레이스에 뚫린다 → 돈의 최종 방어선은 트랜잭션·WAL·UNIQUE 제약이다</h2>
+          <p>29 answer checkpoints</p>
+        </div>
+      </header>
+      <div class="markdown-body"><h3>개념 뼈대 (17)</h3>
+<p><strong>1. 트랜잭션과 ACID</strong></p>
+<ul>
+<li>핵심: 여러 작업을 <strong>전부 성공 아니면 전부 취소</strong>로 묶는 단위입니다. 재화 차감과 아이템 지급이 하나만 실행되면 유저 재산이 증발하거나 복사되므로 둘을 한 운명으로 묶습니다. 격리수준·락·MVCC·WAL은 전부 이 약속(ACID)을 지키기 위한 장치라는 점에서 이 노드가 도메인 전체의 뿌리입니다.</li>
+<li>숫자: A = undo/버전 / C = 제약 + 앱 합작 / I = 락/MVCC / D = WAL fsync</li>
+<li>Q: COMMIT과 ROLLBACK은 각각 언제 씁니까?<ul>
+<li><span class="answer-line"><b>A:</b> 모든 작업이 성공했을 때 COMMIT으로 확정하고, 잔액 부족·제약 위반·예외처럼 하나라도 실패하면 ROLLBACK으로 시작 전 상태로 되돌립니다. Go에서는 Begin 직후 defer tx.Rollback()을 걸어두면 Commit 성공 후의 Rollback은 no-op이라 모든 에러 경로에서 안전합니다.</span></li>
+</ul>
+</li>
+<li>Q: 트랜잭션을 실제로 써본 예가 있습니까?<ul>
+<li><span class="answer-line"><b>A:</b> 회원가입에서 users·wallets·player_stats 3개 INSERT를 한 트랜잭션으로 묶어 &#39;지갑 없는 반쪽 계정&#39;을 구조적으로 차단했습니다(Services/internal/auth/repository.go:CreateUserWithWalletAndStats). 아이템 구매도 차감·지급·원장 기록을 하나의 트랜잭션으로 유지합니다.</span></li>
+</ul>
+</li>
+<li>함정: Consistency를 &#39;DB가 다 해준다&#39;고 답하기 — CHECK/FK는 절반이고 &#39;잔액≥가격&#39; 같은 불변식 검증은 애플리케이션 책임입니다.</li>
+</ul>
+<p><strong>2. WAL과 Durability</strong></p>
+<ul>
+<li>핵심: 데이터 페이지를 고치기 전에 변경 로그를 <strong>순차 기록 후 fsync</strong>하고 커밋을 인정합니다. &#39;커밋 완료 = WAL이 디스크에 동기화된 시점&#39;이고, 크래시 후엔 로그 재생(redo)으로 복구합니다. 베이스 백업 + WAL 보관이 point-in-time recovery의 원리이며, 크로노 브레이크의 키프레임 + 명령 저널 되감기와 동형 구조입니다.</li>
+<li>숫자: 순차 로그 쓰기 1회로 / 랜덤 페이지 쓰기 N회를 / 커밋 경로에서 제거</li>
+<li>Q: 디스크에 매번 전체 데이터를 쓰는 건 아닐 텐데요?<ul>
+<li><span class="answer-line"><b>A:</b> 네, 커밋 시점에는 로그만 fsync하고 실제 데이터 페이지는 나중에 반영합니다. 크래시가 나도 로그를 재생하면 같은 상태로 복구되기 때문에, 느린 랜덤 쓰기를 커밋 경로에서 빼는 것이 WAL의 핵심입니다.</span></li>
+</ul>
+</li>
+<li>Q: 특정 시각으로 복구(PITR)는 어떻게 가능합니까?<ul>
+<li><span class="answer-line"><b>A:</b> 주기 스냅숏(베이스 백업)과 그 이후의 WAL을 보관하면, 스냅숏 복원 후 WAL을 원하는 시각까지만 재생하면 됩니다. 제가 만든 결정론 리플레이의 키프레임 + 명령 저널 되감기와 완전히 같은 구조이고, Redis RDB+AOF 혼용도 같은 원리입니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>3. 격리수준 4단계와 이상현상 3종</strong></p>
+<ul>
+<li>핵심: Read Uncommitted → Read Committed → Repeatable Read → Serializable로 올라가며 dirty read, non-repeatable read, phantom read가 차례로 막히고 동시성 비용이 커집니다. 구분 기준은 <strong>값이 변함(non-repeatable) vs 집합이 변함(phantom)</strong>. 실무 정답은 기본값을 유지하고 위험 지점만 명시적 락으로 조이는 것입니다.</li>
+<li>숫자: PG/Oracle 기본 = RC / MySQL InnoDB 기본 = RR / PG RR = 스냅샷 격리 / (팬텀 실질 차단, write skew 잔존)</li>
+<li>Q: Dirty Read를 게임 예시로 들어 주세요.<ul>
+<li><span class="answer-line"><b>A:</b> 구매 트랜잭션이 RP를 차감하다 롤백했는데, 그 사이 다른 요청이 커밋되지 않은 차감 잔액을 읽고 판단해 버리는 경우입니다. 존재한 적 없는 데이터로 의사결정을 한 셈이 됩니다.</span></li>
+</ul>
+</li>
+<li>Q: RC에서 같은 트랜잭션 안 같은 SELECT가 다른 결과를 주는 이유는요?<ul>
+<li><span class="answer-line"><b>A:</b> Read Committed는 문장마다 새 스냅숏을 잡기 때문입니다. 트랜잭션 시작 시점 스냅숏을 고정하려면 Repeatable Read를 써야 합니다. 그래서 &#39;읽고 판단하고 쓰는&#39; 로직은 격리수준이 아니라 락이나 원자적 UPDATE로 풀어야 합니다.</span></li>
+</ul>
+</li>
+<li>함정: 격리수준을 전역으로 올리겠다는 답 — 동시성 손해가 커서 감점. 기본값 + 지점 방어(락/제약)가 정답.</li>
+</ul>
+<p><strong>4. MVCC</strong></p>
+<ul>
+<li>핵심: 덮어쓰지 않고 행의 <strong>여러 버전을 유지</strong>해 읽기는 자기 스냅숏 버전을 보고 쓰기만 새 버전을 만듭니다. 읽기가 쓰기를 안 막고 쓰기가 읽기를 안 막아 락 기반 2PL보다 동시성이 높습니다. 단 쓰기-쓰기 충돌은 못 풀므로 그 지점엔 여전히 행 락이 필요 — FOR UPDATE가 살아남는 이유입니다.</li>
+<li>숫자: PG: 행마다 xmin/xmax / UPDATE = 새 버전 INSERT / 죽은 버전 = VACUUM 회수</li>
+<li>Q: VACUUM은 왜 필요합니까?<ul>
+<li><span class="answer-line"><b>A:</b> MVCC에서 UPDATE/DELETE가 남긴 dead tuple을 회수하지 않으면 테이블이 부풀어(bloat) 스캔이 느려지고, 트랜잭션 ID wraparound 문제도 생깁니다. autovacuum이 기본으로 돌지만 롱 트랜잭션이 오래된 스냅숏을 잡고 있으면 회수가 밀립니다.</span></li>
+</ul>
+</li>
+<li>Q: MVCC와 비슷한 원리를 직접 쓴 적이 있습니까?<ul>
+<li><span class="answer-line"><b>A:</b> JSON→검증→immutable 팩 파이프라인이 같은 원리입니다. 읽는 쪽(러닝 중 서버)은 절대 변하지 않는 버전의 팩만 보게 해서 정합성 문제를 원천 제거했는데, MVCC 스냅숏의 &#39;읽기는 고정 버전을 본다&#39;와 동형입니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>5. 락과 데드락 (FOR UPDATE)</strong></p>
+<ul>
+<li>핵심: FOR UPDATE는 &#39;읽고 → 판단하고 → 쓴다&#39; 사이에 다른 트랜잭션이 끼어드는 것을 차단하는 배타 락입니다. 이 락이 없으면 잔액 100·가격 100의 동시 구매 2건이 둘 다 검사를 통과해 이중 차감됩니다. 데드락은 락 획득 순서 교차의 순환 대기이며, 예방책은 <strong>획득 순서 전역 통일</strong>(user_id 오름차순)입니다.</li>
+<li>숫자: PG 데드락 에러 40P01 / → 잡아서 지수 백오프 재시도</li>
+<li>Q: FOR UPDATE 중 다른 트랜잭션의 일반 SELECT는 어떻게 됩니까?<ul>
+<li><span class="answer-line"><b>A:</b> MVCC 스냅숏 읽기는 락과 무관하게 통과합니다. 막히는 것은 같은 행에 대한 쓰기와 FOR UPDATE뿐입니다.</span></li>
+</ul>
+</li>
+<li>Q: 락 없이 푸는 대안도 있습니까?<ul>
+<li><span class="answer-line"><b>A:</b> UPDATE wallets SET balance = balance - $2 WHERE user_id = $1 AND balance &gt;= $2처럼 검증과 차감을 한 문장으로 합치면 UPDATE 자체가 행 락을 잡아 안전합니다. 저는 잔액 부족과 지갑 없음을 다른 에러로 구분 반환해야 해서 조회형 FOR UPDATE를 썼고(Services/internal/shop/repository.go:Purchase), 처리량이 더 중요해지면 원자 UPDATE로 바꿀 수 있습니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>6. 낙관적 락 = DB의 CAS</strong></p>
+<ul>
+<li>핵심: 버전 컬럼을 두고 UPDATE ... WHERE version=읽은값 — 영향받은 행이 0이면 충돌이므로 다시 읽고 재시도합니다. Chase-Lev deque에서 쓴 하드웨어 CAS와 **&#39;읽은 값이 아직 그대로일 때만 갱신&#39;**이라는 본질이 같고, 실패 시 재시도 루프 구조까지 동일합니다. 충돌이 드물면 낙관, 잦고 틀리면 안 되는 재화엔 비관(FOR UPDATE)입니다.</li>
+<li>Q: ABA 문제는 없습니까?<ul>
+<li><span class="answer-line"><b>A:</b> 단조 증가 version 컬럼을 쓰면 값이 우연히 같아져도 버전이 다르므로 안전합니다. 락프리 자료구조에서 세대(generation) 카운터로 ABA를 막는 것과 같은 처방입니다.</span></li>
+</ul>
+</li>
+<li>Q: 낙관적 락은 DB 기능입니까?<ul>
+<li><span class="answer-line"><b>A:</b> 아닙니다. UPDATE의 원자성(행 락)을 이용한 애플리케이션 패턴이고, JPA의 @Version 같은 ORM 지원이 있을 뿐입니다.</span></li>
+</ul>
+</li>
+<li>함정: 충돌률 높은 곳에 낙관적 락 — 재시도 폭풍으로 오히려 처리량이 떨어집니다.</li>
+</ul>
+<p><strong>7. B+tree 인덱스</strong></p>
+<ul>
+<li>핵심: 노드가 디스크 페이지 단위라 한 페이지 I/O로 수백 갈래를 라우팅합니다(팬아웃 수백). 그래서 <strong>1억 행에서도 페이지 읽기 3–4회</strong>로 목표 행에 도달합니다. 데이터는 리프에만 있고 리프끼리 연결 리스트라 범위 스캔·정렬이 순차 I/O — 랭킹·최근 전적 같은 게임 쿼리의 지배 패턴이 범위+정렬이라, 등호만 되는 해시가 아닌 B+tree가 표준입니다.</li>
+<li>숫자: 팬아웃 500 → 깊이 3 = 1.25억 행 / 이진트리면 log₂(1억) ≈ 27회 I/O / 페이지: PG 8KB / InnoDB 16KB</li>
+<li>Q: 그럼 왜 모든 컬럼에 인덱스를 안 겁니까?<ul>
+<li><span class="answer-line"><b>A:</b> INSERT/UPDATE/DELETE마다 모든 인덱스를 갱신해야 하고 페이지 분할(page split)로 쓰기가 증폭되며 저장 공간도 늘어납니다. 쿼리 패턴이 증명된 컬럼에만 겁니다.</span></li>
+</ul>
+</li>
+<li>Q: 클러스터드와 논클러스터드의 차이는요?<ul>
+<li><span class="answer-line"><b>A:</b> 클러스터드는 리프가 곧 데이터 행이라 테이블이 그 키 순서로 저장되고 테이블당 1개입니다(InnoDB의 PK). 논클러스터드는 리프에 위치 정보만 있어 InnoDB 세컨더리는 PK 트리를 한 번 더 타는 이중 탐색이 발생합니다. 제가 쓰는 PostgreSQL은 클러스터드가 없고 모든 테이블이 힙, 모든 인덱스가 TID를 가리키는 논클러스터드입니다.</span></li>
+</ul>
+</li>
+<li>함정: &#39;인덱스 걸면 빨라져요&#39;로 끝내기 — 쓰기 증폭 비용과 &#39;옵티마이저가 의도적으로 안 타는 경우&#39;까지 말해야 합니다.</li>
+</ul>
+<p><strong>8. 인덱스가 안 타는 8가지</strong></p>
+<ul>
+<li>핵심: 컬럼 가공(LOWER(email)), 선행 와일드카드 LIKE &#39;%abc&#39;, 암묵적 형변환, leftmost prefix 위반, 낮은 선택도, 컬럼 간 OR, 부정 조건(!=/NOT IN), 낡은 통계. 낮은 선택도에서 풀 스캔은 <strong>버그가 아니라 최적</strong>일 수 있습니다 — 행의 90%를 랜덤 I/O로 찍는 것보다 순차 스캔이 쌉니다. 진단의 첫 단계는 항상 EXPLAIN ANALYZE입니다.</li>
+<li>Q: is_active 같은 boolean 컬럼 인덱스는요?<ul>
+<li><span class="answer-line"><b>A:</b> 단독으로는 선택도가 낮아 무의미합니다. 다만 true가 극소수인 편향 분포라면 부분 인덱스(WHERE is_active)가 유효합니다.</span></li>
+</ul>
+</li>
+<li>Q: 복합 인덱스 (user_id, created_at)에서 created_at만으로 조회하면?<ul>
+<li><span class="answer-line"><b>A:</b> 일반적으로 못 탑니다. 복합 인덱스는 선두 컬럼부터 정렬돼 있어서, 전화번호부가 성으로 정렬돼 있을 때 이름만으로 못 찾는 것과 같습니다.</span></li>
+</ul>
+</li>
+<li>함정: 쿼리가 느리면 바로 인덱스 추가부터 말하기 — 추측 대신 실행 계획(EXPLAIN)으로 인덱스를 타는지부터 확인하는 게 순서입니다.</li>
+</ul>
+<p><strong>9. 복합·커버링 인덱스 설계</strong></p>
+<ul>
+<li>핵심: 설계 규칙은 <strong>동등 조건을 앞에, 범위/정렬을 뒤에</strong> — (user_id, played_at DESC)가 &#39;유저별 최근 N건&#39;을 정렬 없이 리프 순회로 끝냅니다. 쿼리의 모든 컬럼이 인덱스 안에 있으면 힙 접근(북마크 룩업)이 사라지는 index-only scan이 됩니다. 단 Postgres는 MVCC 가시성 확인 때문에 visibility map이 최신일 때만 진짜 index-only입니다.</li>
+<li>숫자: 실물: / idx_match_history_user(user_id, played_at DESC) / idx_coin_tx_user(user_id, created_at DESC)</li>
+<li>Q: (A,B) 인덱스가 있으면 (A) 단독 인덱스도 필요합니까?<ul>
+<li><span class="answer-line"><b>A:</b> 대부분 불필요한 중복이며 쓰기 비용만 늘립니다. 실제로 제 users 테이블에 UNIQUE 제약이 만든 인덱스와 중복된 CREATE INDEX가 있는데, 자기 감사에서 발견한 제거 대상입니다.</span></li>
+</ul>
+</li>
+<li>Q: 커버링 인덱스인데 왜 느릴 수 있죠?<ul>
+<li><span class="answer-line"><b>A:</b> Postgres에서 VACUUM이 밀려 visibility map이 낡으면 index-only scan이어도 가시성 확인 때문에 힙을 찍습니다. 또 INCLUDE를 남발하면 인덱스가 비대해져 쓰기 비용이 늘어납니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>10. 제약조건 = 최후 방어선</strong></p>
+<ul>
+<li>핵심: 애플리케이션 if문 사전 검사는 동시 요청 레이스에 뚫리지만, DB 제약은 <strong>원자적으로 강제</strong>됩니다. CHECK(balance &gt;= 0)가 음수 차감을, UNIQUE(user_id, item_id)가 중복 소유를, FK가 고아 데이터를 입구에서 차단합니다. 멱등성(idempotency_key UNIQUE)과 닉네임 중복 방어의 기반이 전부 이 원리입니다.</li>
+<li>숫자: 실물 3종: / wallets CHECK(balance&gt;=0) / inventory UNIQUE(user_id,item_id) / payment idempotency_key UNIQUE</li>
+<li>Q: PK와 UNIQUE의 차이는요?<ul>
+<li><span class="answer-line"><b>A:</b> 둘 다 중복을 막지만 PK는 테이블당 하나이고 NULL 불가, UNIQUE는 여러 개 가능하고 Postgres에서는 NULL끼리 중복이 허용됩니다. 중복 구매 방지 같은 비즈니스 제약은 UNIQUE로 겁니다.</span></li>
+</ul>
+</li>
+<li>Q: 대규모 서비스에서 FK를 빼는 회사도 있다던데요?<ul>
+<li><span class="answer-line"><b>A:</b> 네, FK 검사 비용과 마이그레이션 제약 때문에 애플리케이션 보장으로 대체하기도 합니다. FK는 정합성 방어선이지만 쓰기 비용과 운영 유연성의 대가가 있다는 트레이드오프로 답하는 것이 균형 잡힌 답입니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>11. 정규화와 의도적 비정규화</strong></p>
+<ul>
+<li>핵심: 요약하면 <strong>&#39;모든 컬럼은 키에, 키 전체에, 키에만 종속&#39;</strong>. 목적은 한 사실을 한 곳에만 저장해 갱신 이상(anomaly)을 없애는 것이고 대가는 조인 증가입니다. 비정규화는 측정된 근거가 있을 때만, 반드시 (a) 원본이 어디인지 (b) 사본이 깨졌을 때 복구 경로를 함께 설계합니다.</li>
+<li>숫자: 실물 비정규화 3종: / player_stats 집계 사전 계산 / coin_transactions.balance_after 원장 스냅샷 / Redis 랭킹 사본 + SyncFromDB 복구</li>
+<li>Q: 2NF 위반 예를 실제 스키마로 들어 보세요.<ul>
+<li><span class="answer-line"><b>A:</b> (user_id, item_id)가 키인 인벤토리에 item_name을 두면 item_id에만 종속이라 위반입니다. 제 스키마는 inventory(user_id, item_id, quantity)와 shop_items를 분리해서(Services/migrations/000007), 아이템 밸런스 패치 때 인벤토리 수백만 행을 건드리지 않게 했습니다.</span></li>
+</ul>
+</li>
+<li>Q: 반정규화는 언제 합니까?<ul>
+<li><span class="answer-line"><b>A:</b> 읽기 빈도가 쓰기 빈도를 압도할 때입니다. 프로필 조회는 빈번하고 매치 종료는 드물어서 wins/losses를 player_stats에 누적해 두고, 매치 종료 이벤트 시점에만 갱신합니다.</span></li>
+</ul>
+</li>
+<li>함정: 정규화를 &#39;무조건 좋은 것&#39;으로 답하기 — 조인 비용이 병목으로 측정되면 의도적으로 되돌리는 게 실무이고, 3NF까지 하고 근거 있을 때만 반정규화가 통용 답변.</li>
+</ul>
+<p><strong>12. 멱등성 (Idempotency)</strong></p>
+<ul>
+<li>핵심: 네트워크에서는 &#39;정확히 한 번 전달&#39;이 불가능하므로 **&#39;여러 번 와도 한 번만 처리&#39;**로 설계합니다. 클라이언트가 요청마다 고유 키(UUID)를 발급해 재시도 시 재사용하고, 서버는 키를 UNIQUE로 INSERT하며 본 처리를 같은 트랜잭션에 묶습니다. 키가 이미 있으면 에러가 아니라 저장해 둔 이전 응답을 재반환합니다.</li>
+<li>숫자: 키 생성 주체 = 요청 발신자 / (서버가 만들면 재시도가 / 새 요청으로 보여 무의미)</li>
+<li>Q: 멱등 키를 Redis SETNX에 두면 뭐가 위험합니까?<ul>
+<li><span class="answer-line"><b>A:</b> Redis에 키를 남긴 뒤 DB 트랜잭션이 실패하면 &#39;처리된 척하는 미처리&#39;가 되고, 두 저장소라 원자성이 깨집니다. Redis 유실 시엔 반대로 중복 처리가 됩니다. 멱등 기록은 본 처리와 같은 DB 트랜잭션에 넣는 게 정석이고 Redis는 빠른 사전 필터로만 씁니다.</span></li>
+</ul>
+</li>
+<li>Q: 멱등 키 기록은 영원히 보관합니까?<ul>
+<li><span class="answer-line"><b>A:</b> 무한 보관은 테이블이 무한 성장하므로, 클라이언트 재시도 정책의 최대 시간보다 넉넉히 긴 보관 기간을 계약으로 정하고 파티션 드랍으로 청소하는 절충이 맞습니다. TTL보다 늦은 재시도는 중복 처리될 수 있다는 트레이드오프를 인지하고 정합니다.</span></li>
+</ul>
+</li>
+</ul>
+<p><strong>13. Redis 속도와 캐시 전략</strong></p>
+<ul>
+<li>핵심: 인메모리(경로에 디스크 I/O 없음) + 단일 스레드 이벤트 루프(락 없음, <strong>모든 명령이 원자적</strong>) + 목적별 자료구조. cache-aside는 미스 시 적재+TTL, 쓰기는 캐시 &#39;삭제&#39;입니다 — 업데이트로 하면 동시 쓰기 순서 역전으로 구값이 고정되는 사고가 나기 때문입니다. TTL은 무효화가 실패했을 때의 최종 수렴 장치(안전망)입니다.</li>
+<li>숫자: 실물: profile:{id} TTL 5분 / leaderboard:mmr ZSet 사본 / O(N) 명령(KEYS 등) 하나가 전체 블로킹</li>
+<li>Q: cache stampede는 어떻게 막습니까?<ul>
+<li><span class="answer-line"><b>A:</b> 인기 키의 TTL이 만료되는 순간 수천 요청이 동시에 DB로 몰리는 현상입니다. 만료 시간에 지터를 넣고, 한 요청만 재계산하는 뮤텍스/single-flight를 두고, TTL 전 조기 갱신으로 완화합니다.</span></li>
+</ul>
+</li>
+<li>Q: &#39;DB 갱신 후 캐시 삭제&#39;인데도 옛 값이 남는 레이스가 있죠?<ul>
+<li><span class="answer-line"><b>A:</b> 읽기A가 미스로 DB에서 옛 값을 읽는 사이 쓰기B가 갱신+삭제를 끝내고, 그 뒤 A가 옛 값을 캐시에 쓰면 TTL까지 stale이 고정됩니다. 멀티스레드 interleaving 사고방식 그대로 찾을 수 있고, 완화는 TTL 안전망·삭제 지연(double delete)·버전 비교 쓰기입니다.</span></li>
+</ul>
+</li>
+<li>함정: write-back을 재화에 쓰기 — 캐시 유실 = 데이터 유실이라 금지. 위치·통계처럼 유실 허용 데이터 전용입니다.</li>
+</ul>
+<p><strong>14. Sorted Set 랭킹</strong></p>
+<ul>
+<li>핵심: 내부가 <strong>skip list + hash 이중 구조</strong>라 ZADD(갱신)·ZREVRANK(내 순위)가 전부 O(log N) 메모리 연산입니다. SQL의 &#39;내 순위&#39;는 COUNT(mmr &gt; 내값) 범위 스캔이라 전 유저가 폴링하면 DB가 무너집니다. 원칙은 원본=DB, Redis=조회 가속 사본 — 유실 시 DB에서 재적재하는 복구 경로를 함께 설계합니다.</li>
+<li>숫자: 100만 유저 → log N ≈ 20 스텝 / 실물: leaderboard:mmr + SyncFromDB 재적재</li>
+<li>Q: 내 순위 조회는 어떻게 O(log N)이 됩니까?<ul>
+<li><span class="answer-line"><b>A:</b> skip list 각 레벨에 span(건너뛴 노드 수)을 저장해 두어, 탐색 경로의 span을 합산하면 ZRANK가 O(log N)으로 계산됩니다. hash가 멤버→점수를 O(1)로 주고 skip list가 정렬을 유지하는 분업입니다.</span></li>
+</ul>
+</li>
+<li>Q: 동점자는 어떻게 처리됩니까?<ul>
+<li><span class="answer-line"><b>A:</b> 같은 score는 멤버 사전순이라 불공정할 수 있습니다. score에 mmr×2^20 + (2^20 - 도달순서)처럼 tie-break를 인코딩하는 기법으로 풉니다.</span></li>
+</ul>
+</li>
+<li>함정: Redis를 랭킹의 원본으로 말하기 — 원본은 DB(player_stats.mmr), Redis는 파생 캐시로 재구축 가능해야 합니다.</li>
+</ul>
+<p><strong>15. 커넥션 풀</strong></p>
+<ul>
+<li>핵심: 연결 수립은 TCP 핸드셰이크 + 인증 + 서버측 자원 할당으로 <strong>수 ms–수십 ms</strong> — 요청마다 만들면 연결 비용이 쿼리 비용을 압도합니다. 풀은 재사용 + 상한으로 DB를 폭주에서 보호합니다. 과대 풀은 DB 내부 경합만 늘리므로 사이징은 코어 수 기반(경험식 코어×2+스핀들), &#39;인스턴스 수 × 풀 크기 ≤ max_connections&#39; 검산이 필수입니다.</li>
+<li>숫자: PG max_connections 기본 100 / 실물 pgxpool: MinConns 2 / Lifetime 30m / / Idle 5m / HealthCheck 30s / Redis PoolSize 기본 20 (REDIS_POOL_MAX)</li>
+<li>Q: 풀 고갈의 주범은 무엇입니까?<ul>
+<li><span class="answer-line"><b>A:</b> 트랜잭션을 열어둔 채 외부 API를 호출하거나 커넥션을 반납하지 않는 누수 코드입니다. 대여 타임아웃 설정과 트랜잭션 최소화(락 잡고 외부 호출 금지)로 방어합니다.</span></li>
+</ul>
+</li>
+<li>함정: 풀은 클수록 좋다는 답 — DB가 실제 동시에 일할 수 있는 수는 코어 수 기반이라 과대 풀은 내부 락 경합과 컨텍스트 스위칭만 늘립니다.</li>
+</ul>
+<p><strong>16. 샤딩·파티셔닝·복제 지연</strong></p>
+<ul>
+<li>핵심: 파티셔닝은 한 DB 안의 물리 분할(월별 파티션 pruning + DROP PARTITION 즉시 폐기), 샤딩은 여러 인스턴스 수평 분산으로 크로스 샤드 조인/트랜잭션을 잃습니다. 샤드 키 제1원칙: <strong>유저 트랜잭션이 샤드 안에서 닫히게</strong>(user_id 해시 — 지갑·인벤토리·전적이 한 샤드에). read replica는 복제 지연(replication lag)으로 read-your-writes가 깨질 수 있어 자기 쓰기 직후 읽기는 primary로 보냅니다.</li>
+<li>숫자: 튜닝 순서: / 인덱스 → 복제본 → 캐시 / → 파티셔닝 → 샤딩</li>
+<li>Q: 2PC는 왜 실무에서 기피됩니까?<ul>
+<li><span class="answer-line"><b>A:</b> 코디네이터가 prepare 후 죽으면 참가자들이 락을 쥔 채 블록되고, 가용성·성능 비용이 큽니다. 실무는 사가(보상 트랜잭션)나 멱등 재시도로 우회합니다.</span></li>
+</ul>
+</li>
+<li>Q: 나쁜 샤드 키의 예는요?<ul>
+<li><span class="answer-line"><b>A:</b> created_at 같은 단조 증가 키입니다. 최신 샤드에만 쓰기가 몰려 부하 분산이 안 됩니다. 대부분의 쿼리가 한 샤드로 라우팅되면서 부하가 고르게 퍼지는 키를 골라야 합니다.</span></li>
+</ul>
+</li>
+<li>함정: 샤딩을 먼저 말하면 감점 — 리샤딩·라우팅·백업 복잡도를 영구히 떠안는 최후 수단입니다.</li>
+</ul>
+<p><strong>17. 게임 루프 비블로킹 DB 워커</strong></p>
+<ul>
+<li>핵심: 틱 예산(30–60Hz = 16–33ms)에 DB 왕복 수 ms(락 대기 시 그 이상)를 동기 호출하면 전 유저 시뮬레이션이 멈춥니다. 구조는 요청 큐 → 전용 워커 블로킹 실행 → 결과 큐 → <strong>틱 스레드가 프레임 경계에서 드레인</strong>. 게임 상태 변경은 반드시 틱 스레드에서만 하고, 같은 유저 요청은 같은 워커로 해시 라우팅해 차감→지급 순서 역전을 막습니다.</li>
+<li>숫자: 실전 버그: std::async 반환 future를 버리면 / 임시 future 소멸자가 완료 대기 / → 비동기가 몰래 동기가 됨</li>
+<li>Q: 이 패턴을 실제로 구현해 봤습니까?<ul>
+<li><span class="answer-line"><b>A:</b> 네, C++ 클라이언트의 HTTP 백엔드 통신(Client/Private/Network/Backend/CHttpClient.cpp)이 동형입니다. 워커에서 WinHTTP 블로킹 요청을 실행하고 결과를 mutex 보호 큐에 넣으면, 게임 루프가 매 프레임 ProcessCallbacks로 스왑-드레인해 콜백이 항상 메인 스레드에서 돕니다. std::async future 방치로 몰래 동기가 되는 함정도 직접 겪고 future 수명을 멤버 컨테이너가 소유하도록 고쳤습니다.</span></li>
+</ul>
+</li>
+<li>Q: 결제처럼 응답이 꼭 필요한 요청은요?<ul>
+<li><span class="answer-line"><b>A:</b> 비동기여도 유저 단위로는 요청-응답 상태 머신으로 직렬화하고(&#39;구매 처리 중&#39; 상태 잠금), 유실되면 안 되는 쓰기는 큐를 메모리로만 두지 않고 멱등 키를 붙여 재시도 가능한 형태로 설계합니다.</span></li>
+</ul>
+</li>
+<li>함정: 콜백을 워커 스레드에서 실행하기 — 게임 상태 변경이 두 스레드에서 일어나 락 지옥이 됩니다. 워커에는 호출 시점 스냅샷(값 복사)만 넘깁니다.</li>
+</ul>
+<h3>압박 질문 (12)</h3>
+<p><strong>1. [기초] SQL 인젝션이 뭐고, prepared statement가 그걸 어떻게 막는지 설명해 주세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 문자열 연결로 쿼리를 조립하면 유저 입력이 데이터가 아니라 SQL 코드로 해석된다(&#39; OR 1=1 --). prepared statement는 쿼리 구조를 먼저 파싱해 고정하고 파라미터는 나중에 &#39;값&#39;으로만 바인딩하므로 입력이 쿼리 구조를 바꿀 수 없다. 이스케이프 필터링은 우회 여지가 있어 바인딩이 정석. 실물 연결: 백엔드 전 쿼리가 pgx $1/$2 파라미터 바인딩.</span></li>
+<li>앵커: Services/internal/shop/repository.go — 전 쿼리 pgx $1/$2 플레이스홀더 바인딩 (문자열 연결로 조립하는 쿼리 없음)</li>
+</ul>
+<p><strong>2. [기초] 대부분의 RDB 인덱스가 해시 테이블이 아니라 B-tree인 이유는요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 해시는 등호 검색만 되고 범위·정렬·접두 검색이 불가능하다. B+tree는 정렬 상태를 유지해 BETWEEN, ORDER BY, LIKE &#39;abc%&#39;를 지원하고, 노드가 디스크 페이지 단위라 I/O 횟수가 트리 높이(보통 3–4)로 제한된다. 팬아웃이 수백이라 밑이 2가 아니라는 게 핵심.</span></li>
+<li>앵커: idx_player_stats_mmr ON player_stats(mmr DESC) — MMR 내림차순 랭킹을 리프 연결 리스트 순차 스캔으로 처리 (Services/migrations/000003)</li>
+</ul>
+<p><strong>3. [기초] INNER JOIN과 LEFT JOIN의 차이는요? 실제로 LEFT JOIN이 필요했던 쿼리가 있나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> INNER는 양쪽 다 매칭되는 행만 남기고, LEFT는 왼쪽 테이블 전체를 보존하며 오른쪽에 짝이 없으면 NULL로 채운다. 실물 연결: 상점 목록은 전체 챔피언 상품 LEFT JOIN 내 인벤토리 — 미보유 챔피언도 목록에 나와야 하므로 INNER로 짜면 &#39;보유한 것만 보이는&#39; 버그가 된다. 오른쪽 NULL 여부가 곧 보유 판정.</span></li>
+<li>앵커: Services/internal/shop/repository.go:GetStorefront — shop_items LEFT JOIN inventory로 전체 상품+보유 여부를 단일 스냅숏으로 조회</li>
+</ul>
+<p><strong>4. [심화] 전적 목록을 OFFSET 100000 LIMIT 20으로 페이징하면 왜 느려지고, 어떻게 고칩니까?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> OFFSET N은 N행을 전부 읽은 뒤 버리는 구조라 뒤 페이지로 갈수록 선형으로 느려지고, 페이징 도중 삽입이 생기면 행이 밀리거나 중복 노출된다. 대안은 커서(키셋) 페이징 — WHERE (played_at, id) &lt; (마지막으로 본 값) ORDER BY played_at DESC LIMIT 20으로 인덱스 리프에서 이어 읽는다. 정렬 키가 인덱스 정렬과 일치해야 성립하고, &#39;임의 페이지 점프&#39; 기능은 포기하는 트레이드오프.</span></li>
+<li>앵커: idx_match_history_user(user_id, played_at DESC) (Services/migrations/000004) — 유저별 최근 전적을 커서 페이징으로 이어 읽을 수 있는 인덱스</li>
+</ul>
+<p><strong>5. [심화] &#39;어제까지 빠르던 쿼리가 갑자기 느려졌어요&#39;라는 제보를 받으면 어떤 순서로 진단합니까?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 추측으로 인덱스부터 추가하지 않는다. ① EXPLAIN ANALYZE로 실행 계획과 실제 시간·행수를 확인. ② 추정 행수 vs 실제 행수의 큰 격차 = 낡은 통계 → ANALYZE. ③ 인덱스를 안 타면 컬럼 가공·암묵적 형변환·복합 인덱스 선두 컬럼 위반을 점검. ④ 조건이 대부분의 행에 매칭되면 풀 스캔이 최적일 수 있음을 인정. ⑤ 데이터 분포 변화·dead tuple 누적(VACUUM 밀림)·락 대기도 용의선상 — &#39;갑자기&#39;는 코드보다 데이터/통계가 바뀐 신호.</span></li>
+</ul>
+<p><strong>6. [실물] 당신 백엔드의 챔피언 구매(RP 차감 + 소유권 지급)를 트랜잭션 없이 두 쿼리로 짜면 정확히 어떤 사고가 나나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 차감 후 지급 전에 서버가 죽으면 RP만 증발, 순서를 바꾸면 공짜 지급. 동시에 두 요청이 오면 잔액 검사를 둘 다 통과해 이중 구매. 해법은 하나의 트랜잭션 + FOR UPDATE(또는 balance &gt;= price 조건부 UPDATE) + 원장 기록까지 같은 트랜잭션.</span></li>
+<li>앵커: Services/internal/shop/repository.go:Purchase — 가격 서버 조회 → 지갑 FOR UPDATE → 검증 → 차감 → 인벤토리 upsert → coin_transactions 원장 → COMMIT 6단계</li>
+</ul>
+<p><strong>7. [실물] 같은 계정이 같은 챔피언을 두 번 사는 걸 애플리케이션 if문이 아니라 DB로 막는다면? 실제로 어떻게 했나요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 소유권 테이블에 UNIQUE 복합 제약. 코드의 사전 검사는 동시 요청 레이스에 뚫리지만 제약은 DB가 원자적으로 보장하고, 위반 시 에러를 &#39;이미 보유&#39;로 매핑하면 된다. INSERT ... ON CONFLICT도 같은 원리이고, 결제 중복은 idempotency_key UNIQUE가 같은 패턴.</span></li>
+<li>앵커: inventory UNIQUE(user_id, item_id) (Services/migrations/000007) + payment_transactions.idempotency_key UNIQUE (000005)</li>
+</ul>
+<p><strong>8. [실물] 리플레이 접근 제어를 match_participants로 만들었죠. 그 스키마와 왜 그렇게 설계했는지 설명해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 경기 종료 시 실제 인증 참가자 명단을 match_participants(match_id, user_id)로 기록하고, 리플레이 조회 시 이 테이블로 ACL 검사. 매치와 계정의 N:M 관계를 조인 테이블로 푼 전형적 정규화이며, &#39;참가 사실&#39;이라는 진실을 한 곳에만 저장한 것.</span></li>
+<li>앵커: match_participants — PRIMARY KEY(match_id, user_id) + UNIQUE(match_id, slot) (Services/migrations/000009), 리플레이 조회가 이 테이블 JOIN으로 ACL 검사 (Services/internal/replay/repository.go)</li>
+</ul>
+<p><strong>9. [실물] SimLab의 FNV-1a 해시 게이트를 만들었죠. PostgreSQL의 hash index와 당신의 FNV-1a 사용처는 뭐가 같고 뭐가 다른가요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> 같은 점: 임의 바이트열을 고정폭 정수로 접는 균등 분산 함수라는 본질. 다른 점: hash index는 등호 검색용 버킷 매핑이라 충돌을 오버플로 버킷 페이지로 흡수하지만, 결정론 게이트는 상태 전체의 지문(체크섬)이라 충돌이 &#39;다른 상태를 같다고 오판&#39;하는 위양성이 된다. 용도가 조회 vs 무결성 검증.</span></li>
+<li>앵커: SimLab 결정론 게이트의 FNV-1a 월드 해시 (골든 해시 일치로 값 보존 증명하는 게이트)</li>
+</ul>
+<p><strong>10. [가설] 모바일 게임에서 클라가 구매 요청을 보냈는데 응답을 못 받고 타임아웃됐어요. 클라는 재시도해야 할까요?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> ① 모바일 결제 라이브 운영 경험은 없다고 선언. ② 인접 지식: 서버는 이미 처리했을 수도 안 했을 수도 있고 클라는 구분 불가 — 내 백엔드의 멱등 키 실물이 같은 문제를 다룬다. ③ 가설: 재시도는 해야 하고, 대신 서버가 같은 요청을 여러 번 받아도 한 번만 처리되게 클라 UUID 키 + UNIQUE INSERT + 이전 응답 재반환으로 멱등하게 만든다. ④ 검증: 같은 키 중복 요청을 쏘는 E2E로 한 번만 처리되는지 확인.</span></li>
+<li>앵커: payment_transactions.idempotency_key UNIQUE + FindByIdempotencyKey의 기존 거래 재응답 (Services/internal/payment/repository.go)</li>
+</ul>
+<p><strong>11. [가설] PostgreSQL의 SERIALIZABLE은 안 써 보셨죠? MVCC 스냅숏과 CAS 재시도 지식으로, 락 없이 직렬성을 어떻게 보장할지 추론해 보세요.</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> ① SERIALIZABLE 직접 사용 경험은 없다고 선언. ② 인접 지식: 스냅숏 격리가 못 잡는 건 read-write 충돌(내가 읽은 걸 남이 바꿈)이고, CAS는 &#39;읽은 값이 그대로일 때만 갱신, 실패 시 재시도&#39;. ③ 가설: 각 트랜잭션의 읽기/쓰기 집합을 추적해 위험한 의존 사이클이 생기면 한쪽을 abort시켜 재시도하게 하면 락 없이 직렬성이 나온다(실제 SSI 방식과 일치). ④ 검증: 문서로 SSI 확인 + write skew 시나리오 재현 실험으로 abort 관측.</span></li>
+<li>앵커: Chase-Lev deque의 CAS 재시도 루프 경험 — &#39;읽은 값이 그대로일 때만 갱신 + 실패 시 재시도&#39;가 낙관적 충돌 감지와 동형</li>
+</ul>
+<p><strong>12. [가설] 유저 1억 명이라 계정 DB를 샤딩했는데 &#39;친구에게 RP 선물&#39; 기능이 들어왔어요. 두 유저가 다른 샤드면 트랜잭션이 안 되는데 어떻게 풀죠?</strong></p>
+<ul>
+<li><span class="answer-line"><b>답:</b> ① 샤딩 운영 경험은 없다고 선언. ② 인접 지식: 유저 단위 트랜잭션은 샤드 안에서 닫힌다는 원칙과 멱등 재시도 실물. ③ 가설: 단일 트랜잭션을 포기하고 — 차감을 먼저 커밋하며 &#39;보낼 선물&#39; 레코드를 남긴 뒤, 수신 샤드 지급을 멱등 재시도로 밀어붙이고, 실패가 확정되면 보상(환불) 트랜잭션 — 사가 패턴의 재발명. ④ 검증: 중간 상태(차감됐지만 미지급)가 관측 가능함을 인정하고, 각 크래시 지점별 재실행 테스트로 최종 수렴을 확인.</span></li>
+</ul>
+<h3>발화 수위 (도메인)</h3>
+<ul>
+<li>상용 라이브 DB 운영 경험 없음 — &#39;운영했다&#39; 금지, &#39;로컬 Docker(PostgreSQL/Redis/MinIO) E2E로 검증했다&#39; 수위 유지. 개발용 인증(WINTERS_DEV_AUTH_ENABLED)도 로컬 계약임을 명시.</li>
+<li>C++ 게임 서버가 DB를 직접 붙는 구조가 아님 — DB는 Go 백엔드(Services/) 소관이고, GameRoom sessionId와 백엔드 user_id의 브리지는 계획 단계(Phase 10B)라고 정직하게 말한다.</li>
+<li>샤딩·레플리케이션·SERIALIZABLE·이벤트 소싱은 실물 없음 — &#39;안 써봤다&#39; 선언 후 추론 수위로만. &#39;해봤다&#39; 발화는 꼬리 질문 한 번에 반증된다.</li>
+<li>자기 코드 결함 3종(GetTop N+1 · users 중복 인덱스 · 랭킹 이중 쓰기 불일치 창)은 지적당하기 전에 먼저 자백 — 숨기면 코드 열람 한 번에 반증되고, 먼저 말하면 자기 감사 능력이 된다.</li>
+<li>매치메이킹은 Redis 대기열이 아니라 즉시 입장 Custom Lobby(Postgres, matches 행 FOR UPDATE) 구조 — &#39;MMR 큐/대규모 매칭 처리&#39; 주장 금지. 리플레이 ACL은 매치메이킹이 아니라 경기 종료 artifact의 match_participants에서 생성된다고 말한다.</li>
+</ul>
+<h3>직전 스캔</h3>
+<ol>
+<li>B+tree: 팬아웃 500 → 깊이 3 = 1.25억 행, 1억 행 I/O 3–4회 (이진트리면 log₂(1억) ≈ 27회)</li>
+<li>페이지 = PG 8KB / InnoDB 16KB · 커밋 = WAL fsync 시점 · PITR = 베이스 백업 + WAL 재생(크로노 브레이크 동형)</li>
+<li>격리 4단계 RU→RC→RR→S, dirty→non-repeatable(값)→phantom(집합) 순 차단 · PG 기본 RC, InnoDB 기본 RR</li>
+<li>MVCC = 읽기·쓰기 상호 비차단, 쓰기-쓰기는 여전히 락 → FOR UPDATE가 남는 이유 · dead tuple은 VACUUM</li>
+<li>구매 6단계: 가격 서버조회 → FOR UPDATE → 검증 → 차감 → upsert → 원장 → COMMIT (Purchase 실물)</li>
+<li>멱등성 = 클라 UUID 키 + UNIQUE 제약 + 이전 응답 재반환, 키 기록은 본 처리와 같은 트랜잭션</li>
+<li>데드락 예방 = 락 획득 순서 통일(user_id 오름차순), PG 40P01 잡아서 지수 백오프 재시도</li>
+<li>Redis = 인메모리 + 단일 스레드(명령 원자적), O(N) 명령 하나가 전체 블로킹 → KEYS 금지·SCAN 사용</li>
+<li>Sorted Set = skip list + hash, ZADD/ZREVRANK O(log N) ≈ 20스텝(100만 유저) · 원본=DB, Redis=사본+SyncFromDB</li>
+<li>커넥션 풀: PG max_connections 기본 100 · 사이징 코어×2+스핀들 · 인스턴스 수×풀 크기 ≤ max_connections</li>
+<li>튜닝 순서: 인덱스 → 복제본 → 캐시 → 파티셔닝 → 샤딩 (샤딩 먼저 말하면 감점)</li>
+<li>자백 3종 선제: GetTop N+1 / users 중복 인덱스 / 랭킹 이중 쓰기 — 지적당하기 전에 먼저 말한다</li>
+</ol>
+</div>
+    </section>
+    </div>
+  </main>
+  <script>
+    (() => {
+      const search = document.getElementById('search');
+      const answerButton = document.getElementById('answers');
+      const units = [...document.querySelectorAll('.qa-card')];
+      const sections = [...document.querySelectorAll('.domain-section')];
+      const easyModeButton = document.getElementById('easyMode');
+      let answersHidden = false;
+
+      const setEasyMode = (enabled) => {
+        document.body.classList.toggle('easy-only', enabled);
+        easyModeButton.textContent = enabled ? 'SHOW DEEP DIVE' : 'SHOW EASY GUIDE';
+        if (enabled) window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      document.querySelectorAll('[data-mode-switch]').forEach((button) => {
+        button.addEventListener('click', () => {
+          setEasyMode(!document.body.classList.contains('easy-only'));
+        });
+      });
+
+      answerButton.addEventListener('click', () => {
+        answersHidden = !answersHidden;
+        document.body.classList.toggle('answers-hidden', answersHidden);
+        answerButton.textContent = answersHidden ? 'SHOW ANSWERS' : 'HIDE ANSWERS';
+      });
+
+      const expandButton = document.getElementById('expand');
+      if (expandButton) {
+        expandButton.addEventListener('click', () => {
+          const shouldOpen = expandButton.textContent === 'EXPAND ALL';
+          units.forEach((unit) => { unit.open = shouldOpen; });
+          expandButton.textContent = shouldOpen ? 'COLLAPSE ALL' : 'EXPAND ALL';
+        });
+      }
+
+      document.getElementById('theme').addEventListener('click', () => {
+        document.body.classList.toggle('dark');
+        document.getElementById('theme').textContent =
+          document.body.classList.contains('dark') ? 'LIGHT' : 'DARK';
+      });
+      document.getElementById('print').addEventListener('click', () => window.print());
+
+      search.addEventListener('input', () => {
+        const query = search.value.trim().toLocaleLowerCase('ko-KR');
+        if (query) setEasyMode(false);
+        let visible = 0;
+        if (units.length) {
+          units.forEach((unit) => {
+            const match = !query || unit.textContent.toLocaleLowerCase('ko-KR').includes(query);
+            unit.classList.toggle('search-hidden', !match);
+            if (match) visible += 1;
+          });
+          sections.forEach((section) => {
+            const matches = section.querySelectorAll('.qa-card:not(.search-hidden)').length;
+            section.classList.toggle('search-hidden', Boolean(query) && matches === 0);
+          });
+        } else {
+          sections.forEach((section) => {
+            const match = !query || section.textContent.toLocaleLowerCase('ko-KR').includes(query);
+            section.classList.toggle('search-hidden', !match);
+            if (match) visible += 1;
+          });
+        }
+        document.getElementById('noResults').style.display = query && visible === 0 ? 'block' : 'none';
+      });
+
+      search.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          search.value = '';
+          search.dispatchEvent(new Event('input'));
+          search.blur();
+        }
+        if (event.key === 'Enter') {
+          const target = document.querySelector('.qa-card:not(.search-hidden), .domain-section:not(.search-hidden)');
+          if (target) {
+            if (target.tagName === 'DETAILS') target.open = true;
+            target.scrollIntoView({ block: 'center' });
+          }
+        }
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === '/' && document.activeElement !== search) {
+          event.preventDefault();
+          search.focus();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

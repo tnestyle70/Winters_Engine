@@ -1,0 +1,100 @@
+{
+  "generatedAt": "2026-07-23T08:46:14.862Z",
+  "generator": "Tools/Harness/BuildDefense1000Html.cjs",
+  "output": {
+    "path": ".md/이력서/html/2026-07-23_기본기_면접_완전방어_출력포털.html",
+    "bytes": 1976940,
+    "sha256": "6748dde6c6cfdc802d841d8c40bffa64baf241074884e819377d376b33c36949"
+  },
+  "embeddedDocumentCount": 8,
+  "sourceBytes": 822440,
+  "sourceLines": 4860,
+  "expectedCounts": {
+    "foundationQuestions": 598,
+    "defenseTopics": 250,
+    "labs": 40,
+    "reviewRows": 10
+  },
+  "sources": [
+    {
+      "id": "index",
+      "title": "완전 방어 1000 인덱스",
+      "source": ".md/interview/defense-1000/00_INDEX.md",
+      "kind": "markdown",
+      "bytes": 4306,
+      "lines": 68,
+      "records": null,
+      "sha256": "4a2ebbbecb79e2146733b1cfbb49134bad0b351c31a504f588cd176275cb56f9"
+    },
+    {
+      "id": "completion",
+      "title": "기본기에서 면접 답변까지",
+      "source": ".md/interview/defense-1000/04_FOUNDATION_TO_INTERVIEW_COMPLETION.md",
+      "kind": "markdown",
+      "bytes": 22077,
+      "lines": 458,
+      "records": null,
+      "sha256": "bccb8efe91e8de06816f2c0327fa69a57278aed22cd1c84866b3bcc784ab9820"
+    },
+    {
+      "id": "first-200",
+      "title": "1차 방어 P0 200문항",
+      "source": ".md/interview/defense-1000/03_FIRST_200.md",
+      "kind": "markdown",
+      "bytes": 93228,
+      "lines": 614,
+      "records": null,
+      "sha256": "e7068d2f626aec30065ad69dee706b8543122e4e7d8ac7ed912cbeda3d15cc45"
+    },
+    {
+      "id": "question-bank",
+      "title": "완전 방어 1000문항",
+      "source": ".md/interview/defense-1000/01_QUESTION_BANK_1000.md",
+      "kind": "markdown",
+      "bytes": 460416,
+      "lines": 2814,
+      "records": null,
+      "sha256": "8af89ee75860e10fe9d621e1ae9643500977c20f3df2f29bedb18a315671d09e"
+    },
+    {
+      "id": "defense-ledger",
+      "title": "250주제 방어 원장",
+      "source": ".md/interview/defense-1000/02_DEFENSE_LEDGER.csv",
+      "kind": "defense-ledger",
+      "bytes": 110351,
+      "lines": 252,
+      "records": 250,
+      "sha256": "f26808f97017ee288ab417403f68214786f19877821363d88c158b0742a7570b"
+    },
+    {
+      "id": "foundation-ledger",
+      "title": "기본기 598문항 원장",
+      "source": ".md/interview/defense-1000/05_FOUNDATION_598_LEDGER.csv",
+      "kind": "foundation-ledger",
+      "bytes": 117553,
+      "lines": 600,
+      "records": 598,
+      "sha256": "7aba3f0e216a527147b767c4e6ca0623e771752bca8ddba3bdf6a3ae6f6007f5"
+    },
+    {
+      "id": "labs",
+      "title": "AI-OFF 재구현 40 Labs",
+      "source": ".md/interview/defense-1000/07_BUILD_FROM_SCRATCH_40_LABS.csv",
+      "kind": "labs",
+      "bytes": 13775,
+      "lines": 42,
+      "records": 40,
+      "sha256": "69a24a5c34f15a513443a38d7f4e9d2e104dd2f0e4a5de83b291cbe82b754395"
+    },
+    {
+      "id": "review-log",
+      "title": "코드 리뷰·면접 신호 로그",
+      "source": ".md/interview/defense-1000/06_CODE_REVIEW_AND_INTERVIEW_SIGNAL_LOG.csv",
+      "kind": "review-log",
+      "bytes": 734,
+      "lines": 12,
+      "records": 10,
+      "sha256": "59f905610bb2b1b828c9c9229c706da6e42bfef16f04253d51255ef62c1e5c8a"
+    }
+  ]
+}

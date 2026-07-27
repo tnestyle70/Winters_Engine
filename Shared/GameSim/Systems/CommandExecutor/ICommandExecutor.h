@@ -75,6 +75,7 @@ enum class eCommandKind : uint8_t
     CompanionCommand = 11,
     PracticeControl = 12,
     ReorderItem = 13,
+    TeamPing = 14,
 };
 
 enum class eCompanionCommandMode : uint16_t
@@ -111,7 +112,16 @@ enum class ePracticeOperation : uint16_t
     ApplyStructureStatOverride = 23,
     ClearStructureStatOverrides = 24,
     ReloadGameplayDefinitions = 25,
-    Count = 26,
+    ApplyJungleStatOverride = 26,
+    ClearJungleStatOverrides = 27,
+    ApplyRespawnTimeOverride = 28,
+    ClearRespawnTimeOverrides = 29,
+    ApplyMinionStatOverride = 30,
+    ClearMinionStatOverrides = 31,
+    RefillJungleHealth = 32,
+    ResetJungleMonster = 33,
+    ClearObjectiveBuffs = 34,
+    Count = 35,
 };
 
 // ApplyChampionStatOverride: slot = eChampionStatOverrideId, value = 대체값, targetNet 지정 가능.
@@ -155,6 +165,27 @@ enum class eStructureStatOverrideId : uint8_t
     NexusMaxHp = 3,
     TurretAttackDamage = 4,
     Count = 5,
+};
+
+// ApplyJungleStatOverride: slot = eJungleStatOverrideId, value = 대체값. 전 정글몹 일괄.
+//   MaxHp 는 죽어 리스폰 대기 중인 캠프에도 적용된다(리스폰이 컴포넌트 캐시 체력으로 힐하므로).
+// ClearJungleStatOverrides: 정의 팩 jungleCamps(subKind 매칭)로 복원.
+enum class eJungleStatOverrideId : uint8_t
+{
+    None = 0,
+    MaxHp = 1,
+    AttackDamage = 2,
+    Count = 3,
+};
+
+// ApplyMinionStatOverride: flags = lane minion role (0..3),
+// slot = eMinionStatOverrideId, value = practice-only final value.
+// ClearMinionStatOverrides restores active pack values including time growth.
+enum class eMinionStatOverrideId : uint8_t
+{
+    None = 0,
+    AttackDamage = 1,
+    Count = 2,
 };
 
 enum class eItemStatOverrideField : uint8_t

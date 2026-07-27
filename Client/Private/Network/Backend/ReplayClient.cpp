@@ -138,9 +138,11 @@ namespace
 	{
 		ReplayDownloadResult result{};
 		result.replayId = item.replayId;
+		result.perspectiveNetId = item.perspectiveNetId;
 		if (!CReplayLibrary::IsSafeAccountKey(accountUserID) ||
 			!IsSafeID(item.replayId) || !IsSafeID(item.matchId) ||
-			item.sizeBytes == 0u || item.checksumSha256.size() != 64u)
+			item.sizeBytes == 0u || item.checksumSha256.size() != 64u ||
+			item.perspectiveNetId == 0u)
 		{
 			result.error = "invalid replay metadata";
 			return result;
@@ -303,13 +305,19 @@ namespace
 			: 0u;
 		if (cryptoStatus < 0 || !outputGood || !validPrefix ||
 			formatVersion != static_cast<u16_t>(item.formatVersion) ||
-			DigestToHex(digest) != item.checksumSha256 ||
-			!MoveFileExW(
-				temporary.c_str(), destination.c_str(),
-				MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+			DigestToHex(digest) != item.checksumSha256)
 		{
 			std::filesystem::remove(temporary, fileError);
 			result.error = "downloaded replay failed integrity validation";
+			return result;
+		}
+		if (!CReplayLibrary::PublishAccountReplayCache(
+			temporary.wstring(),
+			destination.wstring(),
+			item.perspectiveNetId,
+			result.error))
+		{
+			std::filesystem::remove(temporary, fileError);
 			return result;
 		}
 
@@ -385,6 +393,8 @@ void CReplayClient::ListMine(ReplayPageCallback callback)
 				item.formatVersion = value.value("format_version", 0);
 				item.tickRate = value.value("tick_rate", 0);
 				item.recordCount = value.value("record_count", 0ull);
+				item.perspectiveNetId =
+					value.value("perspective_net_id", 0u);
 				item.createdAt = value.value("created_at", "");
 				item.downloaded = value.value("downloaded", false);
 				if (!item.replayId.empty() && item.status == "ready")

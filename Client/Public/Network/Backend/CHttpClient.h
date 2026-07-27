@@ -34,6 +34,7 @@ public:
 
 	void AsyncGet(const string& path, HttpCallback callback);
 	void AsyncPost(const string& path, const string& jsonBody, HttpCallback callback);
+	void AsyncDelete(const string& path, HttpCallback callback);
 
 	void ProcessCallbacks();
 

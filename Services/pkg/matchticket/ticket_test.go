@@ -19,7 +19,7 @@ func TestIssueVerifyRoundTrip(t *testing.T) {
 
 	matchID := uuid.New()
 	userID := uuid.New()
-	ticket, err := signer.Issue(matchID, userID, matchID.String())
+	ticket, err := signer.Issue(matchID, userID, matchID.String(), 7)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,8 @@ func TestIssueVerifyRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if claims.MatchID != matchID || claims.UserID != userID || claims.GameSessionID != matchID.String() {
+	if claims.MatchID != matchID || claims.UserID != userID ||
+		claims.GameSessionID != matchID.String() || claims.Generation != 7 {
 		t.Fatalf("unexpected claims: %+v", claims)
 	}
 }
@@ -41,7 +42,7 @@ func TestVerifyRejectsTampering(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ticket, err := signer.Issue(uuid.New(), uuid.New(), uuid.New().String())
+	ticket, err := signer.Issue(uuid.New(), uuid.New(), uuid.New().String(), 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +67,7 @@ func TestVerifyRejectsExpiry(t *testing.T) {
 	}
 	now := time.Unix(1_700_000_000, 0)
 	signer.now = func() time.Time { return now }
-	ticket, err := signer.Issue(uuid.New(), uuid.New(), uuid.New().String())
+	ticket, err := signer.Issue(uuid.New(), uuid.New(), uuid.New().String(), 1)
 	if err != nil {
 		t.Fatal(err)
 	}

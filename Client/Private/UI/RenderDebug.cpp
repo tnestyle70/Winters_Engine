@@ -1,5 +1,5 @@
 #include "UI/RenderDebug.h"
-#include "Scene/Scene_InGame.h"
+#include "Scene/InGame/Scene_InGame.h"
 
 #pragma push_macro("new")
 #undef new

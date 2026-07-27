@@ -9,14 +9,14 @@
       "shader": "Shaders/Mesh3D.hlsl",
       "visibilityStates": [
         {
-          "name": "Destroyed",
+          "name": "Alive",
           "submeshIndex": 0,
-          "visibleWhenDestroyed": true
+          "visibleWhenDestroyed": false
         },
         {
-          "name": "Alive",
+          "name": "Destroyed",
           "submeshIndex": 1,
-          "visibleWhenDestroyed": false
+          "visibleWhenDestroyed": true
         }
       ]
     },
@@ -28,14 +28,14 @@
       "shader": "Shaders/Mesh3D.hlsl",
       "visibilityStates": [
         {
-          "name": "Destroyed",
+          "name": "Alive",
           "submeshIndex": 0,
-          "visibleWhenDestroyed": true
+          "visibleWhenDestroyed": false
         },
         {
-          "name": "Alive",
+          "name": "Destroyed",
           "submeshIndex": 1,
-          "visibleWhenDestroyed": false
+          "visibleWhenDestroyed": true
         }
       ]
     },
@@ -304,6 +304,7 @@
       "team": 0,
       "mesh": "Texture/Object/Minion_Order/Siege/order_siege_textured.wmesh",
       "shader": "Shaders/Mesh3D.hlsl",
+      "visualScaleMultiplier": 1.5,
       "textureAllMeshes": ""
     },
     {
@@ -344,6 +345,7 @@
       "team": 1,
       "mesh": "Texture/Object/Minion_Chaos/siege/chaos_siege_textured.wmesh",
       "shader": "Shaders/Mesh3D.hlsl",
+      "visualScaleMultiplier": 1.5,
       "textureAllMeshes": ""
     },
     {

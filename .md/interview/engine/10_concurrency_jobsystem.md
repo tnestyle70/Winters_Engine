@@ -1,6 +1,6 @@
 # 10. 동시성 구조 · JobSystem — Chase-Lev Work-Stealing과 "끄는 용기"
 
-> **상태 동기화 (2026-07-11)**: “껐던 날”은 2026-04-23의 역사적 대응이다. 현재 Client JobSystem은 active ThreadOnly이고 Main-push race 경로는 수정됐다. FiberShell은 컴파일됐지만 live enable 호출이 없으며 FiberFull/Server 통합/전용 stress는 미완료다. 상세 근거는 [2026-07-11 상태 감사](../../plan/2026-07-11_JOB_SYSTEM_CHASE_LEV_FIBER_STATE_AUDIT.md)를 따른다.
+> **현재 상태 정정 (2026-07-19)**: “껐던 날”은 2026-04-23의 역사적 대응이다. 현재 Client JobSystem은 active ThreadOnly이고 Main-push race 경로는 수정됐다. 이후 FiberFull의 worker당 64-Fiber pool·counter wait/resume과 Server lifecycle/startup probe까지 구현·stress 검증됐다. 다만 production Server GameRoom workload Submit은 0곳이며 Client Scheduler Frame 개선도 미입증이다. 최신 쉬운 설명과 수치는 [CONQUEST 06](CONQUEST_06_JOBSYSTEM_SCHEDULER.md)을 정본으로 본다.
 >
 > 면접 대본 + 지식 베이스. 코드 문법(atomic/memory_order/thread_local 자체)은 `.md/interview/cpp/09_concurrency.md` 담당. 여기서는 **구조, 의사결정, 사고와 해결**만 다룬다.
 
@@ -137,7 +137,7 @@ if (t_iWorkerIdx >= 0 && static_cast<std::uint32_t>(t_iWorkerIdx) < N)
 }
 ```
 
-`thread_local t_iWorkerIdx`(비-worker는 -1)가 "너는 owner인가"를 판정하고, owner가 아니면 절대 deque를 만지지 못하게 **경로 자체를 막았다**. 모든 제출을 `EnqueueJob` 단일 진입점으로 통합해 우회로도 없앴다 (`PushToSomeDeque`는 wrapper로 격하).
+`thread_local t_iWorkerIdx`와 owning JobSystem identity가 "너는 이 deque의 owner인가"를 판정하고, owner가 아니면 절대 deque bottom을 만지지 못하게 **경로 자체를 막았다**. 모든 제출은 `EnqueueJob` 단일 진입점에서 owner worker면 local deque, Main·외부·foreign worker·overflow면 global queue로 보낸다. 과거 `PushToSomeDeque` 경로는 현재 코드에 남아 있지 않다.
 
 **면접 포인트**: "lock-free 자료구조의 버그는 코드 한 줄이 아니라 **불변식 위반**입니다. Chase-Lev 논문의 전제(single owner)를 제 호출부가 깼고, 수정도 ordering 튜닝이 아니라 불변식을 코드 구조로 강제하는 방향이었습니다."
 
@@ -168,8 +168,8 @@ if (t_iWorkerIdx >= 0 && static_cast<std::uint32_t>(t_iWorkerIdx) < N)
 
 ## ⑤ 향후 개선 방향
 
-1. **FiberShell → 진짜 fiber 협조 스케줄링**. 현재 `eJobExecutionMode::FiberShell`은 잡을 fiber 위에서 실행하고 즉시 복귀하는 셸까지만 구현돼 있다(`Engine/Private/Core/JobSystem.cpp`의 `TryExecuteItemOnFiber`/`FiberShellEntry`, `t_bInsideJobFiber` 재진입 방지). 다음 단계는 `WaitForCounter`를 fiber yield로 바꿔 대기 중인 잡이 스레드를 점유하지 않게 하는 것. public API(Submit/WaitForCounter)는 처음부터 내부 교체를 견디도록 고정해 뒀다 — 헤더 주석 "Phase 5-B 에서 내부가 Fiber 로 교체되어도 public API 불변".
-2. **Fiber×IOCP 서버 통합**. 현 서버는 IOCP worker 4 + Tick 스레드 1 + JobSystem 미사용 구조다(`.md/TODO/05-07/Server/12_CURRENT_SERVER_CONCURRENCY_AUDIT.md`의 스레드 지도). 채택한 방향은 "IOCP worker는 fiber화하지 않는다" — completion은 큐로 넘기고 Tick fiber가 소비, Tick 스레드는 main-like(`t_iWorkerIdx == -1`)로 남긴다. IOCP는 OS blocking wait가 본체라 fiber화 이득이 없고, 시뮬레이션 쪽만 fiber로 병렬화하는 게 **결정론(같은 입력 → byte-exact snapshot)**을 지키기 쉽다. 결정성 검증이 이 통합의 최우선 게이트다.
+1. **FiberFull의 제품 채택 판정**. 현재 `FiberShell`뿐 아니라 worker당 64개 pooled Fiber, counter suspend/resume, origin-worker inbox를 갖춘 `FiberFull`까지 구현됐다. 다음 단계는 기능 구현이 아니라 동일 workload의 ThreadOnly/FiberFull 반복 측정과 result hash parity로 실제 채택 여부를 정하는 것이다.
+2. **Server의 첫 실제 workload 연결**. Server는 process-global JobSystem과 startup 2-job probe까지 사용하지만 권위 GameRoom은 직렬이다. IOCP worker를 Fiber로 바꾸는 것이 아니라, Tick single-writer가 immutable replication DTO를 만든 뒤 recipient encode만 JobSystem에 제출하고 결과를 정렬 병합하는 방향이 현재 우선 후보다.
 3. **deque 동적 확장**: 고정 4096이 넘치면 GlobalQueue로 우회하는 현 구조는 동작은 하지만 overflow 시 Main 경로와 같은 락을 탄다. Chase-Lev circular array growth가 정석.
 4. **steal 전략**: 현재 실패 시 victim 1명만 랜덤 시도 후 1ms 대기. 부하가 몰릴 때 victim 여러 명 순회 후 대기로 바꾸면 tail latency가 줄 여지가 있다 — 단, 이것도 counter 계측으로 증명한 뒤에.
 5. **접근권 선언 커버리지 확대**: `UnknownWritesAll` 기본값에 남아 있는 시스템이 많을수록 배치가 쪼개진다. 시스템별 DescribeAccess를 채우는 것 자체가 저비용 최적화다.
@@ -186,7 +186,7 @@ if (t_iWorkerIdx >= 0 && static_cast<std::uint32_t>(t_iWorkerIdx) < N)
 ### Q2. "lock-free 자료구조에서 겪은 가장 어려운 버그는?"
 
 **답변 골격**: §4.1 그대로. 핵심 문장 — "Chase-Lev의 single-owner 불변식을 제 호출부(Main push)가 깼습니다. 증상은 데드락도 크래시도 아닌 hang이었고, 재현 조건이 '루트 엔티티 16개 이상'이라는 콘텐츠 상태였습니다. 수정은 ordering 튜닝이 아니라 thread_local worker 식별 + 비-owner는 전역 큐로 우회라는 **경로 차단**이었습니다."
-**꼬리질문 대비**: "왜 hang이 됐는지 메커니즘은?" → worker Pop이 빈 deque로 오인 → counter 미감소 → help-stealing WaitForCounter가 영원히 스핀. "지금 그 함수는?" → `PushToSomeDeque`는 `EnqueueJob` wrapper로 격하, 제출 진입점 단일화.
+**꼬리질문 대비**: "왜 hang이 됐는지 메커니즘은?" → worker Pop이 빈 deque로 오인 → counter 미감소 → help-stealing WaitForCounter가 영원히 스핀. "지금 그 함수는?" → 과거 `PushToSomeDeque`는 제거됐고 `EnqueueJob`이 제출 진입점을 단일화한다.
 
 ### Q3. "race를 발견했는데 왜 고치지 않고 껐습니까? 후퇴 아닌가요?"
 
@@ -230,8 +230,8 @@ if (t_iWorkerIdx >= 0 && static_cast<std::uint32_t>(t_iWorkerIdx) < N)
 
 ### Q10. "Fiber는 왜 도입하려고 하나요? 서버 IOCP와는 어떻게 통합합니까?"
 
-**답변 골격**: 스레드 context switch는 커널 진입 포함 ~1μs, fiber 전환은 유저 모드 레지스터 교환 ~수십 ns 수준이라, "잡이 잡을 기다리는" fork-join 중첩이 깊어질수록 fiber yield가 이긴다. 통합 원칙은 '전부 fiber화'가 아니라 경계 선정: IOCP worker는 OS blocking wait가 본체라 fiber화 대상이 아니고, completion을 큐로 넘겨 Tick fiber가 소비한다. Tick 스레드는 main-like로 남겨 JobSystem 규약(t_iWorkerIdx==-1 → 전역 큐)을 그대로 탄다. 최우선 검증 게이트는 결정론 — 같은 입력에서 byte-exact snapshot이 나와야 병렬화가 합격이다.
-**꼬리질문 대비**: "fiber의 함정?" → fiber yield 중 mutex를 들고 있으면 같은 스레드의 다음 fiber가 같은 락을 기다리는 self-deadlock — lock 구간에서는 yield 금지 규약이 필요하다. 현 FiberShell 단계는 yield가 없어 이 함정이 아직 봉인돼 있다는 것까지 아는 게 포인트.
+**답변 골격**: Fiber는 thread보다 무조건 빠른 것이 아니라, job이 다른 Counter를 기다리는 nested fork/join에서 현재 stack을 park하고 같은 OS worker가 다른 job을 진행하게 하는 도구다. Winters는 worker당 64개 pooled Fiber와 origin-worker wait/resume까지 구현했다. Server 통합 원칙은 IOCP worker를 Fiber화하는 것이 아니라 transport completion은 owned queue로 넘기고 권위 Tick은 single-writer로 유지하며, Tick 뒤 immutable replication encode 같은 독립 CPU work만 JobSystem에 제출하는 것이다. 합격 조건은 같은 입력의 byte/hash parity와 Release 반복 측정이다.
+**꼬리질문 대비**: "fiber의 함정?" → yield 중 thread-affine mutex를 들고 있으면 같은 OS thread의 다른 Fiber가 그 lock을 기다리는 self-deadlock이 생길 수 있다. mutable `thread_local`도 Fiber별 상태로 착각하면 안 되며, 현재 FiberFull은 cross-worker migration 대신 origin-worker resume을 사용한다.
 
 ---
 

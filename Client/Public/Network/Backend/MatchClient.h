@@ -6,7 +6,7 @@ NS_BEGIN(Client)
 
 struct MatchStatus
 {
-    string  status;     // "queued", "matched"
+    string  status;     // "matched", "none"
     string  matchId;
     string  gameSessionId;
     string  host;

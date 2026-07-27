@@ -1,0 +1,324 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="00. Server">
+      <UniqueIdentifier>{F3000001-0000-0000-0000-000000000001}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="01. Network">
+      <UniqueIdentifier>{F3000002-0000-0000-0000-000000000002}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game">
+      <UniqueIdentifier>{F3000003-0000-0000-0000-000000000003}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="01. Network\03. FrameParser">
+      <UniqueIdentifier>{166375FE-D7BE-4FD9-BCDA-AA2032F1A8A8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\05. SnapshotBuilder">
+      <UniqueIdentifier>{BCBC07CB-8394-47AA-AAD7-CB38D3EA65C8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="03. Security">
+      <UniqueIdentifier>{738db38b-4ec3-49be-a237-c6146224f7b8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\00. GameRoom">
+      <UniqueIdentifier>{e8d7fde5-a0bf-4898-b8aa-f9bd38d795a0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="01. Network\00. IOCP">
+      <UniqueIdentifier>{7eb2fe60-5b64-4d45-90c4-df8ae9c85534}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="01. Network\02. PacketDispatcher">
+      <UniqueIdentifier>{b6a75512-0a54-4d07-b889-e2dcc2be8865}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="01. Network\04. UDP">
+      <UniqueIdentifier>{0c6fcf5f-114b-4a27-b18c-d0fe829ad9c2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="03. Security\01. LagCompensation">
+      <UniqueIdentifier>{7fe2d4f8-1ef7-4561-a8d4-a8c755f86e3c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="01. Network\01. Session">
+      <UniqueIdentifier>{17e3f816-3242-453a-a3a3-9a0585587372}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="01. Network\01. Session\Session">
+      <UniqueIdentifier>{4ad5fd4f-640e-4ff7-b235-de2697a00b3a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\07. Replay">
+      <UniqueIdentifier>{069e34a5-0d19-40ce-822f-fe81ca644493}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\08. Minion">
+      <UniqueIdentifier>{deb03043-cfe9-4077-ad00-e182e3f3f0e0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\08. Minion\00. FlowField">
+      <UniqueIdentifier>{7fa9d324-1217-4c06-89c9-1c3b8ccb6297}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\08. Minion\01. WaveRuntime">
+      <UniqueIdentifier>{09aebc7b-c72a-45d9-929f-7da0c7d6aeec}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\08. Minion\02. Tuning">
+      <UniqueIdentifier>{63f5cfcc-6e33-4d95-8c20-f842aab6f71f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\09. ChampionAI">
+      <UniqueIdentifier>{cef0969f-6959-4dc1-a994-d574d8dc102c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\10. ServerEntry">
+      <UniqueIdentifier>{0d365187-c296-40e6-9df2-160d0fd4a735}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\00. GameRoom\00. Tick">
+      <UniqueIdentifier>{21249159-74fd-413c-a785-4e814fa4f476}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\00. GameRoom\01. Replication">
+      <UniqueIdentifier>{3eace799-d38c-44ba-bb1a-a82a1b13676c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\00. GameRoom\02. Commands">
+      <UniqueIdentifier>{d4e0d030-5712-4f16-9a14-ff3a3a40cb5c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\00. GameRoom\03. Lobby">
+      <UniqueIdentifier>{6a485496-9695-4bf8-b6f1-05f2e2627225}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\00. GameRoom\04. SmokeRoster">
+      <UniqueIdentifier>{238c7517-52a4-4467-8155-29a61d97ec75}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\00. GameRoom\05. Nav">
+      <UniqueIdentifier>{8f2c1a3e-7d94-4b06-9c3a-51e8f0a72d41}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\00. GameRoom\06. Internal">
+      <UniqueIdentifier>{c47b9e02-3a61-48d5-b7f2-90ad64c81e53}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\00. GameRoom\07. Spawn">
+      <UniqueIdentifier>{1be64d7a-92f5-4c38-a0d1-7e35b9c4f862}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\00. GameRoom\08. UnitAI">
+      <UniqueIdentifier>{4d92f0b6-8c17-4e5a-b3d8-26f1a09e7c54}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\00. GameRoom\09. Projectiles">
+      <UniqueIdentifier>{75c8e1f4-6b29-4d07-8a3c-f29d50b16e87}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\00. GameRoom\10. WorldBootstrap">
+      <UniqueIdentifier>{49f51a4e-7e48-4b7b-8de9-f3a090d06063}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="04. Data">
+      <UniqueIdentifier>{5fbb6353-a7c8-4b67-82ea-03780a8cf9c2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="04. Data\00. Generated">
+      <UniqueIdentifier>{24cbaee0-1e96-47c5-a004-0b7ffd9e54fe}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="02. Game\11. Factory">
+      <UniqueIdentifier>{453de71a-9e20-4a20-b6e1-41b07a01c3f4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="04. Data\01. ThirdParty">
+      <UniqueIdentifier>{990092fc-5423-4470-aa51-29408d4beaa2}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\Private\main.cpp">
+      <Filter>00. Server</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\GameRoom.cpp">
+      <Filter>02. Game\00. GameRoom</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\IOCPCore.cpp">
+      <Filter>01. Network\00. IOCP</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\PacketDispatcher.cpp">
+      <Filter>01. Network\02. PacketDispatcher</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\ServerSessionHub.cpp">
+      <Filter>01. Network\01. Session</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Session_Manager.cpp">
+      <Filter>01. Network\01. Session</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Security\LagCompensation.cpp">
+      <Filter>03. Security\01. LagCompensation</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\SnapshotBuilder.cpp">
+      <Filter>02. Game\05. SnapshotBuilder</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\FrameParser.cpp">
+      <Filter>01. Network\03. FrameParser</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\Session.cpp">
+      <Filter>01. Network\01. Session\Session</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Network\UdpIocpCore.cpp">
+      <Filter>01. Network\04. UDP</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Shared\Network\UdpReliabilityChannel.cpp">
+      <Filter>01. Network\04. UDP</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\ReplayRecorder.cpp">
+      <Filter>02. Game\07. Replay</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Backend\ReplayUploadQueue.cpp">
+      <Filter>02. Game\07. Replay</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\ServerMinionFlowField.cpp">
+      <Filter>02. Game\08. Minion\00. FlowField</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\ServerMinionWaveRuntime.cpp">
+      <Filter>02. Game\08. Minion\01. WaveRuntime</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\GameRoomChampionAI.cpp">
+      <Filter>02. Game\09. ChampionAI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\ServerAICommandProducer.cpp">
+      <Filter>02. Game\09. ChampionAI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\ServerEntry.cpp">
+      <Filter>02. Game\10. ServerEntry</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\GameRoomTick.cpp">
+      <Filter>02. Game\00. GameRoom\00. Tick</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\GameRoomReplication.cpp">
+      <Filter>02. Game\00. GameRoom\01. Replication</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\ReplicationEmitter.cpp">
+      <Filter>02. Game\00. GameRoom\01. Replication</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\GameRoomCommands.cpp">
+      <Filter>02. Game\00. GameRoom\02. Commands</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\CommandIngress.cpp">
+      <Filter>02. Game\00. GameRoom\02. Commands</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\SessionBinding.cpp">
+      <Filter>02. Game\00. GameRoom\02. Commands</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\GameRoomLobby.cpp">
+      <Filter>02. Game\00. GameRoom\03. Lobby</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\LobbyAuthority.cpp">
+      <Filter>02. Game\00. GameRoom\03. Lobby</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\GameRoomSmokeRoster.cpp">
+      <Filter>02. Game\00. GameRoom\04. SmokeRoster</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\GameRoomNav.cpp">
+      <Filter>02. Game\00. GameRoom\05. Nav</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\WalkabilityAuthority.cpp">
+      <Filter>02. Game\00. GameRoom\05. Nav</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\GameRoomInternal.cpp">
+      <Filter>02. Game\00. GameRoom\06. Internal</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\GameRoomSpawn.cpp">
+      <Filter>02. Game\00. GameRoom\07. Spawn</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\GameRoomUnitAI.cpp">
+      <Filter>02. Game\00. GameRoom\08. UnitAI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\GameRoomProjectiles.cpp">
+      <Filter>02. Game\00. GameRoom\09. Projectiles</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\ServerProjectileAuthority.cpp">
+      <Filter>02. Game\00. GameRoom\09. Projectiles</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\WorldBootstrap.cpp">
+      <Filter>02. Game\00. GameRoom\10. WorldBootstrap</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Data\Generated\LoLGameplayDefinitions.generated.cpp">
+      <Filter>04. Data\00. Generated</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Data\RuntimeGameplayDefinitionOverlay.cpp">
+      <Filter>04. Data</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\Factory\ChampionSimComponentTable.cpp">
+      <Filter>02. Game\11. Factory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Private\Game\Factory\ServerChampionEntityFactory.cpp">
+      <Filter>02. Game\11. Factory</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\Public\Game\GameRoom.h">
+      <Filter>02. Game\00. GameRoom</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Game\CommandIngress.h">
+      <Filter>02. Game\00. GameRoom\02. Commands</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Game\LobbyAuthority.h">
+      <Filter>02. Game\00. GameRoom\03. Lobby</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Game\ReplicationEmitter.h">
+      <Filter>02. Game\00. GameRoom\01. Replication</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Game\SessionBinding.h">
+      <Filter>02. Game\00. GameRoom\02. Commands</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Private\Game\GameRoomSmokeRoster.h">
+      <Filter>02. Game\00. GameRoom\04. SmokeRoster</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Private\Game\GameRoomInternal.h">
+      <Filter>02. Game\00. GameRoom\06. Internal</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Game\WalkabilityAuthority.h">
+      <Filter>02. Game\00. GameRoom\05. Nav</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Game\WorldBootstrap.h">
+      <Filter>02. Game\00. GameRoom\10. WorldBootstrap</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Game\ServerProjectileAuthority.h">
+      <Filter>02. Game\00. GameRoom\09. Projectiles</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Game\ServerAICommandProducer.h">
+      <Filter>02. Game\09. ChampionAI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\IOCPCore.h">
+      <Filter>01. Network\00. IOCP</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Session_Manager.h">
+      <Filter>01. Network\01. Session</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\PacketDispatcher.h">
+      <Filter>01. Network\02. PacketDispatcher</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\ServerSessionHub.h">
+      <Filter>01. Network\01. Session</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Security\LagCompensation.h">
+      <Filter>03. Security\01. LagCompensation</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\FrameParser.h">
+      <Filter>01. Network\03. FrameParser</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\Session.h">
+      <Filter>01. Network\01. Session\Session</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Network\UdpIocpCore.h">
+      <Filter>01. Network\04. UDP</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Game\SnapshotBuilder.h">
+      <Filter>02. Game\05. SnapshotBuilder</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Game\ReplayRecorder.h">
+      <Filter>02. Game\07. Replay</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Backend\ReplayUploadQueue.h">
+      <Filter>02. Game\07. Replay</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Game\ServerMinionFlowField.h">
+      <Filter>02. Game\08. Minion\00. FlowField</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Game\ServerMinionWaveRuntime.h">
+      <Filter>02. Game\08. Minion\01. WaveRuntime</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Public\Game\ServerEntry.h">
+      <Filter>02. Game\10. ServerEntry</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Private\Data\RuntimeGameplayDefinitionOverlay.h">
+      <Filter>04. Data</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Private\Game\Factory\ChampionSimComponentTable.h">
+      <Filter>02. Game\11. Factory</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Private\Game\Factory\ServerChampionEntityFactory.h">
+      <Filter>02. Game\11. Factory</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Private\Data\LoLGameplayDefinitionPack.h">
+      <Filter>04. Data</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Private\Data\ThirdParty\json.hpp">
+      <Filter>04. Data\01. ThirdParty</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

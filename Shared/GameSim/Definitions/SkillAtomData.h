@@ -5,6 +5,10 @@
 #include "SkillTypes.h"
 #include "WintersTypes.h"
 
+#include <algorithm>
+#include <cstddef>
+#include <type_traits>
+
 inline constexpr u8_t kSkillAtomStageMax = 2;
 inline constexpr u8_t kSkillEffectParamMax = 16;
 inline constexpr u8_t kSkillRankValueMax = 5;
@@ -186,6 +190,13 @@ enum class eSkillEffectParamId : u8_t
     HealRadius,
     HealIntervalSec,
     HealAmount,
+    // Practice-only live-tuning overrides. Never authored in packs; consumed
+    // via PracticeSkillEffectOverrideComponent with -1 sentinel = unset.
+    // Single value applies to every rank.
+    CooldownSecOverride,
+    DamageFlatOverride,
+    // Authored after practice-only IDs to preserve their numeric ABI.
+    HealDamageRatio,
 };
 
 enum class eSummonPolicyParamId : u8_t
@@ -208,8 +219,14 @@ enum class eSummonPolicyParamId : u8_t
 struct SkillEffectParam
 {
     eSkillEffectParamId id = eSkillEffectParamId::None;
-    f32_t value = 0.f;
+    u8_t rankCount = 1u;
+    f32_t valueByRank[kSkillRankValueMax]{};
 };
+
+static_assert(std::is_trivially_copyable_v<SkillEffectParam>);
+static_assert(sizeof(SkillEffectParam) == 24u);
+static_assert(offsetof(SkillEffectParam, rankCount) == 1u);
+static_assert(offsetof(SkillEffectParam, valueByRank) == 4u);
 
 struct SummonPolicyParam
 {
@@ -251,17 +268,30 @@ inline const SkillEffectParam* FindSkillEffectParam(
     return nullptr;
 }
 
+inline f32_t ResolveSkillEffectParamRanked(
+    const SkillEffectSpec& effect,
+    eSkillEffectParamId id,
+    u8_t rank,
+    f32_t fallbackValue = 0.f)
+{
+    if (const SkillEffectParam* param = FindSkillEffectParam(effect, id))
+    {
+        const u8_t count = std::clamp<u8_t>(
+            param->rankCount, 1u, kSkillRankValueMax);
+        const u8_t resolvedRank = std::clamp<u8_t>(
+            rank > 0u ? rank : 1u, 1u, count);
+        return param->valueByRank[resolvedRank - 1u];
+    }
+
+    return fallbackValue;
+}
+
 inline f32_t ResolveSkillEffectParam(
     const SkillEffectSpec& effect,
     eSkillEffectParamId id,
     f32_t fallbackValue = 0.f)
 {
-    if (const SkillEffectParam* param = FindSkillEffectParam(effect, id))
-    {
-        return param->value;
-    }
-
-    return fallbackValue;
+    return ResolveSkillEffectParamRanked(effect, id, 1u, fallbackValue);
 }
 
 inline const SummonPolicyParam* FindSummonPolicyParam(

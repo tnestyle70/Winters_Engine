@@ -111,6 +111,11 @@ void CHttpClient::AsyncPost(const string & path, const string & jsonBody, HttpCa
 	LaunchAsyncRequest("POST", path, jsonBody, callback);
 }
 
+void CHttpClient::AsyncDelete(const string& path, HttpCallback callback)
+{
+	LaunchAsyncRequest("DELETE", path, "", callback);
+}
+
 CHttpClient::~CHttpClient()
 {
 	//진행 중인 요청 lambda가 this(m_CallbackMutex/m_PendingCallbacks)를 만지므로

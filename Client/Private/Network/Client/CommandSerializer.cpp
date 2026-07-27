@@ -62,6 +62,8 @@ namespace
             return "PracticeControl";
         case eCommandKind::ReorderItem:
             return "ReorderItem";
+        case eCommandKind::TeamPing:
+            return "TeamPing";
         default:
             return "None";
         }
@@ -226,6 +228,24 @@ u32_t CCommandSerializer::SendBasicAttack(CClientNetwork& net, NetEntityId targe
         ++s_baLogCount;
     }
 
+    SendSingle(net, wire);
+    return wire.sequenceNum;
+}
+
+u32_t CCommandSerializer::SendTeamPing(
+    CClientNetwork& net,
+    eTeamPingKind kind,
+    const Vec3& groundPos)
+{
+    if (kind == eTeamPingKind::None || !IsValidMoveGroundPos(groundPos))
+        return 0u;
+
+    GameCommandWire wire{};
+    wire.kind = eCommandKind::TeamPing;
+    wire.clientTick = m_clientTick++;
+    wire.sequenceNum = m_nextSequenceNum++;
+    wire.slot = static_cast<u8_t>(kind);
+    wire.groundPos = groundPos;
     SendSingle(net, wire);
     return wire.sequenceNum;
 }

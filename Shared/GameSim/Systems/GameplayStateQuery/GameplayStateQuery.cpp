@@ -70,6 +70,17 @@ namespace GameplayStateQuery
         return 0.5f;
     }
 
+    f32_t ResolveEffectiveBasicAttackRange(
+        CWorld& world,
+        EntityID source,
+        EntityID target,
+        f32_t attackRange)
+    {
+        return (std::max)(0.f, attackRange) +
+            ResolveGameplayRadius(world, source) +
+            ResolveGameplayRadius(world, target);
+    }
+
     eTeam ResolveEntityTeam(CWorld& world, EntityID entity)
     {
         if (entity == NULL_ENTITY)

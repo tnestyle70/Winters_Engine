@@ -1,6 +1,6 @@
 #pragma once
 
-#include "RHI/IRHIDevice.h"
+#include "RHI/Interface/IRHIDevice.h"
 
 class CImGuiLayer
 {

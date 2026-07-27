@@ -34,7 +34,7 @@ Present는 심볼명 미확정 — `Engine/Private/RHI/DX11/CDX11Device.cpp`의 
 위생 규칙:
 - 브랜치 `autopsy/wNN` 또는 `autopsy/sNN`에서만 파괴 실험. 커밋 금지, 종료 시 `git checkout -- .` 원복.
 - BP·수정은 항상 `Engine/Public|Private` 원본에. `EngineSDK/inc`는 UpdateLib.bat 산출물이라 금지.
-- 로그는 log.csv 한 줄: `날짜,좌표,판정(ENDORSE|CONTEST|보류),막힌 축,divergence 한 줄`.
+- 로그는 log.csv 한 줄 — 실물 헤더와 동일한 6필드: `date,item,kind,verdict,axes,note` (kind = ⓪인수|방어|판결|관측, divergence는 note에 기재).
 
 ## 2. 경로 1 — 엔티티의 일생 (주 1) : W01 · W02 · W14
 
@@ -92,7 +92,7 @@ Present는 심볼명 미확정 — `Engine/Private/RHI/DX11/CDX11Device.cpp`의 
 
 ## 7. 시험 — closed-book 재구현 (해당 좌표 ⓪ 완료 후)
 
-레포 밖 `Desktop\rewrite-exam\`에서, 원본 닫고: W01 resolve 경로(~50줄) → W02 add/remove/iterate(~100줄) → (선택) W03 덱(~150줄). 원본과 diff — diff의 각 줄은 "내가 못 본 것(②③ 학습 목록)" 또는 "원본이 이상한 것(CONTEST 후보)".
+레포 밖 `C:\Users\user\Desktop\InterviewRebuild\`에서(재구현장 통일 — rewrite-exam 폐기), 원본 닫고: W01 resolve 경로(~50줄) → W02 add/remove/iterate(~100줄) → (선택) W03 덱(~150줄). 원본과 diff — diff의 각 줄은 "내가 못 본 것(②③ 학습 목록)" 또는 "원본이 이상한 것(CONTEST 후보)". 면접 트랙 Day 1(세대 핸들 재구현) diff 통과는 W01 resolve로, Chase-Lev Pop/Steal diff 통과는 W03 덱으로 상호 인정한다(W02 add/remove/iterate는 로드맵 고유 항목 유지).
 
 ## 8. 디버깅 함정 (이 로드맵 한정)
 

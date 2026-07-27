@@ -2,7 +2,7 @@
 
 #include "WintersAPI.h"
 #include "Platform/PlatformTypes.h"
-#include "RHI/RHISurface.h"
+#include "RHI/Interface/RHISurface.h"
 
 class WINTERS_ENGINE IPlatformSurface
 {

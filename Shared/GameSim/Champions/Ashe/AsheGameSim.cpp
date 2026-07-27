@@ -157,7 +157,7 @@ namespace
 
     void OnQ(GameplayHookContext& ctx)
     {
-        if (!ctx.pWorld)
+        if (!ctx.pWorld || !ctx.pTickCtx)
             return;
 
         AsheSimComponent& state = EnsureAsheState(*ctx.pWorld, ctx.casterEntity);
@@ -179,6 +179,9 @@ namespace
             eSkillSlot::Q,
             eSkillEffectParamId::EffectDurationSec,
             state.qDurationSec);
+        state.qBonusDamage = GameplayDefinitionQuery::ResolveSkillFlatDamage(
+            *ctx.pWorld, ctx.casterEntity, *ctx.pTickCtx, eChampion::ASHE,
+            static_cast<u8_t>(eSkillSlot::Q), ctx.skillRank, state.qBonusDamage);
         state.focusStacks = 0;
     }
 
@@ -404,16 +407,7 @@ namespace AsheGameSim
     {
         AsheSimComponent& state = EnsureAsheState(world, caster);
         if (state.bQActive)
-        {
-            const f32_t qBonusDamage = ResolveAsheSkillEffectParam(
-                world,
-                tc,
-                caster,
-                eSkillSlot::Q,
-                eSkillEffectParamId::BaseDamage,
-                state.qBonusDamage);
-            return baseDamage + qBonusDamage;
-        }
+            return baseDamage + state.qBonusDamage;
 
         const u8_t focusThreshold = static_cast<u8_t>(ResolveAsheSkillEffectParam(
             world,

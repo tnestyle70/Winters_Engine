@@ -1,0 +1,307 @@
+{
+  "generatedAt": "2026-07-18T20:26:04.987Z",
+  "sourceDocuments": 41,
+  "sourceBytes": 1263456,
+  "sourceLines": 21237,
+  "outputs": [
+    {
+      "path": ".md/이력서/html/2026-07-19_Winters_Engine_쉬운설명서.html",
+      "bytes": 160277,
+      "sha256": "77578A06557CA6F85E3C26DF3AC7A5C77F789D7E520027FC14274898BDDD2D15"
+    },
+    {
+      "path": ".md/이력서/html/2026-07-19_Winters_Engine_통합학습포털.html",
+      "bytes": 1993885,
+      "sha256": "DB6F50B5D15515B4E6660F2EE8194E4F563F8A80351EB15657E6E7AD8341D71F"
+    }
+  ],
+  "sources": [
+    {
+      "id": "easy-guide",
+      "path": ".md/이력서/2026-07-19_이력서_기술_도메인_쉬운설명서.md",
+      "bytes": 63963,
+      "lines": 2325,
+      "sha256": "BC178B97CAA612DA7EA8717C69D1F666984B79090229F46FAE5DDCC4B525BC68"
+    },
+    {
+      "id": "engine-index",
+      "path": ".md/interview/engine/00_INDEX.md",
+      "bytes": 9213,
+      "lines": 73,
+      "sha256": "ADAEA47180C5A9812E15FC343CC21D5714079257A5D81435B5E5A0B8EEBAEB92"
+    },
+    {
+      "id": "conquest-01",
+      "path": ".md/interview/engine/CONQUEST_01_FRAME_TICK_GAME_LOOP.md",
+      "bytes": 20775,
+      "lines": 618,
+      "sha256": "FDBD35C9386300CBEF0C3A5C3B367E3397B2891D9735C288413B806D1BED1AAE"
+    },
+    {
+      "id": "conquest-02",
+      "path": ".md/interview/engine/CONQUEST_02_PERFORMANCE_NUMBERS.md",
+      "bytes": 16550,
+      "lines": 526,
+      "sha256": "740F68A5CE158459EAC301B428959AE0BD4A665EE6B64F32EA48AFB0334D6DD9"
+    },
+    {
+      "id": "conquest-03",
+      "path": ".md/interview/engine/CONQUEST_03_ENGINE_ARCHITECTURE_BOUNDARY.md",
+      "bytes": 20837,
+      "lines": 597,
+      "sha256": "74AA57873C6BC039376172E74AD08F69679E93078DE4083C381CBB94B08B7FD9"
+    },
+    {
+      "id": "conquest-04",
+      "path": ".md/interview/engine/CONQUEST_04_ECS_ENTITY_HANDLE.md",
+      "bytes": 25070,
+      "lines": 614,
+      "sha256": "3C0A5CFB92A9F0AB398C5FE6440CCBA6B5AD9FCE7378D0172A4A502C0BCAD935"
+    },
+    {
+      "id": "conquest-05",
+      "path": ".md/interview/engine/CONQUEST_05_LIFETIME_OWNERSHIP_MEMORY.md",
+      "bytes": 32654,
+      "lines": 790,
+      "sha256": "5DDC977A53F0A112D277C4764D0ED6B4883040E669F03C044B8B4CFB1AD1CB0B"
+    },
+    {
+      "id": "conquest-06",
+      "path": ".md/interview/engine/CONQUEST_06_JOBSYSTEM_SCHEDULER.md",
+      "bytes": 38413,
+      "lines": 934,
+      "sha256": "55C548E472029C7103DBA3D0F2D1AD8AE5EF3B49D8284DBBD22906ABAB623117"
+    },
+    {
+      "id": "conquest-07",
+      "path": ".md/interview/engine/CONQUEST_07_RENDERER_RHI_GPU_PIPELINE.md",
+      "bytes": 28948,
+      "lines": 597,
+      "sha256": "D66548FD719A571C173A9CE18498968CEF00B77E73EC09D6AA8F326B8E2E70BE"
+    },
+    {
+      "id": "conquest-08",
+      "path": ".md/interview/engine/CONQUEST_08_RESOURCE_ASSET_PIPELINE.md",
+      "bytes": 39452,
+      "lines": 803,
+      "sha256": "929DFABA7795993E32D7F35D5308C6F15D5B115CF4CB567547642349D346B3CE"
+    },
+    {
+      "id": "conquest-09",
+      "path": ".md/interview/engine/CONQUEST_09_UI_TOOLS_EDITOR.md",
+      "bytes": 43431,
+      "lines": 953,
+      "sha256": "04172F226752140BE2577500A2096565DB4D1AC2B574F5DD4FE1143C082B0784"
+    },
+    {
+      "id": "conquest-10",
+      "path": ".md/interview/engine/CONQUEST_10_SERVER_AUTHORITY_GAMESIM.md",
+      "bytes": 42433,
+      "lines": 1098,
+      "sha256": "55CE76CA3699401E2658296193AA7AF5071D2BE1545F9F802D6ED5CC164BEEF1"
+    },
+    {
+      "id": "conquest-11",
+      "path": ".md/interview/engine/CONQUEST_11_NETWORK_REPLICATION.md",
+      "bytes": 50293,
+      "lines": 1294,
+      "sha256": "6894336594800CCD8CA51BDA352B2DCBBC9AA647C3A1FB1AAD482B7DBE6D6573"
+    },
+    {
+      "id": "conquest-12",
+      "path": ".md/interview/engine/CONQUEST_12_DETERMINISM_REPLAY.md",
+      "bytes": 43229,
+      "lines": 1093,
+      "sha256": "412A28C60341D2032B63597D99CA0A2549F996A5A85052D599B8C27EF3355215"
+    },
+    {
+      "id": "conquest-13",
+      "path": ".md/interview/engine/CONQUEST_13_AI_NAVIGATION_MOVEMENT.md",
+      "bytes": 49853,
+      "lines": 1394,
+      "sha256": "5B7975E93FEBD8D34CAEEEE490AB5983EA15A29EADF8419A0BBFB45E9A2F4E7D"
+    },
+    {
+      "id": "final-playbook",
+      "path": ".md/interview/engine/CONQUEST_FINAL_INTERVIEW_PLAYBOOK.md",
+      "bytes": 39039,
+      "lines": 807,
+      "sha256": "DE38B0148A1CE31417BC3C40782BE80ACD0F69F11B2EB1BE28C43FE3CBCFADBA"
+    },
+    {
+      "id": "oral-scorecard",
+      "path": ".md/interview/engine/CONQUEST_ORAL_VERIFICATION_SCORECARD.md",
+      "bytes": 10315,
+      "lines": 254,
+      "sha256": "DD51794BB229C4591EBB1D61F390CBE3BE88239D893862A10143F8AF54C08B5D"
+    },
+    {
+      "id": "oral-answer-key",
+      "path": ".md/interview/engine/CONQUEST_ORAL_VERIFICATION_ANSWER_KEY.md",
+      "bytes": 35378,
+      "lines": 584,
+      "sha256": "3E9837B09C597B57A07EF3FE4C382628D6DC22626144AE5F89C5C68500FD217C"
+    },
+    {
+      "id": "deep-01",
+      "path": ".md/interview/engine/01_engine_overview.md",
+      "bytes": 25902,
+      "lines": 238,
+      "sha256": "AD8417E180DA6E53EFED8ECE2AA9C910B4C4834BC5DB0D76C7E7C16B8506D9CA"
+    },
+    {
+      "id": "deep-02",
+      "path": ".md/interview/engine/02_architecture_layers.md",
+      "bytes": 28624,
+      "lines": 252,
+      "sha256": "CA94A2927DE8C8234E8950C31B2C016B3C666CBDA3C902026AEA114ABFE573AC"
+    },
+    {
+      "id": "deep-03",
+      "path": ".md/interview/engine/03_rendering_pipeline.md",
+      "bytes": 35638,
+      "lines": 277,
+      "sha256": "07FA2785E48F2EA959A85CB16B5C9A021CE7320C3549FD19D88E9F86AEFF9139"
+    },
+    {
+      "id": "deep-04",
+      "path": ".md/interview/engine/04_ecs_gameobject.md",
+      "bytes": 30869,
+      "lines": 401,
+      "sha256": "AC71FAA407C8B4D61749C74A026B6EFA5FE01A1060B95924FC02D03BC800EF7C"
+    },
+    {
+      "id": "deep-05",
+      "path": ".md/interview/engine/05_resource_asset_pipeline.md",
+      "bytes": 30491,
+      "lines": 213,
+      "sha256": "F869FAAA8AAC277180ABA3E4D1BE06457D32516C8458644508CAC94DFE91A8B8"
+    },
+    {
+      "id": "deep-06",
+      "path": ".md/interview/engine/06_scene_gameloop.md",
+      "bytes": 30797,
+      "lines": 410,
+      "sha256": "A526C7829BB59AF8208ADF4F9EB6BE9312536D1EC29E09D78DE9E3E3CBBC3A49"
+    },
+    {
+      "id": "deep-07",
+      "path": ".md/interview/engine/07_network_replication.md",
+      "bytes": 35467,
+      "lines": 281,
+      "sha256": "9476D29EBA99CBFAF11F4A51A97C18CC5C7F3EB7D2120055C8A10A442B1DD176"
+    },
+    {
+      "id": "deep-08",
+      "path": ".md/interview/engine/08_gamesim_champions.md",
+      "bytes": 34274,
+      "lines": 314,
+      "sha256": "78E13CB7C0D45BEB08906CE6C65FE79A4A54221CBE300F774379BFFA9CF81FD3"
+    },
+    {
+      "id": "deep-09",
+      "path": ".md/interview/engine/09_ai_navigation.md",
+      "bytes": 37841,
+      "lines": 254,
+      "sha256": "B68C9AE8C39BDBD29EA23CD36FD152A82C106163F37131B82ABA831B89230F5F"
+    },
+    {
+      "id": "deep-10",
+      "path": ".md/interview/engine/10_concurrency_jobsystem.md",
+      "bytes": 27544,
+      "lines": 245,
+      "sha256": "8669F0F1412BFE96957B7B837B9622A0C3F6DC8C5F5227B787228D6D31CB26FF"
+    },
+    {
+      "id": "deep-11",
+      "path": ".md/interview/engine/11_ui_tools_editor.md",
+      "bytes": 35302,
+      "lines": 277,
+      "sha256": "6F38A8B1735B7854371CC4755B27B4A3B47B98F2D27271A6381DCAE567E65E57"
+    },
+    {
+      "id": "deep-12",
+      "path": ".md/interview/engine/12_error_resilience.md",
+      "bytes": 27510,
+      "lines": 319,
+      "sha256": "B87AA92AF8E68608EDEF3A7169C137E2FCFF11C2216578078E9986C0C59C8665"
+    },
+    {
+      "id": "deep-13",
+      "path": ".md/interview/engine/13_collaboration_process.md",
+      "bytes": 39494,
+      "lines": 254,
+      "sha256": "715563E397CFEA37E4DF83D6A6DF2931DC2196A32FEB278B6295CB395F0789E2"
+    },
+    {
+      "id": "deep-14",
+      "path": ".md/interview/engine/14_hard_problems_war_stories.md",
+      "bytes": 29340,
+      "lines": 235,
+      "sha256": "F1FBE30AEE010D8FD6EFB8AB920EAC09BFFBB1130001D5F170F9683A5C93BC7B"
+    },
+    {
+      "id": "deep-15",
+      "path": ".md/interview/engine/15_future_roadmap_techdebt.md",
+      "bytes": 32558,
+      "lines": 229,
+      "sha256": "2633498DAB36C357D57794A7E9CA31D66E229C32EF426229D9887DEDB969AC2E"
+    },
+    {
+      "id": "deep-16",
+      "path": ".md/interview/engine/16_interview_qa_bank_engine.md",
+      "bytes": 47192,
+      "lines": 352,
+      "sha256": "BC16E0F4B288AD2475BF88426370FF315184A0AA6706B37E8E8D78C0D37259EE"
+    },
+    {
+      "id": "resume-bank",
+      "path": ".md/이력서/2026-07-19_구현_실측_판단_이력서_문장은행.md",
+      "bytes": 55800,
+      "lines": 706,
+      "sha256": "D8F78481D7D3A04409A3E086CE4AEEBD91D4C46EA0AC4BB52D42B2F276911577"
+    },
+    {
+      "id": "resume-master",
+      "path": ".md/이력서/이력서_MASTER.md",
+      "bytes": 6928,
+      "lines": 84,
+      "sha256": "6C1C268598EF91F9998C975FEC2227A17FDBF102C519650701033B4386353643"
+    },
+    {
+      "id": "resume-selection",
+      "path": ".md/이력서/이력서_MASTER_선별장.md",
+      "bytes": 9930,
+      "lines": 95,
+      "sha256": "8806FF9DCB3DE6487AD285D728CB5E2533CDD1AC35C3567E38BAC51EF63DBFCD"
+    },
+    {
+      "id": "portfolio-master",
+      "path": ".md/이력서/포트폴리오_MASTER_설계.md",
+      "bytes": 9341,
+      "lines": 101,
+      "sha256": "EBCD99248EB1DBCFAE4FB92ED9BBE2235D1071D4BD01FC42B3270B4EA2E60B1D"
+    },
+    {
+      "id": "notion-deep-dive",
+      "path": ".md/이력서/notion_제출본/01_Winters_딥다이브.md",
+      "bytes": 8244,
+      "lines": 43,
+      "sha256": "72953452309AF94DA15580849C31B9C9F76B3F91C8A60B4DB501FF53D1A7DF41"
+    },
+    {
+      "id": "notion-final",
+      "path": ".md/이력서/notion_제출본/SUBMIT_FINAL.md",
+      "bytes": 26582,
+      "lines": 226,
+      "sha256": "A190426ED5FD0BFB982C546B185EC23E64291B1289F93CAB422178BC6EE54964"
+    },
+    {
+      "id": "resume-interview-index",
+      "path": ".md/이력서/면접/00_INDEX.md",
+      "bytes": 7942,
+      "lines": 77,
+      "sha256": "B3A67F11A6BA0AF65EF5E3E4A11FC9A765D442BE60E9ED3F21D63308775E59BD"
+    }
+  ]
+}

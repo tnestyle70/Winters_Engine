@@ -1,7 +1,7 @@
 #include "EldenLimgraveShowcaseScene.h"
 
 #include "GameInstance.h"
-#include "Renderer/ModelRenderer.h"
+#include "Renderer/Model/Renderer/ModelRenderer.h"
 
 #ifdef new
 #pragma push_macro("new")

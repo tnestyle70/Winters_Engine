@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ECS/Entity.h"
-#include "FX/FxAsset.h"
+#include "FX/Asset/FxAsset.h"
 #include "FX/ParticlePool.h"
 #include "WintersMath.h"
 #include "WintersTypes.h"

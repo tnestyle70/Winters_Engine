@@ -28,6 +28,7 @@ namespace Engine
         void SetSkillIconTexture(u32_t iIndex, void* pSRV);
         void SetTextFont(ImFont* pFont) { m_pTextFont = pFont; }
         void SetReferenceAlpha(f32_t fAlpha) { m_fReferenceAlpha = fAlpha; }
+        f32_t GetReferenceAlpha() const { return m_fReferenceAlpha; }
         void SetShowReference(bool_t bShow) { m_bShowReference = bShow; }
 
     public:
@@ -98,7 +99,7 @@ namespace Engine
         std::string m_strLastSaveMessage;
         bool_t m_bShowReference = true;
         bool_t m_bPreviewXpRatio = false;
-        f32_t m_fReferenceAlpha = 0.10f;
+        f32_t m_fReferenceAlpha = 0.f;
         f32_t m_fPreviewXpRatio = 0.50f;
         f32_t m_fReferenceW = 861.f;
         f32_t m_fReferenceH = 167.f;

@@ -3,10 +3,10 @@
 #include "ECS/Components/RenderComponent.h"
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/World.h"
-#include "GameObject/ChampionDef.h"
+#include "GameObject/Champions/Def/ChampionDef.h"
 #include "GameObject/FX/FxBillboardComponent.h"
 #include "GameObject/FX/FxSystem.h"
-#include "Renderer/ModelRenderer.h"
+#include "Renderer/Model/Renderer/ModelRenderer.h"
 #include "Shared/GameSim/Definitions/ChampionRuntimeDefaults.h"
 
 #include <algorithm>

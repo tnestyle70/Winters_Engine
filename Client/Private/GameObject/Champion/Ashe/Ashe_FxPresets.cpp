@@ -17,8 +17,6 @@ namespace
         L"Texture/Character/Ashe/particles/ashe_base_q_buf.png";
     constexpr const wchar_t* kPathQReadyTex =
         L"Texture/Character/Ashe/particles/ashe_base_q_ready_brightsparks.png";
-    constexpr const wchar_t* kPathQDiffuseTex =
-        L"Texture/Character/Ashe/particles/ashe_base_q_buff_diffuse.png";
     constexpr const wchar_t* kPathWArrowTex =
         L"Texture/Character/Ashe/particles/ashe_base_aa_arrowtext.png";
     constexpr const wchar_t* kPathWMuzzleTex =
@@ -161,21 +159,6 @@ namespace Ashe::Fx
             fx.vColor = { 0.9f, 1.1f, 1.4f, 0.85f };
             fx.blendMode = eBlendPreset::Additive;
             fx.fFadeOut = fDuration * 0.3f;
-            CFxSystem::Spawn(world, fx);
-        }
-
-        {
-            FxBillboardComponent fx{};
-            fx.attachTo = owner;
-            fx.vAttachOffset = { 0.f, 0.05f, 0.f };
-            fx.texturePath = kPathQDiffuseTex;
-            fx.fWidth = 2.0f;
-            fx.fHeight = 2.0f;
-            fx.bBillboard = false;
-            fx.fLifetime = fDuration;
-            fx.vColor = { 0.6f, 0.9f, 1.2f, 0.6f };
-            fx.blendMode = eBlendPreset::AlphaBlend;
-            fx.fFadeOut = fDuration * 0.4f;
             CFxSystem::Spawn(world, fx);
         }
     }

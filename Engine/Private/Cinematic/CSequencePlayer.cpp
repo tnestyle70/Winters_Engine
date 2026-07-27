@@ -1,7 +1,7 @@
 #include "Cinematic/CSequencePlayer.h"
 
-#include "Renderer/CCamera.h"
-#include "Renderer/ModelRenderer.h"
+#include "Renderer/Camera/CCamera.h"
+#include "Renderer/Model/Renderer/ModelRenderer.h"
 
 #include <algorithm>
 #include <cmath>

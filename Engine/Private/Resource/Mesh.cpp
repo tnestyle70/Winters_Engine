@@ -1,5 +1,5 @@
 #include "Resource/Mesh.h"
-#include "RHI/RHITypes.h"
+#include "RHI/Interface/RHITypes.h"
 #include "RHI/DX11/DX11Buffer.h"
 #include "ProfilerAPI.h"
 

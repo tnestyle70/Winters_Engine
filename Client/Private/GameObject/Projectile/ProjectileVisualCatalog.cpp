@@ -70,7 +70,7 @@ namespace
 
     constexpr ProjectileVisualDesc kAsheCrystalArrowVisual{
         "Ashe.R.Arrow", "Ashe.R.Hit", nullptr, nullptr, nullptr, nullptr,
-        -WintersMath::kPi * 0.5f
+        WintersMath::kPi * 0.5f
     };
 
     constexpr ProjectileVisualDesc kStructureProjectileVisual{

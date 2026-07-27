@@ -21,14 +21,21 @@
 #include "Shared/GameSim/Systems/Item/ItemEffectSystem.h"
 #include "Shared/GameSim/Systems/ReplicatedEventQueue/ReplicatedEventQueue.h"
 #include "Shared/GameSim/Systems/Shield/ShieldSystem.h"
+#include "Shared/GameSim/Systems/Buff/BuffSystem.h"
 #include "Shared/GameSim/Champions/Fiora/FioraGameSim.h"
+#include "Shared/GameSim/Champions/Irelia/IreliaGameSim.h"
+#include "Shared/GameSim/Champions/Sylas/SylasGameSim.h"
 #include "Shared/GameSim/Champions/Yasuo/YasuoGameSim.h"
+#include "Shared/GameSim/Champions/Yone/YoneGameSim.h"
 // Viego Soul Spawn
 #include "Shared/GameSim/Champions/Viego/ViegoGameSim.h"
 #include "Shared/GameSim/Definitions/GameplayDefinitionPack.h"
 #include "Shared/GameSim/Definitions/GameplayDefinitionQuery.h"
 #include "Shared/GameSim/Definitions/ItemDef.h"
 #include "Shared/GameSim/Definitions/MapDataFormats.h"
+
+#include <algorithm>
+#include <cmath>
 
 namespace
 {
@@ -105,6 +112,7 @@ namespace
     {
         if (request.eSourceKind == eDamageSourceKind::BasicAttack ||
             request.eSourceKind == eDamageSourceKind::Item ||
+            (request.flags & DamageFlag_YoneSoulEcho) != 0u ||
             request.skillId == 0u)
         {
             return;
@@ -122,10 +130,44 @@ namespace
         }
 
         const eChampion champion = static_cast<eChampion>(championValue);
-        if (UsesParamDrivenDamageVariant(champion, slot))
-            return;
-
         DamageRequest resolved{};
+        const f32_t skillDamageScale =
+            std::isfinite(request.skillDamageScale) && request.skillDamageScale >= 0.f
+            ? request.skillDamageScale
+            : 1.f;
+		if (UsesParamDrivenDamageVariant(champion, slot))
+		{
+			// These skills own a custom flat component (stacks, recast, piercing
+			// falloff, or variant damage). Preserve that flat value while still
+			// consuming the canonical AD/AP/HP ratios edited in the data pack.
+			if (GameplayDefinitionQuery::BuildSkillDamageRequest(
+				world,
+				request.source,
+				request.target,
+				tc,
+				champion,
+				slot,
+				request.rank,
+				request.sourceTeam,
+				eDamageSourceKind::Skill,
+				resolved))
+			{
+				request.adRatioOverride =
+					resolved.adRatioOverride * skillDamageScale;
+				request.bonusAdRatioOverride =
+					resolved.bonusAdRatioOverride * skillDamageScale;
+				request.apRatioOverride =
+					resolved.apRatioOverride * skillDamageScale;
+				request.targetMaxHpRatioOverride =
+					resolved.targetMaxHpRatioOverride * skillDamageScale;
+				request.targetMissingHpRatioOverride =
+					resolved.targetMissingHpRatioOverride * skillDamageScale;
+			}
+			request.flatAmount *= skillDamageScale;
+			request.skillDamageScale = skillDamageScale;
+			return;
+		}
+
         if (GameplayDefinitionQuery::BuildSkillDamageRequest(
                 world,
                 request.source,
@@ -138,7 +180,19 @@ namespace
                 eDamageSourceKind::Skill,
                 resolved))
         {
+            resolved.flatAmount *= skillDamageScale;
+            resolved.adRatioOverride *= skillDamageScale;
+            resolved.bonusAdRatioOverride *= skillDamageScale;
+            resolved.apRatioOverride *= skillDamageScale;
+            resolved.targetMaxHpRatioOverride *= skillDamageScale;
+            resolved.targetMissingHpRatioOverride *= skillDamageScale;
+            resolved.skillDamageScale = skillDamageScale;
             request = resolved;
+        }
+        else
+        {
+            request.flatAmount *= skillDamageScale;
+            request.skillDamageScale = skillDamageScale;
         }
     }
 
@@ -532,6 +586,7 @@ void CDamageQueueSystem::Execute(CWorld& world, const TickContext& tc)
 
         DamageRequest request = world.GetComponent<DamageRequestComponent>(entity);
         ApplyDataDrivenSkillFormula(world, tc, request);
+        const DamageRequest yoneStorageRequest = request;
         AccumulateBasicAttackItemOnHit(world, request);
         ItemOnHitResolution itemOnHit{};
         CItemEffectSystem::PrepareOnHitDamage(world, tc, request, itemOnHit);
@@ -541,11 +596,50 @@ void CDamageQueueSystem::Execute(CWorld& world, const TickContext& tc)
         const bool_t bFioraForcedCrit =
             FioraGameSim::PrepareDamageRequest(world, request);
         DamageResult result = ApplyDamageRequest(world, tc, request);
+        CBuffSystem::OnDamageResolved(world, tc, request, result);
         CItemEffectSystem::OnDamageLanded(
             world, tc, request, itemOnHit, result.bApplied);
         if (bFioraForcedCrit && result.finalAmount > 0.f)
             result.bWasCrit = true;
         FioraGameSim::OnDamageResolved(world, tc, request, result);
+        IreliaGameSim::OnDamageResolved(world, tc, request, result);
+        SylasGameSim::OnDamageResolved(world, tc, request, result);
+        DamageResult yoneStorageResult = result;
+        if ((yoneStorageRequest.eSourceKind == eDamageSourceKind::BasicAttack ||
+                yoneStorageRequest.eSourceKind == eDamageSourceKind::Skill) &&
+            result.finalAmount > 0.f)
+        {
+            const f32_t baseRawDamage = std::max(
+                0.f,
+                BuildRawDamage(world, yoneStorageRequest));
+            const f32_t totalRawDamage = std::max(
+                0.f,
+                BuildRawDamage(world, request));
+            const f32_t itemRawDamage = std::max(
+                0.f,
+                totalRawDamage - baseRawDamage);
+            const f32_t basePostMitigation =
+                ResolvePostMitigationDamageAmount(
+                    world,
+                    request,
+                    baseRawDamage,
+                    result.bWasCrit);
+            const f32_t itemPostMitigation =
+                ResolvePostMitigationDamageAmount(
+                    world,
+                    request,
+                    itemRawDamage,
+                    result.bWasCrit);
+            yoneStorageResult.finalAmount = std::clamp(
+                result.finalAmount - itemPostMitigation,
+                0.f,
+                basePostMitigation);
+        }
+        YoneGameSim::OnDamageResolved(
+            world,
+            tc,
+            yoneStorageRequest,
+            yoneStorageResult);
         if (bYasuoPassiveShieldReady && result.bWasShielded &&
             world.HasComponent<YasuoStateComponent>(request.target) &&
             world.GetComponent<YasuoStateComponent>(request.target)

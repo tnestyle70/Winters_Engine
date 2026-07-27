@@ -1,0 +1,11 @@
+﻿{
+    "session_id":  "4cb0387b-ede3-483a-8390-642db7681dd2",
+    "expected_human_players":  3,
+    "server_lifetime_seconds":  21600,
+    "server_pid":  91316,
+    "server_stdout":  "C:\\Users\\user\\Desktop\\Winters\\.md\\build\\release-replay-capture\\4cb0387b-ede3-483a-8390-642db7681dd2\\server.stdout.log",
+    "server_stderr":  "C:\\Users\\user\\Desktop\\Winters\\.md\\build\\release-replay-capture\\4cb0387b-ede3-483a-8390-642db7681dd2\\server.stderr.log",
+    "matchmaking_queue_before_join":  0,
+    "matchmaking_keys_cleared":  0,
+    "started_at":  "2026-07-20T00:25:14.3427640+09:00"
+}

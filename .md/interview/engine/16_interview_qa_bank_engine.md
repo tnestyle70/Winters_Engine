@@ -163,7 +163,7 @@
 - 근거: `Server/Private/Game/ReplayRecorder.cpp`, `Client/Private/Replay/ReplayPlayer.cpp`
 
 **B24. 실패를 관측 가능하게 만드는 설계란?**
-- 골격: ① 실패 원인을 enum으로 분해 — 빈 경로 하나로 뭉개지던 4원인을 `ePathFindResult`(NullGrid/StartBlocked/GoalBlocked/NoRoute/BrokenPath)로 분리 ② 폴백은 침묵 금지 — navgrid 4단 폴백 사다리 각 단계에 로그 ③ 진단은 bounded 카운터(실패 8/miss 64/계측 512)로 폭주 방지.
+- 골격: ① 실패 원인을 enum으로 분해 — 빈 경로 하나로 뭉개지던 실패를 `ePathFindResult`의 5개 원인(NullGrid/StartBlocked/GoalBlocked/NoRoute/BrokenPath)으로 분리 ② 폴백은 침묵 금지 — navgrid 4단 폴백 사다리 각 단계에 로그 ③ 진단은 bounded 카운터(실패 8/miss 64/계측 512)로 폭주 방지.
 - 근거: `Engine/Public/Manager/Navigation/Pathfinder.h:13`, `Server/Private/Game/GameRoomNav.cpp:161`, `.md/architecture/WINTERS_ERROR_HANDLING_POLICY.md:18`
 
 **B25. 메모리 관리는 어떻게 했나? 커스텀 할당자는 없나?**

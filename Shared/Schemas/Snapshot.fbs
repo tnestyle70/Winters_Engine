@@ -186,6 +186,27 @@ table EntitySnapshot {
     projectileTraveledDist:float;
     championDefinitionKey:uint;
     sightRange:float;
+    respawnRemainingSec:float;
+    respawnDurationSec:float;
+    aiDebugEnemyMinionNet:uint;
+    aiDebugAlliedWaveNet:uint;
+    aiDebugWaveDistance:float = 999.0;
+    aiDebugWaveSupportRange:float;
+    aiDebugFollowWaveSearchRange:float;
+    aiDebugFarmPriority:float;
+    aiDebugCandidateTick:ulong;
+    aiDebugSelectionTick:ulong;
+    aiDebugCandidateKinds:[ubyte];
+    aiDebugCandidateFlags:[ubyte];
+    aiDebugCandidateTargets:[uint];
+    aiDebugCandidateScores:[float];
+    aiDebugCandidateTermCounts:[ubyte];
+    aiDebugCandidateTermFeatureIds:[ushort];
+    aiDebugCandidateTermRawValues:[float];
+    aiDebugCandidateTermWeights:[float];
+    aiDebugCandidateTermContributions:[float];
+    objectiveStateFlags:uint;
+    visualScaleMultiplier:float = 1.0;
 }
 
 enum GameplayStateKind : ushort {

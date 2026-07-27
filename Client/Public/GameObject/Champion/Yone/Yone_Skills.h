@@ -1,6 +1,6 @@
 #pragma once
 
-#include "GamePlay/SkillHookContext.h"
+#include "GamePlay/Skill/HookContext/SkillHookContext.h"
 #include "GamePlay/VisualHookRegistry.h"
 #include "Shared/GameSim/Systems/GameplayHookRegistry/GameplayHookRegistry.h"
 
@@ -23,6 +23,7 @@ namespace Yone
 
     namespace Visual
     {
+        void ClearSoulMarkFxRuntime(CWorld& world);
         void OnCastFrame_BA_Visual(VisualHookContext& ctx);
         void OnCastFrame_Q_Visual(VisualHookContext& ctx);
         void OnCastFrame_W_Visual(VisualHookContext& ctx);

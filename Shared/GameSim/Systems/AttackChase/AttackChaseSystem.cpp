@@ -16,6 +16,7 @@
 #include "Shared/GameSim/Core/World/World.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 namespace
@@ -139,9 +140,10 @@ namespace
         }
 
         moveTarget.target = resolvedTarget;
-        moveTarget.arriveRadius =
-            std::max(MoveTargetComponent{}.arriveRadius,
-                effectiveRange - kAttackChaseArriveSlack);
+        moveTarget.arriveRadius = AttackChaseGeometry::ResolveMoveArriveRadius(
+            effectiveRange,
+            target,
+            resolvedTarget);
         moveTarget.pathIndex = 0;
         moveTarget.bHasTarget = true;
 
@@ -250,6 +252,18 @@ namespace
     }
 }
 
+f32_t AttackChaseGeometry::ResolveMoveArriveRadius(
+    f32_t effectiveRange,
+    const Vec3& targetPosition,
+    const Vec3& resolvedMoveTarget)
+{
+    const f32_t resolvedTargetOffset = std::sqrt(
+        WintersMath::DistanceSqXZ(targetPosition, resolvedMoveTarget));
+    return (std::max)(
+        MoveTargetComponent{}.arriveRadius,
+        effectiveRange - resolvedTargetOffset - kAttackChaseArriveSlack);
+}
+
 void CAttackChaseSystem::Execute(CWorld& world, const TickContext& tc,
     std::vector<GameCommand>& outCommands)
 {
@@ -308,9 +322,11 @@ void CAttackChaseSystem::Execute(CWorld& world, const TickContext& tc,
 
         const f32_t effectiveRange = (chase.effectiveRange > 0.f)
             ? chase.effectiveRange
-            : ResolveAttackRange(world, entity) +
-                GameplayStateQuery::ResolveGameplayRadius(world, entity) +
-                GameplayStateQuery::ResolveGameplayRadius(world, chase.target);
+            : GameplayStateQuery::ResolveEffectiveBasicAttackRange(
+                world,
+                entity,
+                chase.target,
+                ResolveAttackRange(world, entity));
         const bool_t bInRange =
             WintersMath::DistanceSqXZ(selfPos, targetPos) <= effectiveRange * effectiveRange;
         const bool_t bHasClearSegment =

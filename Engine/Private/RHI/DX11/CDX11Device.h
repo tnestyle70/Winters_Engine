@@ -5,11 +5,11 @@
 #include <d3d11_1.h>   // ID3DUserDefinedAnnotation (GPU 패스 마커)
 #include <dxgi.h>
 #include <wrl/client.h>   // Microsoft::WRL::ComPtr — SDK 배포 시 Client 가 PCH 없이 이 헤더를 직접 파싱하므로 명시 필요
-#include "RHI/CRHIResourceTable.h"
-#include "RHI/IRHIBindGroup.h"
-#include "RHI/IRHIDevice.h"
-#include "RHI/IRHIPipelineState.h"
-#include "RHI/IRHIRenderPass.h"
+#include "RHI/Interface/CRHIResourceTable.h"
+#include "RHI/Interface/IRHIBindGroup.h"
+#include "RHI/Interface/IRHIDevice.h"
+#include "RHI/Interface/IRHIPipelineState.h"
+#include "RHI/Interface/IRHIRenderPass.h"
 #include "WintersTypes.h"
 #include <memory>
 
@@ -52,6 +52,7 @@ public:
     void    BeginFrame(f32_t r = 0.f, f32_t g = 1.f,
                        f32_t b = 1.f, f32_t a = 1.f) override;
     void    EndFrame() override;
+    bool_t  WaitIdle() override;
     void    BeginGpuPass(const char* pName) override;
     void    EndGpuPass() override;
 
@@ -61,7 +62,8 @@ public:
     ID3D11DeviceContext*    GetContext()   const { return m_pContext.Get();         }
     ID3D11RenderTargetView* GetBackRTV()   const { return m_pRenderTargetView.Get();}
     ID3D11DepthStencilView* GetDSV()       const { return m_pDepthStencilView.Get();}
-    eRHIBackend             GetBackend() const override { return eRHIBackend::DX11; }
+    eRHIBackend GetBackend() const override { return eRHIBackend::DX11; }
+    RHICapabilities GetCapabilities() const override { return m_Capabilities; }
     void* GetNativeHandle(eNativeHandleType type) const override
     {
         switch (type)
@@ -123,7 +125,8 @@ private:
     CDX11Device();
 
     bool Initialize(const DeviceDesc& desc);
-    bool    CreateDeviceAndSwapChain(const DeviceDesc& desc);
+    void InitializeCapabilities();
+    bool CreateDeviceAndSwapChain(const DeviceDesc& desc);
     bool    CreateRenderTarget();
     bool    CreateDepthStencil(uint32 width, uint32 height);
     bool    CreateGpuTimingQueries();
@@ -138,6 +141,7 @@ private:
     
     D3D11_VIEWPORT  m_Viewport  = {};
     bool            m_bVSync    = true;
+    bool_t          m_bFrameRecording = false;
     uint32          m_Width     = 1280;
     uint32          m_Height    = 720;
 
@@ -175,4 +179,5 @@ private:
 
     std::unique_ptr<ResourceTables> m_pTables;
     std::unique_ptr<CDX11FrameCommandList> m_pFrameCommandList;
+    RHICapabilities m_Capabilities{};
 };

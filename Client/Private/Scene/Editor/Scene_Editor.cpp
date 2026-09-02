@@ -10,11 +10,63 @@
 #include "WintersPaths.h"
 #include "GameInstance.h"
 #include "Map/MapDataIO.h"
+#pragma push_macro("new")
+#undef new
+#include "Network/Backend/json.hpp"
+#pragma pop_macro("new")
+#include "Resource/Animator.h"
+#include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <unordered_set>
 
 namespace
 {
     namespace WMap = Winters::Map;
+    using json = nlohmann::json;
+
+    bool_t IsFiniteVec3(const Vec3& value)
+    {
+        return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
+    }
+
+    bool_t IsValidPlacementTransform(const Vec3& position, const Vec3& rotation, const Vec3& scale)
+    {
+        if (!IsFiniteVec3(position) || !IsFiniteVec3(rotation) || !IsFiniteVec3(scale))
+            return false;
+        if (std::fabs(position.x) > 1.e6f || std::fabs(position.y) > 1.e6f || std::fabs(position.z) > 1.e6f)
+            return false;
+        if (std::fabs(rotation.x) > 1000.f || std::fabs(rotation.y) > 1000.f || std::fabs(rotation.z) > 1000.f)
+            return false;
+        return std::fabs(scale.x) >= 1.e-6f && std::fabs(scale.y) >= 1.e-6f && std::fabs(scale.z) >= 1.e-6f &&
+            std::fabs(scale.x) <= 1000.f && std::fabs(scale.y) <= 1000.f && std::fabs(scale.z) <= 1000.f;
+    }
+
+    bool_t ReadJsonFile(const std::filesystem::path& path, json& outDocument)
+    {
+        std::ifstream file(path, std::ios::binary);
+        if (!file.is_open())
+            return false;
+        std::ostringstream stream;
+        stream << file.rdbuf();
+        outDocument = json::parse(stream.str(), nullptr, false);
+        return !outDocument.is_discarded();
+    }
+
+    bool_t TryReadVec3(const json& row, const char* pKey, Vec3& outValue)
+    {
+        if (!row.contains(pKey) || !row[pKey].is_array() || row[pKey].size() != 3u)
+            return false;
+        for (u32_t i = 0u; i < 3u; ++i)
+            if (!row[pKey][i].is_number()) return false;
+        outValue = {
+            row[pKey][0].get<f32_t>(),
+            row[pKey][1].get<f32_t>(),
+            row[pKey][2].get<f32_t>() };
+        return IsFiniteVec3(outValue);
+    }
 
     struct NavGridStageBounds
     {
@@ -111,6 +163,7 @@ bool CScene_Editor::OnEnter()
     CJungle_Manager::Get()->Initialize(&m_World);
     CMinion_Manager::Get()->Initialize(&m_World);
     CBush_Manager::Get()->Initialize(&m_World);
+    LoadLostArkAssetCatalog();
 
     // 맵 메시 (InGame 과 동일)
     m_Map.Initialize("Texture/MAP/output/sr_base_flip.wmesh",
@@ -130,8 +183,7 @@ bool CScene_Editor::OnEnter()
     if (m_pCamera) m_pCamera->SetFollowMode(false);
 
     // 싱글턴 Manager 는 CGameApp 에서 이미 Initialize 됨 → 현재 Stage 자동 로드
-    Load_CurrentStage();
-    LoadCurrentNavGrid();
+    LoadAllEditorState(m_iCurrentStage);
 
     // 에디터는 WP 편집 전용 — 스폰 비활성
     CMinion_Manager::Get()->Set_Enabled(false);
@@ -142,6 +194,7 @@ bool CScene_Editor::OnEnter()
 
 void CScene_Editor::OnExit() 
 {
+    ClearLostArkPlacedAssets();
     CStructure_Manager::Get()->Shutdown();
     CJungle_Manager::Get()->Shutdown();
     CMinion_Manager::Get()->Shutdown();
@@ -154,10 +207,7 @@ void CScene_Editor::OnUpdate(f32_t dt)
     if (m_pCamera) m_pCamera->Update(dt, input);
 
     if (input.IsKeyDown(VK_CONTROL) && input.IsKeyPressed('S'))
-    {
-        Save_CurrentStage();
-        SaveCurrentNavGrid();
-    }
+        SaveAllEditorState();
 
     // ESC → Scene 전환은 self-destruct 를 유발 → 즉시 return 필수 (use-after-free 방지)
     if (input.IsKeyPressed(VK_ESCAPE))
@@ -167,6 +217,7 @@ void CScene_Editor::OnUpdate(f32_t dt)
     }
 
     Handle_MousePlacement();
+    UpdateLostArkAssets(dt);
     CJungle_Manager::Get()->Update(dt);
 
     //ECS Transform Update
@@ -184,6 +235,7 @@ void CScene_Editor::OnRender()
     m_Map.UpdateCamera(matVP);
     m_Map.UpdateTransform(m_MapTransform.GetWorldMatrix());
     m_Map.Render();
+    RenderLostArkAssets(matVP);
 
     CStructure_Manager::Get()->Render(matVP);
     CJungle_Manager::Get()->Render(matVP);
@@ -247,16 +299,10 @@ void CScene_Editor::Render_MenuBar()
 
     if (ImGui::BeginMenu("File"))
     {
-        if (ImGui::MenuItem("Save Stage + NavGrid", "Ctrl+S"))
-        {
-            Save_CurrentStage();
-            SaveCurrentNavGrid();
-        }
-        if (ImGui::MenuItem("Load Stage + NavGrid"))
-        {
-            Load_CurrentStage();
-            LoadCurrentNavGrid();
-        }
+        if (ImGui::MenuItem("Save Stage + LostArk + NavGrid", "Ctrl+S"))
+            SaveAllEditorState();
+        if (ImGui::MenuItem("Load Stage + LostArk + NavGrid"))
+            LoadAllEditorState(m_iCurrentStage);
         ImGui::Separator();
         if (ImGui::MenuItem("Back to InGame", "Esc")) Request_BackToInGame();
         ImGui::EndMenu();
@@ -268,24 +314,16 @@ void CScene_Editor::Render_MenuBar()
             char label[32];
             sprintf_s(label, "Stage %d%s", i, (i == m_iCurrentStage) ? "  [current]" : "");
             if (ImGui::MenuItem(label))
-            {
-                if (m_bDirty)
-                {
-                    Save_CurrentStage();
-                    SaveCurrentNavGrid();
-                }
-                m_iCurrentStage = i;
-                Load_CurrentStage();
-                LoadCurrentNavGrid();
-            }
+                LoadAllEditorState(i);
         }
         ImGui::EndMenu();
     }
     ImGui::Separator();
-    ImGui::TextDisabled("S:%u J:%u B:%u",
+    ImGui::TextDisabled("S:%u J:%u B:%u LA:%u",
         CStructure_Manager::Get()->Get_Count(),
         CJungle_Manager::Get()->Get_Count(),
-        CBush_Manager::Get()->Get_Count());
+        CBush_Manager::Get()->Get_Count(),
+        static_cast<u32_t>(m_LostArkPlacedAssets.size()));
     ImGui::Separator();
     ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
     ImGui::EndMainMenuBar();
@@ -297,10 +335,16 @@ void CScene_Editor::Render_Palette()
     ImGui::SetNextWindowSize(ImVec2(240, 420), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Palette")) { ImGui::End(); return; }
 
-    const char* modes[] = { "Structure", "Jungle", "MinionWP", "NavGrid", "Bush" };
+    const char* modes[] = { "Structure", "Jungle", "MinionWP", "NavGrid", "Bush", "LostArk Asset" };
     int modeIdx = static_cast<int>(m_eAddMode);
     if (ImGui::Combo("AddMode", &modeIdx, modes, IM_ARRAYSIZE(modes)))
+    {
         m_eAddMode = static_cast<eAddMode>(modeIdx);
+        m_eLostArkPlacementState = eLostArkPlacementState::Idle;
+        m_strPendingLostArkAssetId.clear();
+        if (m_eAddMode == eAddMode::LostArkAsset)
+            m_strLostArkAssetStatus = "Select an asset";
+    }
 
     ImGui::Separator();
 
@@ -441,6 +485,10 @@ void CScene_Editor::Render_Palette()
         ImGui::Text("Bush count: %u", CBush_Manager::Get()->Get_Count());
         ImGui::TextDisabled("Left-click map = add bush volume");
     }
+    else if (m_eAddMode == eAddMode::LostArkAsset)
+    {
+        RenderLostArkAssetPalette();
+    }
 
     ImGui::Separator();
     ImGui::TextDisabled("Left-click on map = Add / Paint");
@@ -483,6 +531,7 @@ void CScene_Editor::Render_Hierarchy()
     drawCategory(eCategory::Bush, "Bush",
         CBush_Manager::Get()->Get_Count(),
         [&](u32_t i) { return CBush_Manager::Get()->Get_Name(i); });
+    RenderLostArkAssetHierarchy();
 
     // Minion 웨이포인트 — 현재 편집 중인 레인만 표시 (Palette 의 Team/Lane 과 연동)
     {
@@ -522,6 +571,15 @@ void CScene_Editor::Render_Inspector()
     ImGui::SetNextWindowPos(ImVec2(1040, 22), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(240, 400), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Inspector")) { ImGui::End(); return; }
+
+    if (m_eSelectedCategory == eCategory::LostArkAsset)
+    {
+        if (RenderLostArkAssetInspector())
+        {
+            ImGui::End();
+            return;
+        }
+    }
 
     if (m_iSelectedIndex < 0)
     {
@@ -742,11 +800,17 @@ void CScene_Editor::Handle_MousePlacement()
     if (ImGui::GetIO().WantCaptureMouse)
         return;
 
+    auto& input = CInput::Get();
+    if (m_eAddMode == eAddMode::LostArkAsset)
+    {
+        HandleLostArkAssetPlacement();
+        return;
+    }
+
     Vec3 ground{};
     if (!TryPickGroundPlane(ground))
         return;
 
-    auto& input = CInput::Get();
     if (m_eAddMode == eAddMode::NavGrid)
     {
         if (input.IsLButtonDown())
@@ -818,6 +882,7 @@ void CScene_Editor::Handle_MousePlacement()
         break;
     }
     case eAddMode::NavGrid:
+    case eAddMode::LostArkAsset:
         break;
     }
     if (newIdx >= 0) m_bDirty = true;
@@ -845,6 +910,425 @@ void CScene_Editor::PaintNavGridAt(const Vec3& worldPos, bool_t bWalkable)
     }
 
     m_bDirty = true;
+}
+
+bool_t CScene_Editor::LoadLostArkAssetCatalog()
+{
+    m_eLostArkPlacementState = eLostArkPlacementState::Idle;
+    m_strPendingLostArkAssetId.clear();
+    wchar_t resolved[MAX_PATH]{};
+    if (!WintersResolveContentPath(L"Resource/LostArk/AssetCatalog.json", resolved, MAX_PATH))
+    {
+        m_bLostArkCatalogStale = !m_LostArkAssetCatalog.empty();
+        m_strLostArkAssetStatus = "Catalog missing";
+        return false;
+    }
+
+    json document;
+    bool_t validDocument = false;
+    try
+    {
+        validDocument = ReadJsonFile(resolved, document) && document.is_object() &&
+            document.value("schemaVersion", 0) == 1 && document.contains("assets") &&
+            document["assets"].is_array();
+    }
+    catch (const json::exception&)
+    {
+        validDocument = false;
+    }
+    if (!validDocument)
+    {
+        m_bLostArkCatalogStale = !m_LostArkAssetCatalog.empty();
+        m_strLostArkAssetStatus = "Catalog invalid";
+        return false;
+    }
+
+    std::vector<LostArkAssetCatalogEntry> parsed;
+    std::unordered_set<std::string> ids;
+    bool_t validRows = true;
+    try
+    {
+        for (const json& row : document["assets"])
+        {
+            if (!row.is_object()) { validRows = false; break; }
+            LostArkAssetCatalogEntry entry{};
+            entry.strId = row.value("id", "");
+            entry.strLabel = row.value("label", "");
+            entry.strKind = row.value("kind", "");
+            entry.strMeshPath = row.value("mesh", "");
+            entry.strDiffusePath = row.value("diffuse", "");
+            entry.strDefaultAnimation = row.value("defaultAnimation", "");
+            const std::string placementAnchor = row.value("placementAnchor", "");
+            if (placementAnchor == "Origin")
+                entry.ePlacementAnchor = eLostArkPlacementAnchor::Origin;
+            else if (placementAnchor == "BottomCenter")
+                entry.ePlacementAnchor = eLostArkPlacementAnchor::BottomCenter;
+            else
+            {
+                validRows = false;
+                break;
+            }
+            entry.fDefaultScale = row.value("defaultScale", 0.f);
+            entry.bAnimated = row.value("animated", false);
+            entry.bTextured = row.value("textured", false);
+            if (entry.strId.empty() || entry.strLabel.empty() ||
+                (entry.strKind != "Map" && entry.strKind != "Character") ||
+                !entry.strMeshPath.starts_with("Resource/LostArk/") ||
+                !entry.strMeshPath.ends_with(".wmesh") ||
+                !std::isfinite(entry.fDefaultScale) || entry.fDefaultScale <= 0.f ||
+                entry.bAnimated != !entry.strDefaultAnimation.empty() ||
+                !ids.insert(entry.strId).second)
+            {
+                validRows = false;
+                break;
+            }
+            wchar_t meshPath[MAX_PATH]{};
+            const std::wstring meshWide(entry.strMeshPath.begin(), entry.strMeshPath.end());
+            entry.bAvailable = WintersResolveContentPath(meshWide.c_str(), meshPath, MAX_PATH);
+            if (entry.bTextured)
+            {
+                wchar_t diffusePath[MAX_PATH]{};
+                const std::wstring diffuseWide(entry.strDiffusePath.begin(), entry.strDiffusePath.end());
+                entry.bAvailable = entry.bAvailable &&
+                    entry.strDiffusePath.starts_with("Resource/LostArk/") &&
+                    WintersResolveContentPath(diffuseWide.c_str(), diffusePath, MAX_PATH);
+            }
+            parsed.push_back(std::move(entry));
+        }
+    }
+    catch (const json::exception&)
+    {
+        validRows = false;
+    }
+    if (!validRows || parsed.empty())
+    {
+        m_bLostArkCatalogStale = !m_LostArkAssetCatalog.empty();
+        m_strLostArkAssetStatus = "Catalog invalid";
+        return false;
+    }
+
+    m_LostArkAssetCatalog = std::move(parsed);
+    m_bLostArkCatalogStale = false;
+    m_strLostArkAssetStatus = "Catalog ready";
+    return true;
+}
+
+void CScene_Editor::ClearLostArkPlacedAssets()
+{
+    m_LostArkPlacedAssets.clear();
+    m_uSelectedLostArkPlacementId = 0u;
+}
+
+const CScene_Editor::LostArkAssetCatalogEntry* CScene_Editor::FindLostArkCatalogEntry(const std::string& strId) const
+{
+    const auto it = std::find_if(m_LostArkAssetCatalog.begin(), m_LostArkAssetCatalog.end(),
+        [&](const LostArkAssetCatalogEntry& entry) { return entry.strId == strId; });
+    return it == m_LostArkAssetCatalog.end() ? nullptr : &*it;
+}
+
+CScene_Editor::LostArkPlacedAsset* CScene_Editor::FindLostArkPlacedAsset(u64_t uPlacementId)
+{
+    const auto it = std::find_if(m_LostArkPlacedAssets.begin(), m_LostArkPlacedAssets.end(),
+        [&](const LostArkPlacedAsset& asset) { return asset.uPlacementId == uPlacementId; });
+    return it == m_LostArkPlacedAssets.end() ? nullptr : &*it;
+}
+
+const CScene_Editor::LostArkPlacedAsset* CScene_Editor::FindLostArkPlacedAsset(u64_t uPlacementId) const
+{
+    const auto it = std::find_if(m_LostArkPlacedAssets.begin(), m_LostArkPlacedAssets.end(),
+        [&](const LostArkPlacedAsset& asset) { return asset.uPlacementId == uPlacementId; });
+    return it == m_LostArkPlacedAssets.end() ? nullptr : &*it;
+}
+
+CScene_Editor::eLostArkAddResult CScene_Editor::AddLostArkPlacedAsset(const LostArkAssetCatalogEntry& entry,
+    u64_t uPlacementId,
+    CTransform transform,
+    bool_t bVisible,
+    const Vec3* pGroundAnchor)
+{
+    if (!entry.bAvailable || uPlacementId == 0u || FindLostArkPlacedAsset(uPlacementId))
+        return eLostArkAddResult::InvalidRequest;
+    auto renderer = unique_ptr<ModelRenderer>(new ModelRenderer());
+    if (!renderer->Initialize(entry.strMeshPath, L"Shaders/Mesh3D.hlsl"))
+    {
+        OutputDebugStringA(("[LostArkAsset] model load failed: " + entry.strId + "\n").c_str());
+        return eLostArkAddResult::ModelLoadFailed;
+    }
+    if (entry.bAnimated)
+    {
+        bool_t animationFound = false;
+        const u32_t animationCount = renderer->GetAnimationCount();
+        for (u32_t i = 0u; i < animationCount; ++i)
+        {
+            const char* pAnimationName = renderer->GetAnimationNameByIndex(i);
+            if (pAnimationName && entry.strDefaultAnimation == pAnimationName)
+            {
+                animationFound = true;
+                if (!renderer->PlayAnimationByIndexAdvanced(i, true, false, 1.f))
+                {
+                    OutputDebugStringA(("[LostArkAsset] animation start failed: " + entry.strId + " / " +
+                        entry.strDefaultAnimation + "\n").c_str());
+                    return eLostArkAddResult::AnimationStartFailed;
+                }
+                break;
+            }
+        }
+        if (!animationFound)
+        {
+            OutputDebugStringA(("[LostArkAsset] animation not found: " + entry.strId + " / " +
+                entry.strDefaultAnimation + "\n").c_str());
+            return eLostArkAddResult::AnimationNotFound;
+        }
+    }
+    if (entry.bTextured)
+    {
+        wchar_t resolved[MAX_PATH]{};
+        const std::wstring diffuse(entry.strDiffusePath.begin(), entry.strDiffusePath.end());
+        if (!WintersResolveContentPath(diffuse.c_str(), resolved, MAX_PATH))
+        {
+            OutputDebugStringA(("[LostArkAsset] texture missing: " + entry.strId + "\n").c_str());
+            return eLostArkAddResult::TextureMissing;
+        }
+        OutputDebugStringW((L"[LostArkAsset] diffuse resolved: " + std::wstring(resolved) + L"\n").c_str());
+    }
+    if (pGroundAnchor && entry.ePlacementAnchor == eLostArkPlacementAnchor::BottomCenter)
+    {
+        if (!renderer->HasValidAABB())
+        {
+            OutputDebugStringA(("[LostArkAsset] placement anchor unavailable: " + entry.strId + "\n").c_str());
+            return eLostArkAddResult::PlacementAnchorUnavailable;
+        }
+        const Vec3 minimum = renderer->GetLocalAABBMin();
+        const Vec3 maximum = renderer->GetLocalAABBMax();
+        const Vec3 localAnchor{
+            (minimum.x + maximum.x) * 0.5f,
+            minimum.y,
+            (minimum.z + maximum.z) * 0.5f };
+        const Vec3 worldAnchor = transform.GetWorldMatrix().TransformPoint(localAnchor);
+        transform.SetPosition(transform.GetPosition() + (*pGroundAnchor - worldAnchor));
+    }
+    LostArkPlacedAsset placed{};
+    placed.uPlacementId = uPlacementId;
+    placed.strAssetId = entry.strId;
+    placed.strAnimationName = entry.strDefaultAnimation;
+    placed.pRenderer = std::move(renderer);
+    placed.Transform = transform;
+    placed.bVisible = bVisible;
+    placed.bAnimated = entry.bAnimated;
+    m_LostArkPlacedAssets.push_back(std::move(placed));
+    m_uNextLostArkPlacementId = (std::max)(m_uNextLostArkPlacementId, uPlacementId + 1u);
+    return eLostArkAddResult::Success;
+}
+
+const char* CScene_Editor::GetLostArkAddResultText(eLostArkAddResult result)
+{
+    switch (result)
+    {
+    case eLostArkAddResult::Success: return "success";
+    case eLostArkAddResult::InvalidRequest: return "placement request invalid";
+    case eLostArkAddResult::ModelLoadFailed: return "model load failed";
+    case eLostArkAddResult::AnimationNotFound: return "animation not found";
+    case eLostArkAddResult::AnimationStartFailed: return "animation start failed";
+    case eLostArkAddResult::TextureMissing: return "texture missing";
+    case eLostArkAddResult::PlacementAnchorUnavailable: return "placement anchor unavailable";
+    }
+    return "unknown failure";
+}
+
+void CScene_Editor::UpdateLostArkAssets(f32_t dt)
+{
+    for (LostArkPlacedAsset& asset : m_LostArkPlacedAssets)
+    {
+        asset.pRenderer->Update(dt);
+        if (!asset.bAnimated || asset.bAnimationTimeAdvanced)
+            continue;
+        const Engine::CAnimator* pAnimator = asset.pRenderer->GetAnimator();
+        if (!pAnimator)
+            continue;
+        const f32_t current = static_cast<f32_t>(pAnimator->GetCurrentTime());
+        if (current > asset.fPreviousAnimationTime + 0.001f)
+        {
+            asset.bAnimationTimeAdvanced = true;
+            char message[256]{};
+            sprintf_s(message, "[LostArkAsset] animation advanced: %s %.3f -> %.3f\n",
+                asset.strAssetId.c_str(), asset.fPreviousAnimationTime, current);
+            OutputDebugStringA(message);
+        }
+        asset.fPreviousAnimationTime = current;
+    }
+}
+
+void CScene_Editor::RenderLostArkAssets(const Mat4& matVP)
+{
+    for (LostArkPlacedAsset& asset : m_LostArkPlacedAssets)
+    {
+        if (!asset.bVisible) continue;
+        if (asset.uPlacementId == m_uSelectedLostArkPlacementId)
+            asset.pRenderer->SetHoverOutline({ 0.20f, 0.85f, 1.f, 1.f }, 1.f);
+        else
+            asset.pRenderer->ClearHoverOutline();
+        asset.pRenderer->UpdateCamera(matVP, m_pCamera->GetEye());
+        asset.pRenderer->UpdateTransform(asset.Transform.GetWorldMatrix());
+        if (asset.bAnimated)
+            asset.pRenderer->Render();
+        else
+            asset.pRenderer->RenderFrustumCulled(matVP);
+    }
+}
+
+void CScene_Editor::RenderLostArkAssetPalette()
+{
+    ImGui::InputTextWithHint("##LostArkFilter", "Filter asset id or label", m_szLostArkAssetFilter, IM_ARRAYSIZE(m_szLostArkAssetFilter));
+    if (ImGui::Button("Reload Catalog"))
+        LoadLostArkAssetCatalog();
+
+    ImGui::Separator();
+    ImGui::TextWrapped("Status: %s%s%s", m_strLostArkAssetStatus.c_str(),
+        m_bLostArkCatalogStale ? " / stale" : "",
+        m_eLostArkPlacementState == eLostArkPlacementState::PlaceAsset ? " / click ground once" : "");
+    ImGui::TextDisabled("Select an available row, then click the ground once.");
+    ImGui::Separator();
+
+    const std::string filter = m_szLostArkAssetFilter;
+    ImGui::BeginChild("##LostArkAssetList", ImVec2(0.f, 0.f), true);
+    for (const LostArkAssetCatalogEntry& entry : m_LostArkAssetCatalog)
+    {
+        if (!filter.empty() && entry.strId.find(filter) == std::string::npos && entry.strLabel.find(filter) == std::string::npos)
+            continue;
+
+        ImGui::PushID(entry.strId.c_str());
+        const bool_t selected = m_strPendingLostArkAssetId == entry.strId;
+        const bool_t canArm = m_bEditorStateLoaded && entry.bAvailable &&
+            !m_bLostArkCatalogStale && !m_bLostArkPlacementDocumentInvalid;
+        const f32_t labelWidth = (std::max)(1.f, ImGui::GetContentRegionAvail().x - 92.f);
+        ImGui::BeginDisabled(!entry.bAvailable);
+        if (ImGui::Selectable(entry.strLabel.c_str(), selected, ImGuiSelectableFlags_None, ImVec2(labelWidth, 0.f)))
+        {
+            m_strPendingLostArkAssetId = entry.strId;
+            m_eLostArkPlacementState = canArm ? eLostArkPlacementState::PlaceAsset : eLostArkPlacementState::Idle;
+            if (canArm)
+                m_strLostArkAssetStatus = "Armed " + entry.strId;
+            else if (!m_bEditorStateLoaded)
+                m_strLostArkAssetStatus = "Editor state is not loaded";
+            else if (m_bLostArkCatalogStale)
+                m_strLostArkAssetStatus = "Catalog is stale; reload required";
+            else if (m_bLostArkPlacementDocumentInvalid)
+                m_strLostArkAssetStatus = "Placement document is invalid";
+        }
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s\n%s", entry.strId.c_str(), entry.strMeshPath.c_str());
+        ImGui::SameLine();
+        ImGui::TextColored(entry.bAvailable ? ImVec4(0.35f, 1.f, 0.45f, 1.f) : ImVec4(1.f, 0.35f, 0.35f, 1.f),
+            entry.bAvailable ? (entry.bTextured ? "Files/Tex" : "Files/NoTex") : "Missing");
+        ImGui::PopID();
+    }
+    ImGui::EndChild();
+}
+
+void CScene_Editor::RenderLostArkAssetHierarchy()
+{
+    char label[64]{};
+    sprintf_s(label, "LostArk Assets (%u)", static_cast<u32_t>(m_LostArkPlacedAssets.size()));
+    if (!ImGui::TreeNodeEx(label, ImGuiTreeNodeFlags_DefaultOpen)) return;
+    for (const LostArkPlacedAsset& asset : m_LostArkPlacedAssets)
+    {
+        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
+        if (asset.uPlacementId == m_uSelectedLostArkPlacementId) flags |= ImGuiTreeNodeFlags_Selected;
+        ImGui::TreeNodeEx(reinterpret_cast<void*>(static_cast<uintptr_t>(asset.uPlacementId)), flags,
+            "%s [%llu]", asset.strAssetId.c_str(), static_cast<unsigned long long>(asset.uPlacementId));
+        if (ImGui::IsItemClicked())
+        {
+            m_eSelectedCategory = eCategory::LostArkAsset;
+            m_uSelectedLostArkPlacementId = asset.uPlacementId;
+            m_iSelectedIndex = -1;
+            m_eLostArkPlacementState = eLostArkPlacementState::Idle;
+            m_strPendingLostArkAssetId.clear();
+            m_strLostArkAssetStatus = "Selected " + asset.strAssetId;
+        }
+    }
+    ImGui::TreePop();
+}
+
+bool_t CScene_Editor::RenderLostArkAssetInspector()
+{
+    LostArkPlacedAsset* pAsset = FindLostArkPlacedAsset(m_uSelectedLostArkPlacementId);
+    if (!pAsset)
+    {
+        ImGui::TextDisabled("Select a LostArk placement");
+        return true;
+    }
+    ImGui::TextUnformatted(pAsset->strAssetId.c_str());
+    ImGui::Text("PlacementId: %llu", static_cast<unsigned long long>(pAsset->uPlacementId));
+    if (pAsset->bAnimated)
+        ImGui::Text("Animation: %s / %s", pAsset->strAnimationName.c_str(),
+            pAsset->bAnimationTimeAdvanced ? "Advancing" : "Waiting");
+    ImGui::Separator();
+    Vec3 position = pAsset->Transform.GetPosition();
+    if (ImGui::DragFloat3("Position", &position.x, 0.1f)) { pAsset->Transform.SetPosition(position); m_bDirty = true; }
+    Vec3 rotation = pAsset->Transform.GetRotation();
+    Vec3 degrees{ DirectX::XMConvertToDegrees(rotation.x), DirectX::XMConvertToDegrees(rotation.y), DirectX::XMConvertToDegrees(rotation.z) };
+    if (ImGui::DragFloat3("Rotation(deg)", &degrees.x, 1.f))
+    {
+        pAsset->Transform.SetRotation({ DirectX::XMConvertToRadians(degrees.x), DirectX::XMConvertToRadians(degrees.y), DirectX::XMConvertToRadians(degrees.z) });
+        m_bDirty = true;
+    }
+    Vec3 scale = pAsset->Transform.GetScale();
+    if (ImGui::DragFloat3("Scale", &scale.x, 0.001f, -1000.f, 1000.f) &&
+        IsValidPlacementTransform(position, pAsset->Transform.GetRotation(), scale))
+    {
+        pAsset->Transform.SetScale(scale);
+        m_bDirty = true;
+    }
+    if (ImGui::Checkbox("Visible", &pAsset->bVisible)) m_bDirty = true;
+    ImGui::Separator();
+    if (ImGui::Button("Delete", ImVec2(-1.f, 0.f)))
+    {
+        std::erase_if(m_LostArkPlacedAssets, [&](const LostArkPlacedAsset& asset) { return asset.uPlacementId == m_uSelectedLostArkPlacementId; });
+        m_uSelectedLostArkPlacementId = 0u;
+        m_eSelectedCategory = eCategory::Structure;
+        m_bDirty = true;
+    }
+    return true;
+}
+
+void CScene_Editor::HandleLostArkAssetPlacement()
+{
+    if (m_eLostArkPlacementState != eLostArkPlacementState::PlaceAsset || !CInput::Get().IsLButtonPressed())
+        return;
+    const std::string assetId = m_strPendingLostArkAssetId;
+    const LostArkAssetCatalogEntry* pEntry = FindLostArkCatalogEntry(m_strPendingLostArkAssetId);
+    if (!pEntry || !pEntry->bAvailable)
+    {
+        m_eLostArkPlacementState = eLostArkPlacementState::Idle;
+        m_strPendingLostArkAssetId.clear();
+        m_strLostArkAssetStatus = "Placement request invalid";
+        return;
+    }
+    Vec3 ground{};
+    if (!TryPickGroundPlane(ground))
+    {
+        m_strLostArkAssetStatus = "Ground pick failed; still armed " + assetId;
+        return;
+    }
+    CTransform transform{};
+    transform.SetPosition(ground);
+    transform.SetScale(pEntry->fDefaultScale);
+    const u64_t placementId = m_uNextLostArkPlacementId;
+    const eLostArkAddResult result = AddLostArkPlacedAsset(*pEntry, placementId, transform, true, &ground);
+    if (result == eLostArkAddResult::Success)
+    {
+        m_uSelectedLostArkPlacementId = placementId;
+        m_eSelectedCategory = eCategory::LostArkAsset;
+        m_eLostArkPlacementState = eLostArkPlacementState::Idle;
+        m_strPendingLostArkAssetId.clear();
+        m_strLostArkAssetStatus = "Placed " + assetId;
+        m_bDirty = true;
+        return;
+    }
+    m_eLostArkPlacementState = eLostArkPlacementState::Idle;
+    m_strPendingLostArkAssetId.clear();
+    m_strLostArkAssetStatus = assetId + ": " + GetLostArkAddResultText(result);
 }
 
 bool_t CScene_Editor::TryPickGroundPlane(Vec3& outWorld) const
@@ -924,67 +1408,269 @@ void CScene_Editor::RenderNavGridOverlay(const Mat4& matVP)
     }
 }
 
-void CScene_Editor::Save_CurrentStage()
+bool_t CScene_Editor::SaveAllEditorState()
 {
-    wchar_t stagePath[MAX_PATH] = {};
-    if (!CMapDataIO::Get_StagePathW(m_iCurrentStage, stagePath, MAX_PATH))
+    const bool_t success = Save_CurrentStage() && SaveLostArkPlacements() && SaveCurrentNavGrid();
+    if (!success)
     {
-        MessageBoxW(nullptr, L"경로 조립 실패 (GetModuleFileNameW)",
-            L"Editor Save", MB_OK | MB_ICONERROR);
-        return;
+        m_bDirty = true;
+        MessageBoxW(nullptr, L"Save failed. Stage transition is blocked; current editor state is still in memory.", L"Editor Save", MB_OK | MB_ICONERROR);
+        return false;
     }
-    if (FAILED(CMapDataIO::Save_Stage(stagePath)))
-    {
-        wchar_t m[MAX_PATH + 64];
-        swprintf_s(m, L"저장 실패!\n%s", stagePath);
-        MessageBoxW(nullptr, m, L"Editor Save", MB_OK | MB_ICONERROR);
-        return;
-    }
+    m_bEditorStateLoaded = true;
     m_bDirty = false;
-    wchar_t ok[MAX_PATH + 128];
-    swprintf_s(ok, L"Stage%d.dat 저장 완료!\n\nS=%u J=%u B=%u\n경로: %s",
-        m_iCurrentStage,
-        CStructure_Manager::Get()->Get_Count(),
-        CJungle_Manager::Get()->Get_Count(),
-        CBush_Manager::Get()->Get_Count(),
-        stagePath);
-    MessageBoxW(nullptr, ok, L"Editor Save", MB_OK | MB_ICONINFORMATION);
+    MessageBoxW(nullptr, L"Stage + LostArk placements + NavGrid saved.", L"Editor Save", MB_OK | MB_ICONINFORMATION);
+    return true;
 }
 
-void CScene_Editor::Load_CurrentStage()
+bool_t CScene_Editor::LoadAllEditorState(i32_t targetStage)
 {
-    wchar_t stagePath[MAX_PATH] = {};
-    if (!CMapDataIO::Get_StagePathW(m_iCurrentStage, stagePath, MAX_PATH)) return;
+    if (targetStage < 1 || targetStage > 8)
+        return false;
+    if (m_bDirty && !SaveAllEditorState())
+        return false;
 
-    // 실패해도 Manager 는 Clear() 된 상태 — 빈 맵 허용
-    CMapDataIO::Load_Stage(stagePath);
+    const i32_t previousStage = m_iCurrentStage;
+    const bool_t previousWasLoaded = m_bEditorStateLoaded;
+    if (!ValidateLostArkPlacements(targetStage))
+    {
+        if (targetStage == m_iCurrentStage)
+            m_bLostArkPlacementDocumentInvalid = true;
+        m_strLostArkAssetStatus = "Load blocked: invalid LostArk sidecar";
+        return false;
+    }
 
+    m_iCurrentStage = targetStage;
+    if (Load_CurrentStage() && LoadCurrentNavGrid())
+    {
+        m_bEditorStateLoaded = true;
+        m_bDirty = false;
+        m_strLostArkAssetStatus = "Editor state loaded";
+        return true;
+    }
+
+    const std::string loadFailureStatus = m_strLostArkAssetStatus;
+    const bool_t hasDetailedAssetFailure = loadFailureStatus.starts_with("Placement load failed ");
+    m_strLostArkAssetStatus = hasDetailedAssetFailure
+        ? loadFailureStatus
+        : (previousWasLoaded
+            ? "Load failed; restoring previous editor state"
+            : "Initial load failed; editor state unavailable");
+    m_iCurrentStage = previousStage;
+    bool_t restored = !previousWasLoaded;
+    if (previousWasLoaded)
+        restored = ValidateLostArkPlacements(previousStage) && Load_CurrentStage() && LoadCurrentNavGrid();
+    m_bEditorStateLoaded = previousWasLoaded && restored;
+    m_bDirty = !restored;
+    if (!restored)
+        m_strLostArkAssetStatus = "Load rollback failed; save and stage transition blocked";
+    else if (hasDetailedAssetFailure)
+        m_strLostArkAssetStatus = loadFailureStatus;
+    return false;
+}
+
+bool_t CScene_Editor::Save_CurrentStage()
+{
+    wchar_t stagePath[MAX_PATH]{};
+    return CMapDataIO::Get_StagePathW(m_iCurrentStage, stagePath, MAX_PATH) &&
+        SUCCEEDED(CMapDataIO::Save_Stage(stagePath));
+}
+
+bool_t CScene_Editor::Load_CurrentStage()
+{
+    wchar_t stagePath[MAX_PATH]{};
+    if (!CMapDataIO::Get_StagePathW(m_iCurrentStage, stagePath, MAX_PATH) ||
+        FAILED(CMapDataIO::Load_Stage(stagePath)) || !LoadLostArkPlacements())
+        return false;
     m_iSelectedIndex = -1;
+    m_uSelectedLostArkPlacementId = 0u;
     m_bDirty = false;
+    return true;
 }
 
-void CScene_Editor::SaveCurrentNavGrid()
+bool_t CScene_Editor::SaveCurrentNavGrid()
 {
-    if (!m_pEditorNavGrid)
-        return;
-
-    wchar_t navPath[MAX_PATH] = {};
-    if (!CMapDataIO::GetNavGridPathW(m_iCurrentStage, navPath, MAX_PATH))
-        return;
-
-    Engine::CNavGrid::SaveToFile(navPath, *m_pEditorNavGrid);
+    wchar_t navPath[MAX_PATH]{};
+    return m_pEditorNavGrid && CMapDataIO::GetNavGridPathW(m_iCurrentStage, navPath, MAX_PATH) &&
+        Engine::CNavGrid::SaveToFile(navPath, *m_pEditorNavGrid);
 }
 
-void CScene_Editor::LoadCurrentNavGrid()
+bool_t CScene_Editor::LoadCurrentNavGrid()
 {
-    wchar_t navPath[MAX_PATH] = {};
+    wchar_t navPath[MAX_PATH]{};
     if (CMapDataIO::GetNavGridPathW(m_iCurrentStage, navPath, MAX_PATH))
         m_pEditorNavGrid = Engine::CNavGrid::LoadFromFile(navPath);
-
     if (!m_pEditorNavGrid)
-    {
         m_pEditorNavGrid = CreateStageBoundsNavGrid();
+    return m_pEditorNavGrid != nullptr;
+}
+
+bool_t CScene_Editor::GetLostArkPlacementPath(i32_t stageIndex, wchar_t* pOutBuf, u32_t capacity) const
+{
+    if (!CMapDataIO::Get_StagePathW(stageIndex, pOutBuf, capacity)) return false;
+    wchar_t* dot = wcsrchr(pOutBuf, L'.');
+    return dot && wcscpy_s(dot, capacity - static_cast<u32_t>(dot - pOutBuf), L".lostark.json") == 0;
+}
+
+bool_t CScene_Editor::SaveLostArkPlacements() const
+{
+    if (m_bLostArkPlacementDocumentInvalid) return false;
+    wchar_t rawPath[MAX_PATH]{};
+    if (!GetLostArkPlacementPath(m_iCurrentStage, rawPath, MAX_PATH)) return false;
+    json document = { {"schemaVersion", 1}, {"stage", m_iCurrentStage}, {"placements", json::array()} };
+    for (const LostArkPlacedAsset& asset : m_LostArkPlacedAssets)
+    {
+        const Vec3 p = asset.Transform.GetPosition();
+        const Vec3 r = asset.Transform.GetRotation();
+        const Vec3 s = asset.Transform.GetScale();
+        document["placements"].push_back({
+            {"placementId", asset.uPlacementId}, {"assetId", asset.strAssetId},
+            {"position", {p.x, p.y, p.z}}, {"rotationRadians", {r.x, r.y, r.z}},
+            {"scale", {s.x, s.y, s.z}}, {"visible", asset.bVisible} });
     }
+    const std::filesystem::path target(rawPath);
+    const std::filesystem::path temporary = target.wstring() + L".tmp";
+    std::error_code error;
+    std::filesystem::remove(temporary, error);
+    std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
+    if (!file.is_open()) return false;
+    file << document.dump(2) << '\n';
+    file.flush();
+    file.close();
+    if (!file || GetFileAttributesW(temporary.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+    const bool_t replaced = GetFileAttributesW(target.c_str()) != INVALID_FILE_ATTRIBUTES
+        ? ReplaceFileW(target.c_str(), temporary.c_str(), nullptr, REPLACEFILE_WRITE_THROUGH, nullptr, nullptr) != FALSE
+        : MoveFileExW(temporary.c_str(), target.c_str(), MOVEFILE_WRITE_THROUGH) != FALSE;
+    if (!replaced) std::filesystem::remove(temporary, error);
+    return replaced;
+}
+
+bool_t CScene_Editor::ValidateLostArkPlacements(i32_t targetStage) const
+{
+    wchar_t rawPath[MAX_PATH]{};
+    if (!GetLostArkPlacementPath(targetStage, rawPath, MAX_PATH)) return false;
+    const std::filesystem::path path(rawPath);
+    if (!std::filesystem::exists(path)) return true;
+    json document;
+    try
+    {
+        if (!ReadJsonFile(path, document) || !document.is_object() ||
+            document.value("schemaVersion", 0) != 1 || document.value("stage", -1) != targetStage ||
+            !document.contains("placements") || !document["placements"].is_array())
+            return false;
+        std::unordered_set<u64_t> ids;
+        for (const json& row : document["placements"])
+        {
+            Vec3 p{}, r{}, s{};
+            if (!row.is_object() || !TryReadVec3(row, "position", p) ||
+                !TryReadVec3(row, "rotationRadians", r) || !TryReadVec3(row, "scale", s))
+                return false;
+            const u64_t placementId = row.value("placementId", 0ull);
+            const std::string assetId = row.value("assetId", "");
+            if (placementId == 0u || !ids.insert(placementId).second ||
+                !FindLostArkCatalogEntry(assetId) || !IsValidPlacementTransform(p, r, s))
+                return false;
+        }
+    }
+    catch (const json::exception&)
+    {
+        return false;
+    }
+    return true;
+}
+
+bool_t CScene_Editor::LoadLostArkPlacements()
+{
+    wchar_t rawPath[MAX_PATH]{};
+    if (!GetLostArkPlacementPath(m_iCurrentStage, rawPath, MAX_PATH)) return false;
+    const std::filesystem::path path(rawPath);
+    if (!std::filesystem::exists(path))
+    {
+        ClearLostArkPlacedAssets();
+        m_uNextLostArkPlacementId = 1u;
+        m_bLostArkPlacementDocumentInvalid = false;
+        return true;
+    }
+    json document;
+    bool_t validHeader = false;
+    try
+    {
+        validHeader = ReadJsonFile(path, document) && document.is_object() &&
+            document.value("schemaVersion", 0) == 1 && document.value("stage", -1) == m_iCurrentStage &&
+            document.contains("placements") && document["placements"].is_array();
+    }
+    catch (const json::exception&)
+    {
+        validHeader = false;
+    }
+    if (!validHeader)
+    {
+        m_bLostArkPlacementDocumentInvalid = true;
+        return false;
+    }
+    std::vector<LostArkPlacedAsset> previous = std::move(m_LostArkPlacedAssets);
+    const u64_t previousNextPlacementId = m_uNextLostArkPlacementId;
+    m_LostArkPlacedAssets.clear();
+    m_uNextLostArkPlacementId = 1u;
+    std::unordered_set<u64_t> ids;
+    bool_t invalid = false;
+    bool_t assetLoadFailed = false;
+    eLostArkAddResult addFailure = eLostArkAddResult::Success;
+    std::string failedAssetId{};
+    try
+    {
+        for (const json& row : document["placements"])
+        {
+            Vec3 p{}, r{}, s{};
+            if (!row.is_object() || !TryReadVec3(row, "position", p) ||
+                !TryReadVec3(row, "rotationRadians", r) || !TryReadVec3(row, "scale", s))
+            {
+                invalid = true;
+                break;
+            }
+            const u64_t placementId = row.value("placementId", 0ull);
+            const std::string assetId = row.value("assetId", "");
+            const LostArkAssetCatalogEntry* pEntry = FindLostArkCatalogEntry(assetId);
+            if (placementId == 0u || !pEntry || !ids.insert(placementId).second || !IsValidPlacementTransform(p, r, s))
+            {
+                invalid = true;
+                break;
+            }
+            CTransform transform{};
+            transform.SetPosition(p);
+            transform.SetRotation(r);
+            transform.SetScale(s);
+            const eLostArkAddResult result = AddLostArkPlacedAsset(
+                *pEntry, placementId, transform, row.value("visible", true));
+            if (result != eLostArkAddResult::Success)
+            {
+                assetLoadFailed = true;
+                addFailure = result;
+                failedAssetId = assetId;
+                break;
+            }
+        }
+    }
+    catch (const json::exception&)
+    {
+        invalid = true;
+    }
+    if (invalid || assetLoadFailed)
+    {
+        ClearLostArkPlacedAssets();
+        m_LostArkPlacedAssets = std::move(previous);
+        m_uNextLostArkPlacementId = previousNextPlacementId;
+        m_bLostArkPlacementDocumentInvalid = invalid;
+        if (assetLoadFailed)
+        {
+            m_strLostArkAssetStatus = "Placement load failed " + failedAssetId + ": " +
+                GetLostArkAddResultText(addFailure);
+            OutputDebugStringA(("[LostArkAsset] " + m_strLostArkAssetStatus + "\n").c_str());
+        }
+        return false;
+    }
+    m_bLostArkPlacementDocumentInvalid = false;
+    return true;
 }
 
 void CScene_Editor::Request_BackToInGame()
@@ -995,11 +1681,8 @@ void CScene_Editor::Request_BackToInGame()
             L"저장되지 않은 변경사항이 있습니다.\n저장하고 나갈까요?",
             L"Back to InGame", MB_YESNOCANCEL | MB_ICONQUESTION);
         if (r == IDCANCEL) return;
-        if (r == IDYES)
-        {
-            Save_CurrentStage();
-            SaveCurrentNavGrid();
-        }
+        if (r == IDYES && !SaveAllEditorState())
+            return;
     }
     using namespace Engine;
     auto pScene = unique_ptr<IScene>(new CScene_InGame());

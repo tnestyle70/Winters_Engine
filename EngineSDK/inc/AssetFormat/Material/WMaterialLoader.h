@@ -10,7 +10,9 @@ namespace Winters::Asset
     struct WMaterialLoaded
     {
         MaterialMetaHeader header{};
+        bool isV2 = false;
         std::vector<MaterialEntry> entries;
+        std::vector<MaterialEntryV2> entriesV2;
     };
 
     class WINTERS_ENGINE CWMaterialLoader

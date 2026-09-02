@@ -12,7 +12,8 @@ namespace Winters::Asset
 
     static bool ValidateHeader(const MaterialMetaHeader& h)
     {
-        if (std::memcmp(h.magic, WMAT_MAGIC, 4) != 0)
+        if (std::memcmp(h.magic, WMAT_MAGIC, 4) != 0 &&
+            std::memcmp(h.magic, WMAT_V2_MAGIC, 4) != 0)
             return false;
         if (h.material_count > MAX_MATERIALS)
             return false;
@@ -47,13 +48,30 @@ namespace Winters::Asset
             if (!ValidateHeader(out.header))
                 return false;
 
-            out.entries.resize(out.header.material_count);
-            if (out.header.material_count > 0)
+            out.isV2 = std::memcmp(out.header.magic, WMAT_V2_MAGIC, 4) == 0;
+            out.entries.clear();
+            out.entriesV2.clear();
+            if (out.isV2)
             {
-                const size_t bytes = sizeof(MaterialEntry) * out.header.material_count;
-                if (bytes > r.Remaining())
-                    return false;
-                r.ReadBytes(out.entries.data(), bytes);
+                out.entriesV2.resize(out.header.material_count);
+                if (out.header.material_count > 0)
+                {
+                    const size_t bytes = sizeof(MaterialEntryV2) * out.header.material_count;
+                    if (bytes > r.Remaining())
+                        return false;
+                    r.ReadBytes(out.entriesV2.data(), bytes);
+                }
+            }
+            else
+            {
+                out.entries.resize(out.header.material_count);
+                if (out.header.material_count > 0)
+                {
+                    const size_t bytes = sizeof(MaterialEntry) * out.header.material_count;
+                    if (bytes > r.Remaining())
+                        return false;
+                    r.ReadBytes(out.entries.data(), bytes);
+                }
             }
 
             return true;

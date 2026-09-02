@@ -10,373 +10,532 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
-#include <cwchar>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <system_error>
+#include <vector>
 
 namespace Winters::Asset
 {
-    static std::wstring WidenAscii(const std::string& s)
+    namespace
     {
-        return std::wstring(s.begin(), s.end());
-    }
-
-    static std::string NarrowAscii(const std::wstring& s)
-    {
-        std::string out;
-        out.reserve(s.size());
-        for (wchar_t ch : s)
-            out.push_back(static_cast<char>(ch));
-        return out;
-    }
-
-    static std::string ToSlashPath(std::string s)
-    {
-        std::replace(s.begin(), s.end(), '\\', '/');
-        return s;
-    }
-
-    static std::string ToLowerAscii(std::string s)
-    {
-        std::transform(s.begin(), s.end(), s.begin(),
-            [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        return s;
-    }
-
-    static std::wstring ToRuntimePath(const std::filesystem::path& path)
-    {
-        const std::string full = ToSlashPath(NarrowAscii(path.lexically_normal().wstring()));
-        const std::string lower = ToLowerAscii(full);
-        constexpr const char* marker = "/client/bin/resource/";
-        const size_t pos = lower.find(marker);
-        if (pos != std::string::npos)
-            return WidenAscii(full.substr(pos + 1));
-
-        return WidenAscii(full);
-    }
-
-    static bool IsKnownImageExtension(const std::string& ext)
-    {
-        const std::string lower = ToLowerAscii(ext);
-        return lower == ".png" ||
-            lower == ".jpg" ||
-            lower == ".jpeg" ||
-            lower == ".dds" ||
-            lower == ".tga" ||
-            lower == ".bmp";
-    }
-
-    static std::string GetEmbeddedTextureExtension(const aiTexture* pTexture)
-    {
-        if (!pTexture)
-            return ".png";
-
-        std::string hint;
-        for (char ch : pTexture->achFormatHint)
+        enum class TextureSemantic
         {
-            if (ch == '\0')
-                break;
-            hint.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(ch))));
+            BaseColor,
+            Normal,
+            Specular,
+            Emissive,
+            Opacity,
+            Orm,
+            Metallic,
+            Roughness,
+            AmbientOcclusion,
+        };
+
+        std::wstring WidenAscii(const std::string& value)
+        {
+            return std::wstring(value.begin(), value.end());
         }
 
-        if (hint == "jpg" || hint == "jpeg")
-            return ".jpg";
-        if (hint == "dds")
-            return ".dds";
-        if (hint == "tga")
-            return ".tga";
-        if (hint == "bmp")
-            return ".bmp";
-        return ".png";
-    }
-
-    static std::string SanitizeFilename(std::string name)
-    {
-        for (char& ch : name)
+        std::string NarrowAscii(const std::wstring& value)
         {
-            const unsigned char c = static_cast<unsigned char>(ch);
-            if (!std::isalnum(c) && ch != '_' && ch != '-' && ch != '.')
-                ch = '_';
+            std::string output;
+            output.reserve(value.size());
+            for (const wchar_t character : value)
+                output.push_back(static_cast<char>(character));
+            return output;
         }
 
-        while (!name.empty() && (name.front() == '.' || name.front() == '_'))
-            name.erase(name.begin());
-        if (name.empty())
-            name = "embedded";
-        if (name.size() > 120)
-            name.resize(120);
-        return name;
-    }
-
-    static std::filesystem::path WriteEmbeddedTexture(
-        const aiTexture* pTexture,
-        int textureIndex,
-        const std::filesystem::path& modelDir)
-    {
-        if (!pTexture || !pTexture->pcData || pTexture->mHeight != 0 || pTexture->mWidth == 0)
-            return {};
-
-        std::string name = pTexture->mFilename.length > 0
-            ? pTexture->mFilename.C_Str()
-            : ("texture_" + std::to_string(textureIndex));
-        name = SanitizeFilename(name);
-
-        const std::string ext = GetEmbeddedTextureExtension(pTexture);
-        std::filesystem::path namePath = WidenAscii(name);
-        std::string existingExt = NarrowAscii(namePath.extension().wstring());
-        if (!IsKnownImageExtension(existingExt))
-            name += ext;
-
-        char prefix[32]{};
-        sprintf_s(prefix, "embedded_%03d_", textureIndex);
-
-        const std::filesystem::path outDir = modelDir / L"textures" / L"embedded";
-        std::error_code ec;
-        std::filesystem::create_directories(outDir, ec);
-        if (ec)
-            return {};
-
-        const std::filesystem::path outPath = outDir / WidenAscii(std::string(prefix) + name);
-        if (!std::filesystem::exists(outPath))
+        std::string ToLowerAscii(std::string value)
         {
-            std::ofstream out(outPath, std::ios::binary);
-            if (!out)
-                return {};
-            out.write(reinterpret_cast<const char*>(pTexture->pcData), pTexture->mWidth);
-            if (!out)
-                return {};
+            std::transform(value.begin(), value.end(), value.begin(),
+                [](const unsigned char character)
+                {
+                    return static_cast<char>(std::tolower(character));
+                });
+            return value;
         }
 
-        return outPath;
-    }
-
-    static bool TryGetMaterialBaseColorPath(const aiMaterial* pMaterial, aiString& outTexturePath)
-    {
-        if (!pMaterial)
-            return false;
-
-        if (pMaterial->GetTexture(aiTextureType_BASE_COLOR, 0, &outTexturePath) == AI_SUCCESS)
-            return true;
-        if (pMaterial->GetTexture(aiTextureType_DIFFUSE, 0, &outTexturePath) == AI_SUCCESS)
-            return true;
-        return false;
-    }
-
-    static std::wstring ResolveDiffusePath(
-        const aiScene* pScene,
-        const std::filesystem::path& modelDir,
-        const aiString& texturePath)
-    {
-        const char* pTexture = texturePath.C_Str();
-        if (!pTexture || pTexture[0] == '\0')
-            return {};
-
-        if (pTexture[0] == '*')
+        std::string ToAssetToken(const std::string& value)
         {
-            if (!pScene)
-                return {};
-
-            const auto embedded = pScene->GetEmbeddedTextureAndIndex(pTexture);
-            const std::filesystem::path writtenPath =
-                WriteEmbeddedTexture(embedded.first, embedded.second, modelDir);
-            return writtenPath.empty() ? std::wstring{} : ToRuntimePath(writtenPath);
-        }
-
-        std::filesystem::path candidate = WidenAscii(pTexture);
-        if (!candidate.is_absolute())
-            candidate = modelDir / candidate;
-
-        if (!std::filesystem::exists(candidate))
-        {
-            std::filesystem::path byFilename = modelDir / std::filesystem::path(WidenAscii(pTexture)).filename();
-            if (std::filesystem::exists(byFilename))
-                candidate = byFilename;
-        }
-
-        return ToRuntimePath(candidate);
-    }
-
-    static std::filesystem::path FindTextureInModelDir(
-        const std::filesystem::path& modelDir,
-        const char* pFilename)
-    {
-        if (!pFilename || !pFilename[0])
-            return {};
-
-        const std::filesystem::path candidate = modelDir / WidenAscii(pFilename);
-        if (std::filesystem::exists(candidate))
-            return candidate;
-
-        return {};
-    }
-
-    static std::string ToAssetToken(std::string s)
-    {
-        std::string out;
-        out.reserve(s.size());
-        for (char ch : s)
-        {
-            const unsigned char c = static_cast<unsigned char>(ch);
-            if (std::isalnum(c))
-                out.push_back(static_cast<char>(std::tolower(c)));
-        }
-        return out;
-    }
-
-    static int ScoreDiffuseCandidate(
-        const std::filesystem::path& path,
-        const std::string& materialName,
-        const std::string& materialToken)
-    {
-        const std::string fileName = ToLowerAscii(NarrowAscii(path.filename().wstring()));
-        const std::string stemToken = ToAssetToken(NarrowAscii(path.stem().wstring()));
-        if (stemToken.empty())
-            return 0;
-
-        int score = 0;
-        if (!materialToken.empty() && stemToken.find(materialToken) != std::string::npos)
-            score += 100;
-
-        const bool defaultLike =
-            materialName == "default" ||
-            materialName == "defaultmaterial" ||
-            materialName == "body" ||
-            materialName.find("base") != std::string::npos;
-        if (defaultLike &&
-            (fileName.find("base") != std::string::npos ||
-                fileName.find("body") != std::string::npos))
-        {
-            score += 60;
-        }
-
-        if (fileName.find("basecolor") != std::string::npos ||
-            fileName.find("albedo") != std::string::npos ||
-            fileName.find("diffuse") != std::string::npos ||
-            fileName.find("_cm") != std::string::npos ||
-            fileName.find("_tx") != std::string::npos)
-        {
-            score += 20;
-        }
-
-        return score;
-    }
-
-    static std::filesystem::path FindBestDiffuseTextureInModelDir(
-        const std::filesystem::path& modelDir,
-        const char* pMaterialName)
-    {
-        if (!pMaterialName || !pMaterialName[0])
-            return {};
-
-        const std::string materialName = ToLowerAscii(pMaterialName);
-        const std::string materialToken = ToAssetToken(materialName);
-
-        std::error_code ec;
-        if (!std::filesystem::exists(modelDir, ec))
-            return {};
-
-        std::filesystem::path bestPath;
-        int bestScore = 0;
-        for (const std::filesystem::directory_entry& entry :
-            std::filesystem::directory_iterator(modelDir, ec))
-        {
-            if (ec)
-                break;
-            if (!entry.is_regular_file(ec) || ec)
-                continue;
-
-            const std::string ext = NarrowAscii(entry.path().extension().wstring());
-            if (!IsKnownImageExtension(ext))
-                continue;
-
-            const int score = ScoreDiffuseCandidate(entry.path(), materialName, materialToken);
-            if (score > bestScore)
+            std::string output;
+            output.reserve(value.size());
+            for (const unsigned char character : value)
             {
-                bestScore = score;
-                bestPath = entry.path();
+                if (std::isalnum(character))
+                    output.push_back(static_cast<char>(std::tolower(character)));
+            }
+            return output;
+        }
+
+        bool IsKnownImageExtension(const std::filesystem::path& path)
+        {
+            const std::string extension = ToLowerAscii(NarrowAscii(path.extension().wstring()));
+            return extension == ".png" || extension == ".jpg" ||
+                extension == ".jpeg" || extension == ".dds" ||
+                extension == ".tga" || extension == ".bmp";
+        }
+
+        bool ContainsAny(const std::string& value,
+            const std::initializer_list<const char*> markers)
+        {
+            for (const char* marker : markers)
+            {
+                if (value.find(marker) != std::string::npos)
+                    return true;
+            }
+            return false;
+        }
+
+        bool HasSingleLetterMarker(const std::string& value, char marker)
+        {
+            const std::string prefix = std::string("_") + marker;
+            size_t position = value.find(prefix);
+            while (position != std::string::npos)
+            {
+                const size_t after = position + prefix.size();
+                if (after == value.size() || value[after] == '_' || value[after] == '-')
+                    return true;
+                position = value.find(prefix, position + 1);
+            }
+            return false;
+        }
+
+        int ScoreSemantic(const std::filesystem::path& path, TextureSemantic semantic)
+        {
+            const std::string stem = ToLowerAscii(NarrowAscii(path.stem().wstring()));
+            switch (semantic)
+            {
+            case TextureSemantic::BaseColor:
+                return ContainsAny(stem,
+                    { "basecolor", "base_color", "albedo", "diffuse", "_cm" }) ||
+                    HasSingleLetterMarker(stem, 'd') ? 100 : 0;
+            case TextureSemantic::Normal:
+                return ContainsAny(stem, { "normal" }) ||
+                    HasSingleLetterMarker(stem, 'n') ? 100 : 0;
+            case TextureSemantic::Specular:
+                return ContainsAny(stem, { "specular", "_spec" }) ||
+                    HasSingleLetterMarker(stem, 's') ? 100 : 0;
+            case TextureSemantic::Emissive:
+                return ContainsAny(stem, { "emissive", "_em_", "_em" }) ||
+                    HasSingleLetterMarker(stem, 'e') ? 100 : 0;
+            case TextureSemantic::Opacity:
+                return ContainsAny(stem, { "opacity", "alpha", "_opacity" }) ||
+                    HasSingleLetterMarker(stem, 'o') ? 100 : 0;
+            case TextureSemantic::Orm:
+                return ContainsAny(stem,
+                    { "_orm", "orm_", "_mra", "mra_", "_rma", "rma_" }) ? 120 : 0;
+            case TextureSemantic::Metallic:
+                return ContainsAny(stem,
+                    { "metallic", "metalness", "_metal" }) ? 100 : 0;
+            case TextureSemantic::Roughness:
+                return ContainsAny(stem,
+                    { "roughness", "_rough" }) ? 100 : 0;
+            case TextureSemantic::AmbientOcclusion:
+                return ContainsAny(stem,
+                    { "ambientocclusion", "occlusion", "_ao_", "_ao" }) ? 100 : 0;
+            default:
+                return 0;
             }
         }
 
-        return bestScore > 0 ? bestPath : std::filesystem::path{};
-    }
+        char SemanticToken(TextureSemantic semantic)
+        {
+            switch (semantic)
+            {
+            case TextureSemantic::BaseColor: return 'd';
+            case TextureSemantic::Normal: return 'n';
+            case TextureSemantic::Specular: return 's';
+            case TextureSemantic::Emissive: return 'e';
+            case TextureSemantic::Opacity: return 'o';
+            default: return '\0';
+            }
+        }
 
-    static std::wstring ResolveNearbyDiffusePath(
-        const std::filesystem::path& modelDir,
-        const char* pMaterialName)
-    {
-        const std::filesystem::path texturePath =
-            FindBestDiffuseTextureInModelDir(modelDir, pMaterialName);
-        return texturePath.empty() ? std::wstring{} : ToRuntimePath(texturePath);
+        std::filesystem::path FindTextureByFilename(
+            const std::filesystem::path& root,
+            const std::filesystem::path& requestedPath)
+        {
+            std::error_code error;
+            if (root.empty() || !std::filesystem::is_directory(root, error))
+                return {};
+
+            const std::filesystem::path direct = root / requestedPath;
+            if (std::filesystem::is_regular_file(direct, error))
+                return direct;
+
+            const std::filesystem::path filename = requestedPath.filename();
+            size_t visited = 0;
+            for (std::filesystem::recursive_directory_iterator iterator(
+                    root,
+                    std::filesystem::directory_options::skip_permission_denied,
+                    error), end;
+                iterator != end && !error && visited < 50000;
+                iterator.increment(error), ++visited)
+            {
+                if (iterator->is_regular_file(error) &&
+                    iterator->path().filename() == filename)
+                    return iterator->path();
+            }
+            return {};
+        }
+
+        std::filesystem::path FindBestTexture(
+            const std::filesystem::path& root,
+            const char* materialName,
+            TextureSemantic semantic)
+        {
+            std::error_code error;
+            if (root.empty() || !std::filesystem::is_directory(root, error))
+                return {};
+
+            std::string materialToken = ToAssetToken(materialName ? materialName : "");
+            if (materialToken.size() > 2 &&
+                materialToken.compare(materialToken.size() - 2, 2, "mi") == 0)
+                materialToken.resize(materialToken.size() - 2);
+            int bestScore = 0;
+            std::filesystem::path bestPath;
+            size_t visited = 0;
+            for (std::filesystem::recursive_directory_iterator iterator(
+                    root,
+                    std::filesystem::directory_options::skip_permission_denied,
+                    error), end;
+                iterator != end && !error && visited < 50000;
+                iterator.increment(error), ++visited)
+            {
+                if (!iterator->is_regular_file(error) ||
+                    !IsKnownImageExtension(iterator->path()))
+                    continue;
+
+                int score = ScoreSemantic(iterator->path(), semantic);
+                if (0 == score)
+                    continue;
+
+                const std::string fileToken =
+                    ToAssetToken(NarrowAscii(iterator->path().stem().wstring()));
+                if (!materialToken.empty() &&
+                    fileToken.find(materialToken) != std::string::npos)
+                    score += 200;
+                if (!materialToken.empty() &&
+                    fileToken.rfind(materialToken, 0) == 0)
+                {
+                    const char slotToken = SemanticToken(semantic);
+                    const size_t suffixPosition = materialToken.size();
+                    if ('\0' != slotToken && suffixPosition < fileToken.size() &&
+                        fileToken[suffixPosition] == slotToken)
+                        score += 300;
+                }
+
+                if (score > bestScore ||
+                    (score == bestScore && iterator->path() < bestPath))
+                {
+                    bestScore = score;
+                    bestPath = iterator->path();
+                }
+            }
+            return bestPath;
+        }
+
+        std::string SanitizeFilename(std::string value)
+        {
+            for (char& character : value)
+            {
+                const unsigned char byte = static_cast<unsigned char>(character);
+                if (!std::isalnum(byte) && character != '_' &&
+                    character != '-' && character != '.')
+                    character = '_';
+            }
+            while (!value.empty() && (value.front() == '.' || value.front() == '_'))
+                value.erase(value.begin());
+            if (value.empty())
+                value = "embedded";
+            if (value.size() > 120)
+                value.resize(120);
+            return value;
+        }
+
+        std::string EmbeddedExtension(const aiTexture* texture)
+        {
+            std::string hint;
+            if (texture)
+            {
+                for (const char character : texture->achFormatHint)
+                {
+                    if ('\0' == character)
+                        break;
+                    hint.push_back(static_cast<char>(
+                        std::tolower(static_cast<unsigned char>(character))));
+                }
+            }
+            if (hint == "jpg" || hint == "jpeg") return ".jpg";
+            if (hint == "dds") return ".dds";
+            if (hint == "tga") return ".tga";
+            if (hint == "bmp") return ".bmp";
+            return ".png";
+        }
+
+        std::filesystem::path WriteEmbeddedTexture(
+            const aiTexture* texture,
+            int textureIndex,
+            const std::filesystem::path& outputDirectory)
+        {
+            if (!texture || !texture->pcData || 0 != texture->mHeight ||
+                0 == texture->mWidth || outputDirectory.empty())
+                return {};
+
+            std::string filename = texture->mFilename.length > 0
+                ? texture->mFilename.C_Str()
+                : "texture_" + std::to_string(textureIndex);
+            filename = SanitizeFilename(filename);
+            if (!IsKnownImageExtension(WidenAscii(filename)))
+                filename += EmbeddedExtension(texture);
+
+            char prefix[32]{};
+            sprintf_s(prefix, "embedded_%03d_", textureIndex);
+
+            std::error_code error;
+            const std::filesystem::path directory = outputDirectory / L"embedded";
+            std::filesystem::create_directories(directory, error);
+            if (error)
+                return {};
+
+            const std::filesystem::path outputPath =
+                directory / WidenAscii(std::string(prefix) + filename);
+            std::ofstream output(outputPath, std::ios::binary);
+            if (!output)
+                return {};
+            output.write(reinterpret_cast<const char*>(texture->pcData), texture->mWidth);
+            return output ? outputPath : std::filesystem::path{};
+        }
+
+        std::filesystem::path ResolveSourceTexture(
+            const aiScene* scene,
+            const std::filesystem::path& modelDirectory,
+            const std::filesystem::path& searchRoot,
+            const std::filesystem::path& outputDirectory,
+            const aiString& texturePath)
+        {
+            const char* value = texturePath.C_Str();
+            if (!value || '\0' == value[0])
+                return {};
+
+            if ('*' == value[0])
+            {
+                if (!scene)
+                    return {};
+                const auto embedded = scene->GetEmbeddedTextureAndIndex(value);
+                return WriteEmbeddedTexture(
+                    embedded.first, embedded.second, outputDirectory);
+            }
+
+            const std::filesystem::path requested = WidenAscii(value);
+            std::error_code error;
+            if (requested.is_absolute() &&
+                std::filesystem::is_regular_file(requested, error))
+                return requested;
+
+            const std::filesystem::path besideModel = modelDirectory / requested;
+            if (std::filesystem::is_regular_file(besideModel, error))
+                return besideModel;
+
+            const std::filesystem::path byName = modelDirectory / requested.filename();
+            if (std::filesystem::is_regular_file(byName, error))
+                return byName;
+
+            return FindTextureByFilename(searchRoot, requested);
+        }
+
+        std::wstring MakePortableTexturePath(
+            const std::filesystem::path& source,
+            const std::filesystem::path& outputDirectory)
+        {
+            if (source.empty())
+                return {};
+
+            if (outputDirectory.empty())
+                return source.lexically_normal().generic_wstring();
+
+            std::error_code error;
+            std::filesystem::create_directories(outputDirectory, error);
+            if (error)
+                return {};
+
+            std::filesystem::path destination = outputDirectory / source.filename();
+            if (source.lexically_normal() != destination.lexically_normal())
+            {
+                std::filesystem::copy_file(source, destination,
+                    std::filesystem::copy_options::overwrite_existing, error);
+                if (error)
+                    return {};
+            }
+
+            return (outputDirectory.filename() / destination.filename()).generic_wstring();
+        }
+
+        bool TryGetAssimpTexture(const aiMaterial* material,
+            TextureSemantic semantic,
+            aiString& output)
+        {
+            if (!material)
+                return false;
+
+            switch (semantic)
+            {
+            case TextureSemantic::BaseColor:
+                return AI_SUCCESS == material->GetTexture(aiTextureType_BASE_COLOR, 0, &output) ||
+                    AI_SUCCESS == material->GetTexture(aiTextureType_DIFFUSE, 0, &output);
+            case TextureSemantic::Normal:
+                return AI_SUCCESS == material->GetTexture(aiTextureType_NORMALS, 0, &output) ||
+                    AI_SUCCESS == material->GetTexture(aiTextureType_HEIGHT, 0, &output);
+            case TextureSemantic::Specular:
+                return AI_SUCCESS == material->GetTexture(aiTextureType_SPECULAR, 0, &output);
+            case TextureSemantic::Emissive:
+                return AI_SUCCESS == material->GetTexture(aiTextureType_EMISSIVE, 0, &output) ||
+                    AI_SUCCESS == material->GetTexture(aiTextureType_EMISSION_COLOR, 0, &output);
+            case TextureSemantic::Opacity:
+                return AI_SUCCESS == material->GetTexture(aiTextureType_OPACITY, 0, &output);
+            case TextureSemantic::Metallic:
+                return AI_SUCCESS == material->GetTexture(aiTextureType_METALNESS, 0, &output);
+            case TextureSemantic::Roughness:
+                return AI_SUCCESS == material->GetTexture(aiTextureType_DIFFUSE_ROUGHNESS, 0, &output);
+            case TextureSemantic::AmbientOcclusion:
+                return AI_SUCCESS == material->GetTexture(aiTextureType_AMBIENT_OCCLUSION, 0, &output) ||
+                    AI_SUCCESS == material->GetTexture(aiTextureType_LIGHTMAP, 0, &output);
+            default:
+                return false;
+            }
+        }
+
+        const std::wstring* FindOverride(
+            const std::unordered_map<std::string, std::wstring>* overrides,
+            const char* materialName)
+        {
+            if (!overrides)
+                return nullptr;
+            const auto iterator = overrides->find(materialName ? materialName : "");
+            return iterator == overrides->end() ? nullptr : &iterator->second;
+        }
+
+        std::wstring ResolveSlot(
+            const aiScene* scene,
+            const aiMaterial* material,
+            const char* materialName,
+            TextureSemantic semantic,
+            const std::unordered_map<std::string, std::wstring>* overrides,
+            const std::filesystem::path& modelDirectory,
+            const WMaterialWriteOptions& options)
+        {
+            if (const std::wstring* overridePath =
+                FindOverride(overrides, materialName))
+            {
+                const std::filesystem::path requested = *overridePath;
+                std::error_code error;
+                if (std::filesystem::is_regular_file(requested, error))
+                    return MakePortableTexturePath(
+                        requested, options.textureOutputDirectory);
+
+                const std::filesystem::path found = FindTextureByFilename(
+                    options.textureSearchRoot, requested);
+                if (!found.empty())
+                    return MakePortableTexturePath(
+                        found, options.textureOutputDirectory);
+                return *overridePath;
+            }
+
+            std::filesystem::path source;
+            aiString assimpPath;
+            if (TryGetAssimpTexture(material, semantic, assimpPath))
+            {
+                source = ResolveSourceTexture(scene, modelDirectory,
+                    options.textureSearchRoot,
+                    options.textureOutputDirectory,
+                    assimpPath);
+            }
+            if (source.empty() && options.bAutoDiscoverTextures)
+            {
+                const std::filesystem::path& searchRoot =
+                    options.textureSearchRoot.empty()
+                    ? modelDirectory
+                    : options.textureSearchRoot;
+                source = FindBestTexture(searchRoot, materialName, semantic);
+            }
+            return MakePortableTexturePath(source, options.textureOutputDirectory);
+        }
+
+        void CopyPath(wchar_t (&destination)[WMAT_MAX_PATH],
+            const std::wstring& source)
+        {
+            if (!source.empty())
+                wcsncpy_s(destination, source.c_str(), _TRUNCATE);
+        }
     }
 
     bool CWMaterialWriter::WriteFromAssimp(
-        const aiScene* pScene,
-        const wchar_t* pSourceModelPath,
-        const wchar_t* pOutPath,
-        const WMaterialWriteOptions& opt)
+        const aiScene* scene,
+        const wchar_t* sourceModelPath,
+        const wchar_t* outputPath,
+        const WMaterialWriteOptions& options)
     {
-        if (!pScene || !pOutPath)
+        if (!scene || !outputPath)
             return false;
 
-        const std::filesystem::path modelPath = pSourceModelPath ? pSourceModelPath : L"";
-        const std::filesystem::path modelDir = modelPath.parent_path();
+        const std::filesystem::path modelPath =
+            sourceModelPath ? sourceModelPath : L"";
+        const std::filesystem::path modelDirectory = modelPath.parent_path();
 
-        CBinaryWriter w;
-        MaterialMetaHeader hdr{};
-        std::memcpy(hdr.magic, WMAT_MAGIC, 4);
-        hdr.material_count = pScene->mNumMaterials;
-        w.Write(hdr);
+        CBinaryWriter writer;
+        MaterialMetaHeader header{};
+        std::memcpy(header.magic, WMAT_V2_MAGIC, 4);
+        header.material_count = scene->mNumMaterials;
+        writer.Write(header);
 
-        for (uint32_t i = 0; i < pScene->mNumMaterials; ++i)
+        for (uint32_t index = 0; index < scene->mNumMaterials; ++index)
         {
-            const aiMaterial* pMaterial = pScene->mMaterials[i];
-            MaterialEntry entry{};
-            entry.material_index = i;
+            const aiMaterial* material = scene->mMaterials[index];
+            aiString materialName;
+            if (material)
+                material->Get(AI_MATKEY_NAME, materialName);
+            const char* name = materialName.C_Str();
 
-            aiString matName;
-            if (pMaterial)
-                pMaterial->Get(AI_MATKEY_NAME, matName);
-            const char* pName = matName.C_Str();
-            entry.material_hash = FNV1a(pName);
-            strncpy_s(entry.name, sizeof(entry.name), pName ? pName : "", _TRUNCATE);
+            MaterialEntryV2 entry{};
+            entry.material_index = index;
+            entry.material_hash = FNV1a(name);
+            strncpy_s(entry.name, name ? name : "", _TRUNCATE);
 
-            const std::wstring* pDiffuseOverride = nullptr;
-            if (opt.pDiffusePathOverrides)
-            {
-                const auto it = opt.pDiffusePathOverrides->find(pName ? pName : "");
-                if (it != opt.pDiffusePathOverrides->end())
-                    pDiffuseOverride = &it->second;
-            }
-            if (pDiffuseOverride)
-            {
-                wcsncpy_s(entry.diffuse_path,
-                    WMAT_MAX_PATH,
-                    pDiffuseOverride->c_str(),
-                    _TRUNCATE);
-            }
-            else
-            {
-                aiString diffusePath;
-                if (TryGetMaterialBaseColorPath(pMaterial, diffusePath))
-                {
-                    const std::wstring resolved = ResolveDiffusePath(pScene, modelDir, diffusePath);
-                    if (!resolved.empty())
-                        wcsncpy_s(entry.diffuse_path, WMAT_MAX_PATH, resolved.c_str(), _TRUNCATE);
-                }
-                else
-                {
-                    const std::wstring resolved =
-                        ResolveNearbyDiffusePath(modelDir, pName);
-                    if (!resolved.empty())
-                        wcsncpy_s(entry.diffuse_path, WMAT_MAX_PATH, resolved.c_str(), _TRUNCATE);
-                }
-            }
+            CopyPath(entry.base_color_path, ResolveSlot(scene, material, name,
+                TextureSemantic::BaseColor, options.pDiffusePathOverrides,
+                modelDirectory, options));
+            CopyPath(entry.normal_path, ResolveSlot(scene, material, name,
+                TextureSemantic::Normal, options.pNormalPathOverrides,
+                modelDirectory, options));
+            CopyPath(entry.specular_path, ResolveSlot(scene, material, name,
+                TextureSemantic::Specular, options.pSpecularPathOverrides,
+                modelDirectory, options));
+            CopyPath(entry.emissive_path, ResolveSlot(scene, material, name,
+                TextureSemantic::Emissive, options.pEmissivePathOverrides,
+                modelDirectory, options));
+            CopyPath(entry.opacity_path, ResolveSlot(scene, material, name,
+                TextureSemantic::Opacity, options.pOpacityPathOverrides,
+                modelDirectory, options));
+            CopyPath(entry.orm_path, ResolveSlot(scene, material, name,
+                TextureSemantic::Orm, options.pOrmPathOverrides,
+                modelDirectory, options));
+            CopyPath(entry.metallic_path, ResolveSlot(scene, material, name,
+                TextureSemantic::Metallic, options.pMetallicPathOverrides,
+                modelDirectory, options));
+            CopyPath(entry.roughness_path, ResolveSlot(scene, material, name,
+                TextureSemantic::Roughness, options.pRoughnessPathOverrides,
+                modelDirectory, options));
+            CopyPath(entry.ambient_occlusion_path, ResolveSlot(scene, material, name,
+                TextureSemantic::AmbientOcclusion,
+                options.pAmbientOcclusionPathOverrides,
+                modelDirectory, options));
 
-            w.Write(entry);
+            writer.Write(entry);
         }
 
-        return w.SaveToFile(pOutPath, WF_NONE);
+        return writer.SaveToFile(outputPath, WF_NONE);
     }
 }

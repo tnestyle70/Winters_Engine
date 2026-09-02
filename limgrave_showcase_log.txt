@@ -1,2 +1,6 @@
 OnEnter pending: stage=Limgrave Vista
-LoadStage stage=Limgrave Vista placed=838 failed=0 animated=15 source=989 closed=825 open=164 missingAsset=164 spawnFailed=0 draftLoaded=0 draftApplied=0 draftSkipped=0
+LoadStage stage=Limgrave Vista placed=3038 failed=0 animated=10 source=3825 closed=3030 open=795 missingAsset=795 spawnFailed=0 draftLoaded=0 draftApplied=0 draftSkipped=0
+heartbeat t=5.0 cam=(-298.5,264.7,-222.2) yaw=0.61 pitch=-0.26 freeCam=1
+heartbeat t=10.1 cam=(-222.3,314.5,-628.1) yaw=0.20 pitch=-0.10 freeCam=1
+heartbeat t=15.1 cam=(-447.2,318.0,-423.8) yaw=0.96 pitch=-0.04 freeCam=1
+heartbeat t=20.1 cam=(-447.2,318.0,-423.8) yaw=0.87 pitch=-0.04 freeCam=1

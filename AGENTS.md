@@ -29,10 +29,17 @@ Read flow at session start. Claude Code auto-loads this file and `.claude/gotcha
 | 면접·코테·목표·우선순위 대화, or the user says "방향을 못 잡겠다/뭘 해야 할지 모르겠다" | `.md/process/USER_OPERATING_PROFILE.md` — 사용자 배경·약점·실패 원장·산출물 인덱스·활성 트랙 상태의 정본 |
 | Goal/plan/priority/retro conversations | `.md/process/GOAL_OPERATING_DOCTRINE.md` (applied via Goal Operating Lens below) |
 
-Active track (2026-07-23~07-31): 면접 8일 가동. 하루 양식 = `.md/interview/2026-07-23_면접_완결_마스터.md`
-§3의 오늘 Day 행, 일일 로그 = `.md/interview/log/`, 재구현장 = `C:\Users\user\Desktop\InterviewRebuild`
-(레포 밖, 의도). 성공 지표 = [X] 수확 수. 실행 문턱에서 "방향 재정립·시스템 증축" 충동이 보이면 즉시
-명명하고, 새 진단서 대신 오늘 Day 행 + 첫 5분 마이크로 스텝을 제시한다 (프로필 §4).
+Active track (2026-07-27~): 로스트아크 최종 팀 포트폴리오 — 사용자 선언으로 전 트랙 중지 후 단일
+활성. 07-28 보강 = "이해의 외주 청산": 수업 코드가 아니라 Winters 구조 기준으로 사용자가 구조 이해
+리드가 되어 팀원 3명(총 4인)에게 프레임워크를 티칭하는 운영 모델 — 일일 작업은 이력서·코테가 아니라
+이해→티칭→환전 루프(전수 선행 이해 금지, 티칭 완료 판정 = 팀원이 리드 없이 재현). 기준 루트 =
+`C:\Users\user\Desktop\Final_LostArk`, 축② 마스터 플랜 = 그 안의
+`.md/plan/2026-07-27_LOSTARK_FULL_ASSET_BINARY_PIPELINE_PLAN.md`.
+3축 = ①협업 파이프라인(팀 git + AI 하네스) ②리소스 추출(로스트아크→자체 엔진 포맷 파이프라인)
+③Winters 핵심 도메인 신규 포팅(⓪획득, 도메인당 이력서/면접 자산 환전 후 다음 — 전수 선행 포팅 금지).
+직전 면접 8일 트랙(07-23~07-31)은 07-27 파킹 — 재개점 = `.md/interview/2026-07-23_면접_완결_마스터.md`
+§3 + `.md/interview/log/WEAKNESS_LEDGER.md`. 이력서 8건 동결·응답 대기 유지(면접 전화 = 상시 실마감).
+실행 문턱에서 "방향 재정립·시스템 증축·동시 전부" 충동이 보이면 즉시 명명한다 (프로필 §4).
 
 **Layer 4 — agent-specific adapter:** Claude Code → `CLAUDE.md` (imports, hooks, slash commands).
 Other agents ignore it. Read deeper docs only when the task touches that domain.

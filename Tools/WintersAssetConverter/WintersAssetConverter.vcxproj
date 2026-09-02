@@ -38,7 +38,7 @@
   <PropertyGroup>
     <OutDir>$(MSBuildThisFileDirectory)..\Bin\$(Configuration)\</OutDir>
     <IntDir>$(MSBuildThisFileDirectory)..\Intermediate\$(Configuration)\$(ProjectName)\</IntDir>
-    <TargetName>WintersAssetConverter</TargetName>
+    <TargetName>ModelAssetConverter</TargetName>
   </PropertyGroup>
 
   <ItemDefinitionGroup>

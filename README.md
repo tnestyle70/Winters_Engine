@@ -2,7 +2,7 @@
 
 Winters는 C++20으로 만든 서버 권위 멀티플레이 게임 엔진 프로젝트입니다. 현재 기본 제품 경로는 DirectX 11 기반 LoL형 5:5 클라이언트이며, 입력은 GameCommand로 서버에 전달되고 30Hz GameSim의 결과만 Snapshot/Event로 클라이언트에 반영됩니다.
 
-[범용 포트폴리오](https://shy-scorpio-3d0.notion.site/39cb8c3c75e280b597c0fd2f7aaacc43) · [플레이 영상 1](https://www.youtube.com/watch?v=cg4Zo1Rj9Ts) · [플레이 영상 2](https://www.youtube.com/watch?v=E9UqNx91d1A)
+[홍건보 포트폴리오](https://shy-scorpio-3d0.notion.site/43bb8c3c75e281b8b791cdfcb9bf6da3) · [리그 오브 레전드 모작 시연](https://www.youtube.com/watch?v=AIJqRy_37U0) · [개인 플레이 영상](https://www.youtube.com/watch?v=cg4Zo1Rj9Ts)
 
 ![Winters Ezreal combat](docs/media/winters_ezreal_combat.gif)
 

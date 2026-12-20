@@ -6,7 +6,9 @@ C++20과 DirectX 11로 리그 오브 레전드의 5대5 전투를 구현한 서�
 
 [프로젝트 영상](https://geonbo-game-client.kind-bead-3249.chatgpt.site/#winters) · [노션 포트폴리오](https://shy-scorpio-3d0.notion.site/43bb8c3c75e281b8b791cdfcb9bf6da3) · [기술소개서 PDF](https://geonbo-game-client.kind-bead-3249.chatgpt.site/media/presentation.pdf) · [코드리뷰서 PDF](https://geonbo-game-client.kind-bead-3249.chatgpt.site/media/code-review.pdf)
 
-**목차**　[회원 정보와 상점](#회원-정보와-상점) · [리플레이](#리플레이에서-처치-직전과-직후를-오갈-때) · [구조](#핵심-구조) · [검증](#검증된-범위) · [제약](#현재-한계)
+**목차**　[회원 정보와 상점](#회원-정보와-상점) · [리플레이](#리플레이에서-처치-직전과-직후를-오갈-때) · [애니메이션](#재생-시각과-뼈대-계산을-분리했습니다) · [구조](#핵심-구조) · [검증](#검증된-범위) · [제약](#현재-한계)
+
+**노션 코드 리뷰**　[07 리플레이](https://shy-scorpio-3d0.notion.site/43bb8c3c75e2813bb9d7e4137918e21d) · [08 최적화와 프로파일링](https://shy-scorpio-3d0.notion.site/43cb8c3c75e28177b247dea9c3e149d7) · [09 계정과 구매 데이터](https://shy-scorpio-3d0.notion.site/43cb8c3c75e2810a9379fc9e3387caa9)
 
 [리그 오브 레전드 모작 시연](https://www.youtube.com/watch?v=AIJqRy_37U0) · [개인 플레이 영상](https://www.youtube.com/watch?v=cg4Zo1Rj9Ts)
 
@@ -67,6 +69,31 @@ while (begin > 0u && m_RecordIndex[begin - 1u].header.serverTick == snapshotTick
 ~~~
 
 [ApplyTickGroup](Client/Private/Replay/ReplayPlayer.cpp#L358-L407)은 같은 시점의 스냅샷부터 적용한 뒤 이벤트를 처리합니다. [남은 체력과 사망 여부](Client/Private/Network/Client/SnapshotApplier.cpp#L1165-L1172)는 스냅샷에서 복원합니다. [피해 숫자](Client/Private/Network/Client/EventApplier.cpp#L1898-L1938)는 이벤트의 피해량을 읽어 복원한 위치에 띄웁니다. 이미 반영된 피해가 체력에서 두 번 빠지지 않습니다.
+
+## 재생 시각과 뼈대 계산을 분리했습니다
+
+캐릭터의 동작은 계속 진행되지만, 매번 모든 뼈대의 위치를 읽는 것은 아닙니다. 재생 시각까지 멈추면 다시 그릴 때 자세가 뒤처지고, 매번 행렬을 만들면 사용하지 않는 결과까지 계산합니다.
+
+[Update](Engine/Private/Resource/Animator.cpp#L42-L84)는 재생 시각을 갱신하고 자세를 다시 계산해야 한다고 표시합니다. [EnsurePoseEvaluated](Engine/Private/Resource/Animator.cpp#L86-L99)는 실제로 자세가 필요할 때 이 표시를 검사합니다.
+
+~~~cpp
+void CAnimator::EnsurePoseEvaluated() const
+{
+    if (!m_bPoseDirty || !m_pCurrentAnim || !m_pSkeleton)
+        return;
+
+    const u32_t n = m_pSkeleton->GetBoneCount();
+    m_pCurrentAnim->Evaluate(m_dCurrentTime, m_vecLocalTransforms, n, m_pSkeleton);
+    m_pSkeleton->ComputeFinalTransformsWithScratch(
+        m_vecLocalTransforms,
+        m_vecFinalMatrices,
+        m_vecGlobalScratch,
+        &m_vecGlobalMatrices);
+    m_bPoseDirty = false;
+}
+~~~
+
+첫 조회에서 계산 비용을 부담합니다. 이후 재생 시각이 바뀌기 전에는 같은 계산 결과를 다시 사용합니다.
 
 ## 핵심 구조
 

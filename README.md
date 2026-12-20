@@ -2,7 +2,7 @@
 
 C++20과 DirectX 11로 리그 오브 레전드의 5대5 전투를 구현한 서버 권위 멀티플레이 엔진입니다. 플레이어가 다시 접속했을 때는 구매한 챔피언과 남은 재화가 맞아야 하고, 리플레이에서 전투 시점을 바꿨을 때는 그 순간의 체력과 피해 표시가 맞아야 합니다.
 
-계정 서비스는 구매 내역과 잔액을 함께 확정하고 게임 서버는 전투 상태와 그때 발생한 이벤트를 기록합니다. 클라이언트가 재접속과 리플레이 탐색 시 필요한 기록을 각각 다시 읽어 화면을 복원합니다.
+계정 서비스는 회원과 지갑을 함께 만들고, 상점 서비스는 구매 내역과 잔액을 함께 확정합니다. 게임 서버는 전투 상태와 그때 발생한 이벤트를 기록합니다. 클라이언트가 재접속과 리플레이 탐색 시 필요한 기록을 각각 다시 읽어 화면을 복원합니다.
 
 [프로젝트 영상](https://geonbo-game-client.kind-bead-3249.chatgpt.site/#winters) · [노션 포트폴리오](https://shy-scorpio-3d0.notion.site/43bb8c3c75e281b8b791cdfcb9bf6da3) · [기술소개서 PDF](https://geonbo-game-client.kind-bead-3249.chatgpt.site/media/presentation.pdf) · [코드리뷰서 PDF](https://geonbo-game-client.kind-bead-3249.chatgpt.site/media/code-review.pdf)
 
@@ -33,7 +33,7 @@ func (r *Repository) StoreRefreshToken(ctx context.Context, userId uuid.UUID, jt
 }
 ~~~
 
-같은 챔피언을 거의 동시에 두 번 구매하면 두 요청 모두 보유 전의 목록을 읽을 수 있습니다. [구매 처리](Services/internal/shop/repository.go#L189-L210)에서 회원의 지갑 행을 `FOR UPDATE`로 잠근 다음 보유 여부를 검사합니다.
+같은 챔피언을 거의 동시에 두 번 구매하면 두 요청 모두 보유 전의 목록을 읽을 수 있습니다. [구매 처리](Services/internal/shop/repository.go#L189-L210)에서 회원의 지갑 행을 `FOR UPDATE`로 잠근 다음 보유 여부를 검사합니다. 같은 회원의 두 번째 구매는 첫 거래가 끝날 때까지 기다리지만, 첫 구매가 확정되면 갱신된 보유 목록을 기준으로 중복 지급을 막습니다.
 
 ~~~go
 var owned bool

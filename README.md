@@ -8,7 +8,7 @@ C++20과 DirectX 11로 리그 오브 레전드의 5대5 전투를 구현한 서�
 
 **목차**　[회원 정보와 상점](#회원-정보와-상점) · [리플레이](#리플레이에서-처치-직전과-직후를-오갈-때) · [애니메이션](#재생-시각과-뼈대-계산을-분리했습니다) · [구조](#핵심-구조) · [검증](#검증된-범위) · [제약](#현재-한계)
 
-**노션 코드 리뷰**　[07 리플레이](https://shy-scorpio-3d0.notion.site/43bb8c3c75e2813bb9d7e4137918e21d) · [08 최적화와 프로파일링](https://shy-scorpio-3d0.notion.site/43cb8c3c75e28177b247dea9c3e149d7) · [09 계정과 구매 데이터](https://shy-scorpio-3d0.notion.site/43cb8c3c75e2810a9379fc9e3387caa9)
+**노션 코드 리뷰**　[07 리플레이](https://shy-scorpio-3d0.notion.site/43cb8c3c75e281b19dc3f097d13878f1) · [08 최적화와 프로파일링](https://shy-scorpio-3d0.notion.site/43cb8c3c75e2810fb6d1ff27c6b757e8) · [09 계정과 구매 데이터](https://shy-scorpio-3d0.notion.site/43cb8c3c75e2812ab95ddc21ba733097)
 
 [리그 오브 레전드 모작 시연](https://www.youtube.com/watch?v=AIJqRy_37U0) · [개인 플레이 영상](https://www.youtube.com/watch?v=cg4Zo1Rj9Ts)
 
